@@ -1,16 +1,42 @@
 from pathlib import Path
 
+import pytest
+
 from city_explorer import cli
+from city_explorer.city import City
+
+AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+VALENCIA_SPAIN = City(name="Valencia", country="Spain", language="Spanish")
+VALENCIA_VENEZUELA = City(name="Valencia", country="Venezuela", language="Spanish")
 
 
-def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys):
-    saved = []
+@pytest.fixture
+def saved(monkeypatch):
+    """Stub the PDF writer and collect the guides it would save."""
+    guides = []
 
     def fake_write_pdf(guide, folder):
-        saved.append(guide)
-        return Path("guides/amsterdam-2026-12-07.pdf")
+        guides.append(guide)
+        return Path(f"guides/{guide.city.lower()}-2026-12-07.pdf")
 
     monkeypatch.setattr(cli, "write_pdf", fake_write_pdf)
+    return guides
+
+
+def stub_find_cities(monkeypatch, cities):
+    """Stub the Claude lookup and record the names it was asked about."""
+    asked = []
+
+    def fake_find_cities(name):
+        asked.append(name)
+        return cities
+
+    monkeypatch.setattr(cli, "find_cities", fake_find_cities)
+    return asked
+
+
+def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
+    stub_find_cities(monkeypatch, [AMSTERDAM])
 
     assert cli.main(["Amsterdam"]) == 0
 
@@ -21,3 +47,46 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys):
     assert "Empty sections:" in out
     assert "- Soccer stadiums" in out
     assert "- Bars, parties, concerts and festivals" in out
+
+
+def test_ambiguous_name_lists_cities_and_uses_the_choice(monkeypatch, capsys, saved):
+    # AC-010
+    stub_find_cities(monkeypatch, [VALENCIA_SPAIN, VALENCIA_VENEZUELA])
+    answers = iter(["7", "two", "2"])  # two bad answers, then a valid one
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+
+    assert cli.main(["Valencia"]) == 0
+
+    out = capsys.readouterr().out
+    assert "1. Valencia, Spain" in out
+    assert "2. Valencia, Venezuela" in out
+    assert len(saved) == 1
+    assert saved[0].city == "Valencia"
+    assert "Guide for Valencia, Venezuela" in out
+
+
+def test_unknown_city_explains_and_creates_no_pdf(monkeypatch, capsys, saved):
+    # AC-011
+    stub_find_cities(monkeypatch, [])
+
+    assert cli.main(["Zorblaxville"]) != 0
+
+    out = capsys.readouterr().out
+    assert 'No city found for "Zorblaxville"' in out
+    assert saved == []
+
+
+def test_city_and_country_is_passed_on_and_one_match_continues(
+    monkeypatch, capsys, saved
+):
+    asked = stub_find_cities(monkeypatch, [VALENCIA_SPAIN])
+
+    def no_input(prompt):
+        raise AssertionError("one match must not ask the traveler")
+
+    monkeypatch.setattr("builtins.input", no_input)
+
+    assert cli.main(["Valencia, Spain"]) == 0
+
+    assert asked == ["Valencia, Spain"]
+    assert saved[0].city == "Valencia"
