@@ -4,10 +4,24 @@ import pytest
 
 from city_explorer import cli
 from city_explorer.city import City
+from city_explorer.guide import Item
 
 AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
 VALENCIA_SPAIN = City(name="Valencia", country="Spain", language="Spanish")
 VALENCIA_VENEZUELA = City(name="Valencia", country="Venezuela", language="Spanish")
+
+
+@pytest.fixture(autouse=True)
+def researched(monkeypatch):
+    """Stub the research and record the sections researched, and for which city."""
+    asked = []
+
+    def fake_research_section(section, city):
+        asked.append((section.key, city.label()))
+        return [Item("Rijksmuseum", "Dutch art.")] if section.key == "museums" else []
+
+    monkeypatch.setattr(cli, "research_section", fake_research_section)
+    return asked
 
 
 @pytest.fixture
@@ -47,6 +61,17 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
     assert "Empty sections:" in out
     assert "- Soccer stadiums" in out
     assert "- Bars, parties, concerts and festivals" in out
+    assert "- Museums" not in out
+
+
+def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert researched == [("museums", "Amsterdam, Netherlands")]
+    museums = next(s for s in saved[0].sections if s.section.key == "museums")
+    assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
 
 
 def test_ambiguous_name_lists_cities_and_uses_the_choice(monkeypatch, capsys, saved):
@@ -74,6 +99,16 @@ def test_unknown_city_explains_and_creates_no_pdf(monkeypatch, capsys, saved):
     out = capsys.readouterr().out
     assert 'No city found for "Zorblaxville"' in out
     assert saved == []
+
+
+def test_research_starts_only_after_the_choice(monkeypatch, saved, researched):
+    # AC-010: research is for the chosen city
+    stub_find_cities(monkeypatch, [VALENCIA_SPAIN, VALENCIA_VENEZUELA])
+    monkeypatch.setattr("builtins.input", lambda prompt: "1")
+
+    assert cli.main(["Valencia"]) == 0
+
+    assert researched == [("museums", "Valencia, Spain")]
 
 
 def test_city_and_country_is_passed_on_and_one_match_continues(
