@@ -16,6 +16,7 @@ class Item:
 class GuideSection:
     section: Section
     items: list[Item] = field(default_factory=list)
+    research_failed: bool = False
 
 
 @dataclass
@@ -25,8 +26,13 @@ class Guide:
     sections: list[GuideSection]
 
     def empty_sections(self) -> list[str]:
-        """Headings of the sections that have no items."""
-        return [s.section.heading for s in self.sections if not s.items]
+        """Headings of the sections that have no items, each marked when its
+        research failed (FR-023)."""
+        return [
+            s.section.heading + (" (research failed)" if s.research_failed else "")
+            for s in self.sections
+            if not s.items
+        ]
 
 
 def empty_guide(city: str, created: date) -> Guide:

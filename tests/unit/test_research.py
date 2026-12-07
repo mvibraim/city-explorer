@@ -125,6 +125,127 @@ def test_museums_section_is_limited_to_10():
     assert MUSEUMS.limit == 10
 
 
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [("bars", ["Waterhole"]), ("neighborhoods", ["Gay Street", "Waterhole"])],
+)
+def test_lgbt_venues_are_dropped_from_bars_only(monkeypatch, key, expected):
+    # BR-006, AC-009
+    section = next(s for s in SECTIONS if s.key == key)
+    page_list = ranked("Gay Street", "Waterhole")
+    page_list[0].lgbt_venue = True
+    monkeypatch.setattr(research, "search_pages", lambda q: [Page("https://a.com", "")])
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [page_list])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+
+    items = research.research_section(section, LONDON)
+
+    assert [i.title for i in items] == expected
+
+
+NEIGHBORHOODS = next(s for s in SECTIONS if s.key == "neighborhoods")
+ATTRACTIONS = next(s for s in SECTIONS if s.key == "attractions")
+
+
+@pytest.fixture
+def two_searches(monkeypatch):
+    """Stub the services for a section with two searches; record what is read."""
+    calls = {"searched": [], "read": [], "same_as_shown": []}
+    results = {
+        "best neighborhoods to explore in Amsterdam": [Page("https://a.com/1", "a")],
+        "best neighborhoods to explore in Amsterdam (nl)": [
+            Page("https://b.nl/1", "b")
+        ],
+        # a.com/1 is found again: it is read and counted once
+        "where to stay in Amsterdam": [
+            Page("https://a.com/1", "a"),
+            Page("https://c.com/1", "c"),
+        ],
+        "where to stay in Amsterdam (nl)": [],
+    }
+    lists = {
+        "a": ranked("Jordaan", "De Pijp"),
+        "b": ranked("Jordaan"),
+        "c": ranked("De Pijp"),
+    }
+
+    def fake_search(query):
+        calls["searched"].append(query)
+        return results[query]
+
+    def fake_read(pages, section, city):
+        calls["read"] += [page.url for page in pages]
+        return [lists[page.text] for page in pages]
+
+    def fake_group(sources, section, city):
+        calls["sources"] = sources
+        return {}
+
+    monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
+    monkeypatch.setattr(research, "search_pages", fake_search)
+    monkeypatch.setattr(research, "read_pages", fake_read)
+    monkeypatch.setattr(research, "group_names", fake_group)
+    return calls
+
+
+def test_each_search_runs_in_both_languages(two_searches, capsys):
+    # ADR-0005, FR-025: two searches make four, each with its progress line.
+    research.research_section(NEIGHBORHOODS, AMSTERDAM)
+
+    assert two_searches["searched"] == [
+        "best neighborhoods to explore in Amsterdam",
+        "best neighborhoods to explore in Amsterdam (nl)",
+        "where to stay in Amsterdam",
+        "where to stay in Amsterdam (nl)",
+    ]
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 4
+    assert lines[2].startswith('Neighborhoods · English · "where to stay in Amsterdam"')
+
+
+def test_a_page_found_by_two_searches_is_read_and_counted_once(two_searches):
+    research.research_section(NEIGHBORHOODS, AMSTERDAM)
+
+    assert two_searches["read"] == [
+        "https://a.com/1",
+        "https://b.nl/1",
+        "https://c.com/1",
+    ]
+    assert [s.url for s in two_searches["sources"]] == two_searches["read"]
+
+
+def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
+    # BR-012, AC-020: rank everything, drop repeats, then keep the top items.
+    names = [f"Place {n}" for n in range(1, 18)]  # 17 items, limit 15
+    monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
+    monkeypatch.setattr(research, "search_pages", lambda q: [Page(f"https://{q}", q)])
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [ranked(*names)])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+    asked = {}
+
+    def fake_same_as_shown(titles, shown, city):
+        asked.update(titles=titles, shown=shown)
+        return ["Place 1", "Place 3"]
+
+    monkeypatch.setattr(research, "same_as_shown", fake_same_as_shown)
+
+    items = research.research_section(ATTRACTIONS, LONDON, ["Rijksmuseum"])
+
+    assert asked == {"titles": names, "shown": ["Rijksmuseum"]}
+    titles = [i.title for i in items]
+    assert titles == [n for n in names if n not in ("Place 1", "Place 3")]
+    assert len(titles) == 15
+
+
+def test_nothing_shown_makes_no_repeat_check(two_searches, monkeypatch):
+    def fail(*args):
+        raise AssertionError("same_as_shown should not be called")
+
+    monkeypatch.setattr(research, "same_as_shown", fail)
+
+    assert research.research_section(NEIGHBORHOODS, AMSTERDAM)
+
+
 def test_translate_query_uses_structured_output(monkeypatch):
     seen = {}
 

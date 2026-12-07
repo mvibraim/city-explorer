@@ -16,7 +16,7 @@ def researched(monkeypatch):
     """Stub the research and record the sections researched, and for which city."""
     asked = []
 
-    def fake_research_section(section, city):
+    def fake_research_section(section, city, shown=()):
         asked.append((section.key, city.label()))
         return [Item("Rijksmuseum", "Dutch art.")] if section.key == "museums" else []
 
@@ -64,14 +64,93 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
     assert "- Museums" not in out
 
 
+PLACE_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012)
+    "museums",
+    "sunset_spots",
+    "bars",
+    "neighborhoods",
+    "stadiums",
+    "attractions",
+]
+
+
 def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
     stub_find_cities(monkeypatch, [AMSTERDAM])
 
     assert cli.main(["Amsterdam"]) == 0
 
-    assert researched == [("museums", "Amsterdam, Netherlands")]
+    assert [key for key, _ in researched] == PLACE_SECTIONS
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
     assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
+
+
+def test_failed_research_leaves_the_section_empty_and_is_listed(
+    monkeypatch, capsys, saved
+):
+    # AC-012: the other sections and the PDF still go ahead.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    def research_section(section, city, shown=()):
+        if section.key == "stadiums":
+            raise RuntimeError("search service unavailable")
+        return [Item("Rijksmuseum", "Dutch art.")]
+
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    stadiums = next(s for s in saved[0].sections if s.section.key == "stadiums")
+    assert stadiums.items == []
+    out = capsys.readouterr().out
+    assert "Soccer stadiums · research failed: search service unavailable" in out
+    assert "  - Soccer stadiums (research failed)" in out
+    assert "  - Museums" not in out
+
+
+def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
+    # BR-004, BR-012, AC-020
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    found = {
+        "museums": [Item("Rijksmuseum", "")],
+        "sunset_spots": [Item("LuminAir", "")],
+        "bars": [Item("LuminAir", ""), Item("Waterhole", "")],
+    }
+    given = {}
+
+    def research_section(section, city, shown=()):
+        given[section.key] = list(shown)
+        return found.get(section.key, [Item("Dam Square", "")])
+
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert list(given)[-1] == "attractions"
+    assert given["attractions"] == [
+        "Rijksmuseum",
+        "LuminAir",
+        "LuminAir",
+        "Waterhole",
+        "Dam Square",  # neighborhoods
+        "Dam Square",  # stadiums
+    ]
+    assert all(shown == [] for key, shown in given.items() if key != "attractions")
+    sections = {s.section.key: s.items for s in saved[0].sections}
+    # the same item may stay in both sunset spots and bars
+    assert sections["sunset_spots"][0] == sections["bars"][0]
+
+
+def test_practical_tips_dont_count_as_shown():
+    # BR-012: a tip that names an attraction leaves it in attractions.
+    guide = cli.empty_guide("Amsterdam", None)
+    for part in guide.sections:
+        part.items = [Item(f"{part.section.key} item", "")]
+
+    shown = cli.shown_elsewhere(guide)
+
+    assert "tips item" not in shown
+    assert "attractions item" not in shown
+    assert "museums item" in shown and "food item" in shown
 
 
 def test_ambiguous_name_lists_cities_and_uses_the_choice(monkeypatch, capsys, saved):
@@ -108,7 +187,7 @@ def test_research_starts_only_after_the_choice(monkeypatch, saved, researched):
 
     assert cli.main(["Valencia"]) == 0
 
-    assert researched == [("museums", "Valencia, Spain")]
+    assert {city for _, city in researched} == {"Valencia, Spain"}
 
 
 def test_city_and_country_is_passed_on_and_one_match_continues(

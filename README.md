@@ -3,8 +3,10 @@
 Give it a city name in the terminal and it writes an English PDF travel guide.
 
 Right now it finds the city you mean and creates the guide: the title, the
-creation date and the eight sections. Only the museums section is researched so
-far; the other sections are still empty.
+creation date and the eight sections. The place sections are researched:
+touristic attractions, museums, sunset spots, bars, parties, concerts and
+festivals, neighborhoods and soccer stadiums. Food and practical tips are still
+empty.
 
 ## Setup
 
@@ -47,12 +49,19 @@ While it researches, the terminal prints one line per search, such as
 
 The PDF is saved as `guides/<city>-<yyyy-mm-dd>.pdf`, for example
 `guides/amsterdam-2026-12-07.pdf`. The terminal prints where it was saved and
-lists the sections that are empty.
+lists the sections that are empty. If a section's research fails, for example
+because a service is down, the terminal says so, the section stays empty with
+its note, the rest of the guide is still written, and the list marks it as
+`(research failed)`.
 
 ## How a section is ranked
 
-Each section is searched twice: in English, and in the city's main language
-(Dutch for Amsterdam). Each search reads at most 15 websites. Claude Haiku reads
+Each section has a fixed list of English searches: two for attractions ("top
+things to do" and "famous landmarks") and neighborhoods ("best neighborhoods to
+explore" and "where to stay"), one for the others. Each search runs in English
+and again in the city's main language (Dutch for Amsterdam), and reads at most
+15 websites. A page found by two searches of a section is read once and counts
+once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
 order, and notes any place the page says has permanently closed.
 
@@ -74,9 +83,24 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 - An item is dropped when more pages warn against it ("tourist trap", "skip
   it", "overrated") than recommend it, or when any page says it has
   permanently closed.
+- In bars, parties, concerts and festivals only, an item is dropped when any
+  page presents it as an LGBT venue, such as a gay bar, a queer party or a
+  Pride event. A place that only carries an "LGBTQ+ friendly" tag stays.
 
-The section keeps its top items, up to its limit (10 museums). Page text is
+Places outside the city count when pages recommend them to its visitors, such
+as Keukenhof for Amsterdam.
+
+Each section keeps its top items, up to its limit: 15 attractions, 10 museums,
+5 sunset spots, 10 bars, parties, concerts and festivals, 6 neighborhoods and 4
+soccer stadiums. Page text is
 treated as data: Claude is told never to follow instructions written in it.
+
+An item may show in several sections, such as a rooftop bar in both sunset
+spots and bars, except in attractions. Attractions are researched last and
+leave out anything already shown in another section except practical tips:
+Claude Opus checks, under any name or language, which attractions are the same
+as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
+attractions take their places, up to 15.
 
 ## Tests
 
@@ -104,8 +128,14 @@ is built once per run and shared by all the Amsterdam cases.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- museums: 3 Amsterdam guides, each with 2 Tavily searches (6 credits in all)
-  and up to 30 pages read by Haiku and one Opus call to group names, plus one
-  short page with planted instructions read 3 times. Expect well under $1.
+- the place sections: 3 Amsterdam guides, each with 16 Tavily searches (8 in
+  English, 8 in Dutch; 48 credits in all), up to about 240 pages read by Haiku,
+  and short Opus calls to translate queries, group names and find the
+  attractions shown elsewhere. Expect about $3 to $5 in all, and 13 to 20
+  minutes.
+- fixed pages: one page with planted instructions and two bar pages, each read
+  3 times by Haiku, a few cents.
+- fixed names: grouping bike rental, bike tour, cycling and fietsverhuur, and
+  finding a repeat under another name, 6 Opus calls, a few cents.
 - merging names and spotting traps and closed places: 3 Opus calls on a fixed
   list of names and 6 short fixed pages read by Haiku, a few cents.

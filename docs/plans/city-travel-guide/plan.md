@@ -129,7 +129,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: merge names across languages and drop traps and closed places`
 
 ### S05: The other place sections
-- **Status:** `BLOCKED — AC-003 evals fail 3 of 3 for attractions, sunset spots, bars and neighborhoods with one query per section and language (ADR-0001); passing needs a research change such as more queries per section`
+- **Status:** `DONE`
 - **Covers:** FR-010, FR-014, FR-015, FR-016, FR-017, BR-004 (repeats across sections), BR-006, BR-007, BR-012 (place sections), AC-009, AC-012, AC-020, AC-003 (attractions, sunset spots, bars, neighborhoods, stadiums)
 - **Depends on:** S04
 - **Branch:** `feat/city-travel-guide-s05-place-sections`

@@ -34,6 +34,12 @@ class ExtractedItem(BaseModel):
         default=False,
         description="True when the page says the place has permanently closed.",
     )
+    lgbt_venue: bool = Field(
+        default=False,
+        description="True when the item presents itself, or the page presents it, "
+        "as an LGBT venue or event, such as a gay bar, a queer party or a Pride "
+        'event. An "LGBTQ+ friendly" tag alone is not enough.',
+    )
 
 
 class PageList(BaseModel):
@@ -55,6 +61,10 @@ Rules:
   "tourist trap", "skip it" or "overrated".
 - Mark an item as permanently closed when the page says it has closed for good.
   A place closed only for the season or for renovation is not permanently closed.
+- Mark an item as an LGBT venue when it presents itself, or the page presents it,
+  as one: a gay bar, a queer party, a Pride event. A mainstream place with an
+  "LGBTQ+ friendly" tag alone is not an LGBT venue.
+- Places outside {city} count when the page recommends them to its visitors.
 - If the page numbers its list, give each item its number as the position, with 1
   for the best (in a countdown list, the last item shown is often number 1). If
   the list has no order, leave every position empty.
