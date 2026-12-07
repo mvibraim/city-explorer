@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-07 at commit `de06edc026af2316d4b0fec8e32189f2865e0cd2`
+Approved: 2026-12-07 at commit `21bacfc585209069917622cf6abbe6393e9d86ff`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -24,6 +24,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md)
 - [ADR-0003: Use Tavily for search and Google Places for place data](../../adr/0003-tavily-and-google-places.md)
 - [ADR-0004: Render the PDF from an HTML template with headless Chromium](../../adr/0004-pdf-from-html-with-chromium.md)
+- [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
 
 ## Tasks
 ### S01: Guide skeleton from the terminal
@@ -128,33 +129,49 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: merge names across languages and drop traps and closed places`
 
 ### S05: The other place sections
-- **Status:** `NOT STARTED`
-- **Covers:** FR-010, FR-014, FR-015, FR-016, FR-017, BR-006, BR-007, AC-009, AC-012, AC-003 (attractions, sunset spots, bars, neighborhoods, stadiums)
+- **Status:** `BLOCKED — AC-003 evals fail 3 of 3 for attractions, sunset spots, bars and neighborhoods with one query per section and language (ADR-0001); passing needs a research change such as more queries per section`
+- **Covers:** FR-010, FR-014, FR-015, FR-016, FR-017, BR-004 (repeats across sections), BR-006, BR-007, BR-012 (place sections), AC-009, AC-012, AC-020, AC-003 (attractions, sunset spots, bars, neighborhoods, stadiums)
 - **Depends on:** S04
 - **Branch:** `feat/city-travel-guide-s05-place-sections`
 - **Scope:**
-  - **`sections.py`:** each section gets its English query, its limit and guidance for the page reader:
-    - Attractions, 15: must-dos, famous places, local and outdoor activities.
+  - **`sections.py`:** each section gets its English searches, its limit and guidance for the page reader. `query` becomes `queries`, a tuple of English searches with `{city}` for the city's name (ADR-0005):
+    - Attractions, 15: must-dos, famous places, local and outdoor activities. Searches: "top things to do in {city}" and "famous landmarks in {city}".
     - Sunset spots, 5: golden-hour drinks with friends, such as high-up bars, viewpoints and seafront spots.
     - Bars, parties, concerts and festivals, 10: events that recur every year, shown without dates.
-    - Neighborhoods, 6.
+    - Neighborhoods, 6. Searches: "best neighborhoods to explore in {city}" and "where to stay in {city}".
     - Soccer stadiums, 4: games or stadium tours.
+    - Every other section, museums included, keeps its one search.
     - Places outside the city that sources recommend to its visitors count (BR-007).
+  - **`research.py`:** every search runs in English and in the local language, with one progress line each. A page (same URL) already found by an earlier search of the section is read and counted once.
+  - **`names.py`:**
+    - The grouping prompt also groups one activity under its different names, such as bike rental, bike tour and cycling (BR-003).
+    - New `same_as_shown(titles, shown, city)`: one Opus call with structured output returns the titles that are the same item as one in `shown`, under any name or language (BR-003). The names go between markers as data (NFR-002). With nothing shown, it makes no call.
+  - **Attractions leave out items shown elsewhere (BR-012, AC-020):**
+    - `cli.build_guide` researches attractions last, passing the titles of every other section's items except practical tips.
+    - `research_section` ranks all the attraction items, drops the ones `same_as_shown` returns, then keeps the top 15.
+    - The other sections may share items with each other (BR-004).
   - **Bars section only:**
     - `extract.py` marks items that present themselves, or that the source presents, as LGBT venues: gay bars, queer parties, Pride events. An "LGBTQ+ friendly" tag alone doesn't count.
     - `rank.py` drops marked items from this section only (BR-006).
   - **Failed research:** a section whose research raises an error is shown empty with its note, and the terminal lists it as "research failed" (AC-012).
-  - **Unit tests:** section limits, the LGBT rule applying only in bars, failed research.
+  - **Haiku effort:** raised to `medium` in `config.py` only if the gay-bar fixed-page eval fails again (ADR-0002).
+  - **Unit tests:**
+    - Section limits and searches; four searches for a section with two searches; a page found twice counted once.
+    - The LGBT rule applying only in bars; failed research.
+    - Attractions researched last, and AC-020's three cases: a museum item left out of attractions, an item kept in both sunset spots and bars, a tip that doesn't count as shown.
   - **Evals:**
-    - Amsterdam includes the AC-003 lists for these five sections.
+    - Amsterdam includes the AC-003 lists for these five sections. An attraction passes when it shows in attractions or in any other section except practical tips.
+    - On fixed names, "bike rental", "bike tour", "cycling" and "fietsverhuur" form one group.
+    - On fixed names, given the attractions "Anne Frank Huis" and "Damrak" and the shown items "Anne Frank House (Anne Frankhuis)" and "Dam Square", `same_as_shown` returns only "Anne Frank Huis".
     - On fixed pages, a gay bar is marked, and a mainstream bar with an "LGBTQ+ friendly" tag isn't.
+  - **Docs:** README covers the eval cost (about $3–5, 13–20 minutes and 48 Tavily credits per run) and that attractions leave out items shown in other sections.
 - **Extra checks:** none
 - **Commit:** `feat: research attractions, sunset spots, bars, neighborhoods and stadiums`
 
 ### S06: Food and its top restaurants
 - **Status:** `NOT STARTED`
-- **Covers:** FR-011, FR-012 (names and descriptions), FR-020 (restaurants), AC-002 (food limits), AC-004, AC-003 (food)
-- **Depends on:** S04
+- **Covers:** FR-011, FR-012 (names and descriptions), FR-020 (restaurants), BR-012 (dishes and restaurants), AC-002 (food limits), AC-004, AC-003 (food)
+- **Depends on:** S05
 - **Branch:** `feat/city-travel-guide-s06-food-restaurants`
 - **Scope:**
   - **`city_explorer/food.py`:**
@@ -162,6 +179,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
     - For each dish, runs its own ranked research for restaurants ("best <dish> in <city>", in both languages), with the same merging and exclusions, and keeps the top 3.
     - A restaurant may appear under several dishes.
   - **PDF:** each dish shows its title and description, then its restaurants by name, most relevant first. Restaurants have no description.
+  - **Repeats (BR-012):** food is researched before attractions, and its dishes and restaurants count as shown, so attractions leave them out.
   - **Unit tests:** limits, a restaurant under two dishes, restaurant order.
   - **Evals:** Amsterdam includes Bitterballen, Apple pie, Stroopwafel, Cookies, Cheese and Pancakes. Winkel 43 is first under Apple pie, and Rudi's is first under Stroopwafel.
 - **Extra checks:** none
@@ -196,7 +214,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - **`city_explorer/places.py`:** calls Google Places Text Search for "<name>, <city>", biased to the city, with a field mask for the display name, `googleMapsUri`, photos, `businessStatus` and `websiteUri` (ADR-0003).
     - The top result is used only when its name matches the item's English or local name (case-insensitive, one containing the other).
     - Otherwise the item gets no link and no Places photo (BR-009).
-  - **Closed places:** a place whose `businessStatus` is `CLOSED_PERMANENTLY` is skipped, and the next-ranked item takes its slot (BR-008).
+  - **Closed places:** a place whose `businessStatus` is `CLOSED_PERMANENTLY` is skipped, and the next-ranked item takes its slot (BR-008). The check runs as each section is researched, before attractions, so a replacement item counts as shown (BR-012).
   - **Links and photos:**
     - Each place gets its Maps link and its first photo, downloaded and embedded, with the photographer's credit as Google requires.
     - The opening gets the city's first 3 photos, from a Text Search for the city.
@@ -229,8 +247,11 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - A full eval run builds 3 Amsterdam guides: about $6 and 20–30 minutes.
   - A guide uses roughly 50–100 Tavily credits, so running evals in every task will probably need a paid Tavily plan.
   - Google Places needs billing turned on.
+  - S05 runs 16 searches for the place sections (ADR-0005). At S05, an eval run costs about $3–5, takes 13–20 minutes and uses 48 Tavily credits.
 - **Fewer sources:** TripAdvisor, Instagram and other sites block automated reading, so some rankings draw on fewer sources.
 - **LangChain and Claude 5.5:** `langchain-anthropic` must support the Claude 5.5 request rules (structured output via `json_schema`, effort, no `temperature`). S02's live eval checks this first.
 - **Wrong judgments:** the page reader can misjudge traps, closed places or LGBT venues in either direction. The fixed-page evals limit this risk but don't remove it.
+- **Wrong same-item matches** (BR-012): `same_as_shown` may drop an attraction that only resembles an item in another section, or keep a repeat. The fixed-names eval limits this risk but doesn't remove it.
+- **Sites with several lists:** a website whose different pages answer two searches of a section counts as two sources (ADR-0005).
 - **Overfitting to Amsterdam:** tuning against Amsterdam alone may make other cities worse (Q-003).
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
