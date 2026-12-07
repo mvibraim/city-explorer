@@ -1,10 +1,14 @@
 from city_explorer.extract import ExtractedItem
-from city_explorer.rank import Source, rank_items
+from city_explorer.rank import Name, Source, name_key, rank_items
 
 
-def item(name, position=None, description=""):
+def item(name, position=None, description="", **flags):
     return ExtractedItem(
-        english_name=name, local_name=name, position=position, description=description
+        english_name=name,
+        local_name=name,
+        position=position,
+        description=description,
+        **flags,
     )
 
 
@@ -145,3 +149,102 @@ def test_description_comes_from_the_source_that_ranks_the_item_highest():
 
 def test_no_sources_gives_no_items():
     assert rank_items([], limit=10) == []
+
+
+NINE_STREETS = Name("The Nine Streets", "De Negen Straatjes")
+
+
+def test_names_in_one_group_count_together_and_show_both_names():
+    # AC-007, BR-003, BR-010: alone, each name scores 1/62 and loses to Jordaan.
+    groups = {
+        name_key(item("The Nine Streets")): NINE_STREETS,
+        name_key(item("De Negen Straatjes")): NINE_STREETS,
+    }
+    sources = [
+        source("https://s1.com/a", ranked("Jordaan", "The Nine Streets")),
+        source("https://s2.nl/a", ranked("De Pijp", "De Negen Straatjes"), "Dutch"),
+    ]
+
+    result = titles(rank_items(sources, limit=10, groups=groups))
+
+    assert result == ["The Nine Streets (De Negen Straatjes)", "De Pijp", "Jordaan"]
+
+
+def test_a_group_whose_names_are_the_same_shows_one_name():
+    groups = {name_key(item("Rijksmuseum")): Name("Rijksmuseum", "Rijksmuseum")}
+    sources = [source("https://s1.com/a", ranked("Rijksmuseum"))]
+
+    assert titles(rank_items(sources, limit=10, groups=groups)) == ["Rijksmuseum"]
+
+
+def test_an_item_appears_once_even_when_one_source_uses_both_names():
+    # BR-004
+    groups = {
+        name_key(item("The Nine Streets")): NINE_STREETS,
+        name_key(item("De Negen Straatjes")): NINE_STREETS,
+    }
+    sources = [
+        source(
+            "https://s1.com/a",
+            ranked("The Nine Streets", "Jordaan", "De Negen Straatjes"),
+        ),
+        source("https://s2.com/a", ranked("Jordaan")),
+    ]
+
+    result = titles(rank_items(sources, limit=10, groups=groups))
+
+    assert result == ["Jordaan", "The Nine Streets (De Negen Straatjes)"]
+
+
+def test_an_item_more_sources_warn_against_than_recommend_is_dropped():
+    # AC-008, first case
+    sources = [
+        source("https://s1.com/a", [item("Trap Grill", 1), item("Good Cafe", 2)]),
+        source("https://s2.com/a", [item("Trap Grill", warns_against=True)]),
+        source("https://s3.com/a", [item("Trap Grill", warns_against=True)]),
+    ]
+
+    assert titles(rank_items(sources, limit=10)) == ["Good Cafe"]
+
+
+def test_an_item_most_sources_recommend_stays_despite_some_warnings():
+    # AC-008, second case: 2 recommend, 1 warns.
+    sources = [
+        source("https://s1.com/a", ranked("Dam Square")),
+        source("https://s2.com/a", ranked("Dam Square")),
+        source("https://s3.com/a", [item("Dam Square", warns_against=True)]),
+    ]
+
+    assert titles(rank_items(sources, limit=10)) == ["Dam Square"]
+
+
+def test_a_warning_adds_nothing_to_the_score_or_the_ranks():
+    # s1 warns against A, so B is s1's #1, not its #2.
+    sources = [
+        source("https://s1.com/a", [item("A", 1, warns_against=True), item("B", 2)]),
+        source("https://s2.com/a", ranked("A", "C")),
+        source("https://s3.com/a", ranked("A", "C")),
+    ]
+
+    # A: 2/61 (two recommend, one warns). B: 1/61. C: 2/62.
+    assert titles(rank_items(sources, limit=10)) == ["A", "C", "B"]
+
+
+def test_an_item_any_source_says_is_permanently_closed_is_dropped():
+    # BR-008, AC-015 (closed according to sources)
+    sources = [
+        source("https://s1.com/a", ranked("Old Bistro", "New Bistro")),
+        source("https://s2.com/a", ranked("Old Bistro")),
+        source("https://s3.com/a", [item("Old Bistro", permanently_closed=True)]),
+    ]
+
+    assert titles(rank_items(sources, limit=10)) == ["New Bistro"]
+
+
+def test_dropped_items_leave_room_for_the_next_ones():
+    sources = [
+        source("https://s1.com/a", ranked("A", "B", "C")),
+        source("https://s2.com/a", [item("A", permanently_closed=True)]),
+    ]
+
+    assert titles(rank_items(sources, limit=2)) == ["B", "C"]

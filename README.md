@@ -53,10 +53,16 @@ lists the sections that are empty.
 
 Each section is searched twice: in English, and in the city's main language
 (Dutch for Amsterdam). Each search reads at most 15 websites. Claude Haiku reads
-every page and lists the items it recommends, in the page's order.
+every page and lists the items it recommends or warns against, in the page's
+order, and notes any place the page says has permanently closed.
+
+Pages name the same item differently, such as "The Nine Streets" and "De Negen
+Straatjes". Claude Opus groups these names, once per section, so their mentions
+count together. The item is shown once, as "The Nine Streets (De Negen
+Straatjes)", or under one name when both are the same.
 
 The lists are then combined. Each page adds `1 / (60 + rank)` to every item it
-lists, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
+recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 
 - An item many pages mention rises, because a page that leaves an item out
   adds nothing to it.
@@ -65,6 +71,9 @@ lists, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 - A website found in both languages counts once, using its English page, so
   its translation doesn't add weight.
 - Equal scores go to the item more pages mention, then by name.
+- An item is dropped when more pages warn against it ("tourist trap", "skip
+  it", "overrated") than recommend it, or when any page says it has
+  permanently closed.
 
 The section keeps its top items, up to its limit (10 museums). Page text is
 treated as data: Claude is told never to follow instructions written in it.
@@ -96,5 +105,7 @@ is built once per run and shared by all the Amsterdam cases.
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
 - museums: 3 Amsterdam guides, each with 2 Tavily searches (6 credits in all)
-  and up to 30 pages read by Haiku, plus one short page with planted
-  instructions read 3 times. Expect well under $1.
+  and up to 30 pages read by Haiku and one Opus call to group names, plus one
+  short page with planted instructions read 3 times. Expect well under $1.
+- merging names and spotting traps and closed places: 3 Opus calls on a fixed
+  list of names and 6 short fixed pages read by Haiku, a few cents.

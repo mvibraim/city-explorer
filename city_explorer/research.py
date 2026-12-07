@@ -1,5 +1,6 @@
 """Research one section: search in English and the local language, read the
-pages, and rank what they list (ADR-0001, FR-024 to FR-026)."""
+pages, group the names that mean the same item, and rank what they list
+(ADR-0001, FR-024 to FR-026)."""
 
 from pydantic import BaseModel, Field
 
@@ -7,6 +8,7 @@ from city_explorer.city import City
 from city_explorer.config import writer_model
 from city_explorer.extract import read_pages
 from city_explorer.guide import Item
+from city_explorer.names import group_names
 from city_explorer.rank import Source, rank_items
 from city_explorer.search import search_pages
 from city_explorer.sections import Section
@@ -43,4 +45,5 @@ def research_section(section: Section, city: City) -> list[Item]:
             f'{section.heading} · {language} · "{query}" · {len(pages)} websites read'
         )
         sources += [Source(p.url, language, items) for p, items in zip(pages, lists)]
-    return rank_items(sources, section.limit)
+    groups = group_names(sources, section, city)
+    return rank_items(sources, section.limit, groups)
