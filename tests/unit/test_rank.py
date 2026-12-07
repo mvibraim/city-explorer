@@ -241,6 +241,25 @@ def test_an_item_any_source_says_is_permanently_closed_is_dropped():
     assert titles(rank_items(sources, limit=10)) == ["New Bistro"]
 
 
+def test_lgbt_venues_are_dropped_when_asked():
+    # BR-006, AC-009: one source presenting it as an LGBT venue is enough.
+    sources = [
+        source("https://s1.com/a", ranked("Queer Club", "Waterhole")),
+        source("https://s2.com/a", [item("Queer Club", 1, lgbt_venue=True)]),
+    ]
+
+    result = rank_items(sources, limit=10, drop_lgbt_venues=True)
+
+    assert titles(result) == ["Waterhole"]
+
+
+def test_lgbt_venues_stay_unless_asked():
+    # BR-006: other sections are not affected.
+    sources = [source("https://s1.com/a", [item("Pride Walk", 1, lgbt_venue=True)])]
+
+    assert titles(rank_items(sources, limit=10)) == ["Pride Walk"]
+
+
 def test_dropped_items_leave_room_for_the_next_ones():
     sources = [
         source("https://s1.com/a", ranked("A", "B", "C")),

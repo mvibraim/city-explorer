@@ -76,9 +76,22 @@ def test_prompt_asks_for_warnings_and_closed_places(monkeypatch):
     assert "permanently closed" in prompt
 
 
-def test_items_are_recommended_and_open_unless_the_page_says_otherwise():
+def test_prompt_asks_for_lgbt_venues_and_places_outside_the_city(monkeypatch):
+    # BR-006, BR-007
+    seen = stub_reader(monkeypatch, [PageList(items=[])])
+
+    extract.read_pages([Page("https://a.com", "text")], MUSEUMS, AMSTERDAM)
+
+    prompt = seen["prompts"][0]
+    assert "LGBT venue" in prompt
+    assert '"LGBTQ+ friendly" tag alone' in prompt
+    assert "outside Amsterdam" in prompt
+
+
+def test_items_are_recommended_open_and_not_lgbt_unless_the_page_says_otherwise():
     assert RIJKS.warns_against is False
     assert RIJKS.permanently_closed is False
+    assert RIJKS.lgbt_venue is False
 
 
 def test_page_text_cannot_close_the_marker_early(monkeypatch):

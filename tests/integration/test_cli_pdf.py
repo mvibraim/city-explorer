@@ -23,6 +23,7 @@ PAGE_LISTS = {
     "en-1": ["Rijksmuseum", "Van Gogh Museum", "Anne Frank House"],
     "en-2": ["Van Gogh Museum", "Rijksmuseum"],
     "nl-1": ["Rijksmuseum", "Anne Frank House", "NEMO Science Museum"],
+    "todo-1": ["Rijksmuseum", "Dam Square", "Vondelpark"],
 }
 
 
@@ -30,11 +31,20 @@ def stub_services(monkeypatch):
     """Stub Claude and Tavily; ranking and the PDF run for real."""
     amsterdam = City(name="Amsterdam", country="Netherlands", language="Dutch")
     monkeypatch.setattr(cli, "find_cities", lambda name: [amsterdam])
-    monkeypatch.setattr(research, "translate_query", lambda query, language: "musea")
+    monkeypatch.setattr(
+        research,
+        "translate_query",
+        lambda query, language: "musea" if "museums" in query else f"{query} (nl)",
+    )
 
     def fake_search(query):
-        names = ["nl-1"] if query == "musea" else ["en-1", "en-2"]
-        return [Page(f"https://{name}.com/list", name) for name in names]
+        # Only museums and attractions find pages; the other sections stay empty.
+        names = {
+            "musea": ["nl-1"],
+            "best museums to visit in Amsterdam": ["en-1", "en-2"],
+            "top things to do in Amsterdam": ["todo-1"],
+        }
+        return [Page(f"https://{name}.com/list", name) for name in names.get(query, [])]
 
     def fake_read(pages, section, city):
         return [
@@ -53,6 +63,11 @@ def stub_services(monkeypatch):
     monkeypatch.setattr(research, "search_pages", fake_search)
     monkeypatch.setattr(research, "read_pages", fake_read)
     monkeypatch.setattr(research, "group_names", lambda sources, section, city: {})
+    monkeypatch.setattr(
+        research,
+        "same_as_shown",
+        lambda titles, shown, city: [t for t in titles if t in shown],
+    )
 
 
 def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
@@ -70,13 +85,14 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert "- Soccer stadiums" in out
     assert "Museums · English · " in out
     assert "Museums · Dutch · " in out
+    assert "Soccer stadiums · English · " in out  # every place section is searched
 
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
     assert text.lstrip().startswith("Amsterdam")  # the chosen city's name
     assert f"{today.day} {today:%B %Y}" in text
     positions = [text.index(heading) for heading in HEADINGS]
     assert positions == sorted(positions)
-    assert text.count("Nothing found for this section.") == len(HEADINGS) - 1
+    assert text.count("Nothing found for this section.") == len(HEADINGS) - 2
 
 
 def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):
@@ -97,3 +113,17 @@ def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):
     positions = [museums.index(name) for name in expected]
     assert positions == sorted(positions)
     assert "Rijksmuseum is worth a visit." in museums
+
+
+def test_attractions_leave_out_items_shown_in_museums(tmp_path, monkeypatch):
+    # BR-012, AC-020
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = next((tmp_path / "guides").glob("*.pdf"))
+    text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
+    attractions = text[text.index("Touristic attractions") : text.index("Food")]
+    assert "Dam Square" in attractions and "Vondelpark" in attractions
+    assert "Rijksmuseum" not in attractions

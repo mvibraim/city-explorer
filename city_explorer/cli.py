@@ -22,12 +22,36 @@ def choose_city(cities: list[City]) -> City:
         print("Please enter one of the numbers above.")
 
 
+def shown_elsewhere(guide: Guide) -> list[str]:
+    """The titles shown in every section except attractions and practical tips,
+    which attractions leave out (BR-012)."""
+    return [
+        item.title
+        for part in guide.sections
+        if part.section.key not in ("attractions", "tips")
+        for item in part.items
+    ]
+
+
 def build_guide(city: City) -> Guide:
-    """Research every section that has a query, printing progress as it goes."""
+    """Research every section that has searches, printing progress as it goes.
+
+    Attractions go last, so they can leave out items shown elsewhere (BR-012).
+    A section whose research fails stays empty and is marked, and the others
+    go ahead (AC-012).
+    """
     guide = empty_guide(city.name, date.today())
-    for part in guide.sections:
-        if part.section.query:  # sections without a query aren't researched yet
-            part.items = research_section(part.section, city)
+    # False sorts before True, so attractions move to the end.
+    in_order = sorted(guide.sections, key=lambda p: p.section.key == "attractions")
+    for part in in_order:
+        if not part.section.queries:  # sections without searches aren't researched yet
+            continue
+        shown = shown_elsewhere(guide) if part.section.key == "attractions" else []
+        try:
+            part.items = research_section(part.section, city, shown)
+        except Exception as error:  # noqa: BLE001  any failure only empties it
+            print(f"{part.section.heading} · research failed: {error}")
+            part.research_failed = True
     return guide
 
 

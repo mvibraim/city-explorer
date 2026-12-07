@@ -1,4 +1,4 @@
-"""Combine the rankings of many sources into one (BR-001 to BR-005, BR-008,
+"""Combine the rankings of many sources into one (BR-001 to BR-006, BR-008,
 BR-010, BR-011).
 
 Each source adds 1 / (60 + rank) to every item it recommends, so items ranked
@@ -79,18 +79,23 @@ def ranks(items: list[ExtractedItem]) -> list[tuple[ExtractedItem, Fraction]]:
 
 
 def rank_items(
-    sources: list[Source], limit: int, groups: dict[str, Name] | None = None
+    sources: list[Source],
+    limit: int | None,
+    groups: dict[str, Name] | None = None,
+    drop_lgbt_venues: bool = False,
 ) -> list[Item]:
-    """The top `limit` items over all sources, most relevant first.
+    """The top `limit` items over all sources (all with None), most relevant first.
 
     `groups` maps an item's name_key to the name of the group it belongs to.
     An item missing from it is grouped by its English name alone.
+    With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
+    dropped (BR-006, bars only).
     """
     groups = groups or {}
     score: dict[str, Fraction] = {}
     recommended: dict[str, int] = {}  # number of sources recommending each item
     warned: dict[str, int] = {}  # number of sources warning against it
-    closed: set[str] = set()
+    dropped: set[str] = set()  # closed places, and LGBT venues when asked
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
 
     def name_of(item: ExtractedItem) -> Name:
@@ -102,8 +107,8 @@ def rank_items(
         seen = set()
         for item in source.items:
             key = normalize(name_of(item).english)
-            if item.permanently_closed:
-                closed.add(key)
+            if item.permanently_closed or (drop_lgbt_venues and item.lgbt_venue):
+                dropped.add(key)
             if key and key not in seen and item.warns_against:
                 seen.add(key)
                 warned[key] = warned.get(key, 0) + 1
@@ -123,7 +128,7 @@ def rank_items(
     kept = [
         key
         for key in score
-        if key not in closed  # BR-008
+        if key not in dropped  # BR-006, BR-008
         and warned.get(key, 0) <= recommended[key]  # BR-005
     ]
     order = sorted(kept, key=lambda key: (-score[key], -recommended[key], key))
