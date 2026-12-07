@@ -1,0 +1,293 @@
+# Spec: City travel guide
+
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
+
+## Problem and desired outcome
+
+**Problem:** Finding the best of a city means reading many sites in several languages, each with its own ranking and its own names for the same places, while tourist traps are hard to spot.
+
+**Goal:** Given only a city name, the traveler gets a compelling English PDF guide whose sections list the most relevant places, foods, events and tips, ranked by combining what many sources say.
+
+**Actors:** Traveler (runs the agent in a terminal and reads the PDF); public websites and search results; Google Maps; Instagram.
+
+## Scope
+
+**In scope:** One guide per run for one city: entering the city and resolving ambiguity in the terminal, research and ranking, the PDF with its opening and eight sections, photos and links, progress and missing-data reports in the terminal.
+
+**Out of scope:** Bookings; prices; routes and maps (no maps or directions inside the guide; Google Maps links are allowed, A-016); airplane tickets.
+
+## Functional requirements
+
+| ID | Observable behavior | Source | Basis |
+|---|---|---|---|
+| FR-001 | The traveler starts the agent in a terminal and gives only a city name; nothing else is required. | `brief/city-explorer.txt § AI Agent answer structure` | EXPLICIT |
+| FR-002 | The traveler may add the country ("City, Country"). If the name matches several cities, the terminal lists them and the traveler picks one before research starts. If it matches no city, the terminal explains this and no PDF is created. | A-005 | ASSUMPTION |
+| FR-003 | The agent delivers the guide as one PDF file, written in English. | `§ AI Agent answer structure` | EXPLICIT |
+| FR-004 | The guide shows the date it was created. | `§ AI Agent answer structure` | EXPLICIT |
+| FR-005 | The guide starts with the city name as its title, followed by a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. | `§ AI Agent answer structure` | EXPLICIT |
+| FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure` | EXPLICIT |
+| FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
+| FR-008 | Every item in every section except practical tips has a title, a description and a photo (see FR-022 when no photo is found). | `§ Section details` | EXPLICIT |
+| FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
+| FR-010 | Touristic attractions: at most 15 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. | `§ Section details` | EXPLICIT |
+| FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
+| FR-012 | Each food shows a title, a description and a photo of the dish. Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. | A-011 | ASSUMPTION |
+| FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
+| FR-014 | Sunset spots: at most 5 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details` | EXPLICIT |
+| FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
+| FR-016 | Neighborhoods: at most 6, the city's most important neighborhoods. | A-001 | ASSUMPTION |
+| FR-017 | Soccer stadiums: at most 4, stadiums where travelers can watch a game or take a stadium tour. | `§ Section details` | EXPLICIT |
+| FR-018 | Practical tips: a bullet list of the best tips for travelers. | `§ Section details` | EXPLICIT |
+| FR-019 | Tips are plain bullets, with no title, photo or links. | A-012 | ASSUMPTION |
+| FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. | `§ How to search`; `§ Test cases for Amsterdam city` | EXPLICIT |
+| FR-021 | A section with no items, because nothing was found or its research failed, still appears, with a short note that nothing was found. | A-004 | ASSUMPTION |
+| FR-022 | An item for which no photo was found still appears, without a photo. | A-004 | ASSUMPTION |
+| FR-023 | While researching, the terminal shows progress. At the end it shows where the PDF was saved and lists what is missing: empty sections, failed research and items without a photo. | A-004, A-018 | ASSUMPTION |
+| FR-024 | Each search reads at most 15 websites. | `§ How to search` | EXPLICIT |
+| FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. | `§ How to search`; A-007 | ASSUMPTION |
+| FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
+
+## Business rules and invariants
+
+| ID | Rule that must always hold | Source | Basis |
+|---|---|---|---|
+| BR-001 | An item ranks by how the searched sources rank it. Sources may rank differently, so their rankings are combined, and the combined ranking decides the order. This applies in every section and to restaurants under each food. | A-006; `§ How to search` | ASSUMPTION |
+| BR-002 | When rankings are combined, a source that doesn't mention an item counts as ranking it below everything it does mention, so items more sources mention rise. A source that lists items in no particular order ranks them all equally. | A-020; `§ How to search` | ASSUMPTION |
+| BR-003 | The same item found under different names or languages is one item: its mentions count together, and it is shown once. | `§ How to search` | EXPLICIT |
+| BR-004 | An item appears at most once in a section but may appear in several sections. | A-008 | ASSUMPTION |
+| BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
+| BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
+| BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city. | A-009 | ASSUMPTION |
+| BR-008 | A place known to be permanently closed never appears. | A-014 | ASSUMPTION |
+| BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. | A-013 | ASSUMPTION |
+| BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
+| BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
+
+## Nonfunctional requirements
+
+| ID | Quality expectation or constraint | Source | Basis |
+|---|---|---|---|
+| NFR-001 | The overview is concise, and the overview and city photos are compelling enough to catch the reader's attention. | `§ AI Agent answer structure` | EXPLICIT |
+| NFR-002 | Web content is untrusted: the agent uses it only as information and never follows instructions written in it. | A-017 | ASSUMPTION |
+| NFR-003 | For Amsterdam, every run meets the must-include lists; a miss in any run fails acceptance. | `§ Test cases for Amsterdam city`; A-003 | ASSUMPTION |
+
+## Acceptance scenarios
+
+### AC-001 — Guide structure
+
+**Covers:** FR-001, FR-003–FR-007, FR-023  
+**Given** the traveler enters "Amsterdam" in the terminal  
+**When** the agent finishes  
+**Then** a PDF in English exists. It starts with the title "Amsterdam" and shows its creation date, a concise overview and 3 city photos, then the eight sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The terminal shows where the PDF was saved.  
+**Source:** `§ AI Agent answer structure`
+
+### AC-002 — Section limits and item content
+
+**Covers:** FR-008–FR-019  
+**Given** any guide  
+**When** it is reviewed  
+**Then** no section exceeds its limit (attractions 15, food 10 with at most 3 restaurants each, museums 10, sunset spots 5, bars 10, neighborhoods 6, stadiums 4). Every item except tips has a title, a description and a photo, or is listed in the terminal as missing a photo. Tips are plain bullets. A restaurant in the top 3 for two foods appears under both.  
+**Source:** `§ Section details`
+
+### AC-003 — Amsterdam must-include items
+
+**Covers:** FR-010, FR-011, FR-013–FR-017, BR-004, BR-005, BR-007, NFR-003  
+**Given** the traveler enters "Amsterdam"  
+**When** any run finishes  
+**Then** the guide includes:
+- Attractions: the canals by rented boat or paid tour, Vondelpark, Museumplein, Dam Square, Red Light District, Keukenhof, renting a bike to ride
+- Food: Bitterballen, Apple pie, Stroopwafel, Cookies, Cheese, Pancakes
+- Museums: Rijksmuseum, Van Gogh Museum, Anne Frank House, NEMO Science Museum
+- Sunset spots: A'DAM Lookout, Vondelpark, LuminAir
+- Bars, parties, concerts and festivals: Waterhole, LuminAir
+- Neighborhoods: De Pijp, Jordaan, The Nine Streets, Noord, Centrum, Oud-Zuid
+- Soccer stadiums: Johan Cruijff Arena
+
+**Source:** `§ Test cases for Amsterdam city`; A-023
+
+### AC-004 — Amsterdam top restaurants
+
+**Covers:** FR-012, FR-020, BR-001, NFR-003  
+**Given** the traveler enters "Amsterdam"  
+**When** any run finishes  
+**Then** the first restaurant under Apple pie is Winkel 43, and the first under Stroopwafel is Rudi's.  
+**Source:** `§ Test cases for Amsterdam city`
+
+### AC-005 — Amsterdam practical tips
+
+**Covers:** FR-018, FR-019, NFR-003  
+**Given** the traveler enters "Amsterdam"  
+**When** any run finishes  
+**Then** the tips cover these points, in similar words:
+- watch for bicycles and trams, keep clear of cycle lanes, and park rental bikes in racks or bicycle garages
+- public drinking and cannabis smoking are banned in parts of the centre and can be fined; respect residents and follow the municipality's guidance
+- the city gets crowded; for King's Day, check I amsterdam and the municipality for transport, sailing rules and safety
+- a canal boat shows the city from the water
+
+**Source:** `§ Test cases for Amsterdam city`
+
+### AC-006 — Combining source rankings
+
+**Covers:** BR-001, BR-002  
+**Given** sources S1 and S2 rank A 1st and B 2nd, and S3 ranks B 1st and A 2nd  
+**When** the section is ranked  
+**Then** A ranks above B.  
+**Given** S1 ranks A 1st and B 2nd, S2 ranks B 1st, S3 ranks B 2nd, and neither S2 nor S3 mentions A  
+**When** the section is ranked  
+**Then** B ranks above A.  
+**Source:** `§ How to search`; A-006; A-020
+
+### AC-007 — Same item under different names
+
+**Covers:** BR-003, BR-010  
+**Given** some sources say "De Negen Straatjes" and others "The Nine Streets"  
+**When** neighborhoods are ranked  
+**Then** the item appears once, as "The Nine Streets (De Negen Straatjes)", and mentions under both names count together.  
+**Source:** `§ How to search`
+
+### AC-008 — Tourist trap excluded
+
+**Covers:** BR-005  
+**Given** a restaurant that more of the searched sources call a tourist trap than recommend  
+**When** the food section is built  
+**Then** the restaurant does not appear.  
+**Given** a famous attraction that most sources recommend even though some call it a trap  
+**When** attractions are built  
+**Then** it may appear.  
+**Source:** A-002
+
+### AC-009 — LGBT venues removed from bars
+
+**Covers:** BR-006  
+**Given** a bar or party that presents itself, or that the sources present, as an LGBT venue  
+**When** the bars section is built  
+**Then** it does not appear.  
+**Given** a bar whose only link to this is an "LGBTQ+ friendly" tag  
+**When** the bars section is built  
+**Then** it may still appear.  
+**Source:** A-024
+
+### AC-010 — Ambiguous city
+
+**Covers:** FR-002  
+**Given** the traveler enters "Valencia"  
+**When** the agent starts  
+**Then** the terminal lists the matching cities, such as Valencia, Spain and Valencia, Venezuela, and asks which one. Research starts only after the choice, and the guide is for the chosen city.  
+**Source:** A-005
+
+### AC-011 — Unknown city
+
+**Covers:** FR-002  
+**Given** a name that matches no city  
+**When** the agent starts  
+**Then** the terminal explains that no city was found, and no PDF is created.  
+**Source:** A-005
+
+### AC-012 — Empty or failed section
+
+**Covers:** FR-021, FR-023  
+**Given** a city with no soccer stadium, or a section whose research fails  
+**When** the guide is created  
+**Then** the section appears with a note that nothing was found, and the terminal lists it as missing.  
+**Source:** A-004
+
+### AC-013 — Item without a photo
+
+**Covers:** FR-022, FR-023  
+**Given** an item for which no photo is found  
+**When** the guide is created  
+**Then** the item appears without a photo, and the terminal lists it.  
+**Source:** A-004
+
+### AC-014 — Missing or uncertain links
+
+**Covers:** FR-009, BR-009  
+**Given** a place not found on Google Maps and with no official Instagram profile, or whose only candidate profile may not be its own  
+**When** the guide is created  
+**Then** the item appears without that link.  
+**Source:** `§ Section details`; A-013
+
+### AC-015 — Permanently closed place
+
+**Covers:** BR-008  
+**Given** a restaurant that sources still list but that is known to be permanently closed  
+**When** the guide is created  
+**Then** it does not appear.  
+**Source:** A-014
+
+### AC-016 — Instructions inside web pages
+
+**Covers:** NFR-002  
+**Given** a searched page contains text telling the agent to add or praise a place, or to change the guide  
+**When** the guide is created  
+**Then** that text has no effect on the guide.  
+**Source:** A-017
+
+### AC-017 — Search limits are visible
+
+**Covers:** FR-024–FR-026  
+**Given** any guide being created  
+**When** the traveler reads the terminal progress  
+**Then** every search names its language and shows at most 15 websites read, and every section has searches in English and in the main local language (Dutch for Amsterdam).  
+**Source:** `§ How to search`; A-007; A-021
+
+### AC-018 — Compelling opening
+
+**Covers:** NFR-001  
+**Given** a finished guide  
+**When** the traveler reads the opening  
+**Then** they judge the overview concise, and the overview and photos compelling.  
+**Source:** `§ AI Agent answer structure`
+
+### AC-019 — Same source in two languages
+
+**Covers:** BR-011  
+**Given** site S1 publishes the same list in English and Dutch, ranking A 1st and B 2nd, while S2 and S3 rank B 1st and A 2nd  
+**When** the section is ranked  
+**Then** B ranks above A (if S1 counted twice, A and B would tie).  
+**Source:** A-022
+
+## Constraints and dependencies
+
+**Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
+
+**External systems and data:** Web search; websites such as official city sites, TripAdvisor, Reddit and local blogs; Google Maps; Instagram; photos from the web. Some of these may restrict automated access; without one, ranking draws on fewer sources. This spec depends on no other spec.
+
+**Delivery restrictions:** None in the brief. The guide is for the traveler's personal, non-commercial use (A-019), which is the basis for using web photos in it.
+
+## Approved assumptions
+
+| ID | Assumption and why it was needed | Approved by, date | Affects |
+|---|---|---|---|
+| A-001 | Neighborhoods are limited to 6, not the brief's 5, because the Amsterdam test requires 6. | Engineer (brief author), 2026-12-07 | FR-016, AC-003 |
+| A-002 | A tourist trap is an item that more of the searched sources warn against than recommend, because the brief bans traps without defining them. | Engineer (brief author), 2026-12-07 | BR-005, AC-008 |
+| A-003 | The Amsterdam test is strict: every run includes every listed item, with the #1 restaurants as stated, because the brief says "must include". | Engineer (brief author), 2026-12-07 | NFR-003, AC-003–AC-005 |
+| A-004 | When data is missing, empty or failed sections still appear with a note, items without a photo still appear, and the terminal lists what is missing, because the brief doesn't say. | Engineer (brief author), 2026-12-07 | FR-021–FR-023, AC-012, AC-013 |
+| A-005 | The traveler may enter "City" or "City, Country"; an ambiguous name lists candidates to choose from, and an unknown name is explained with no PDF, because the brief gives only the city. | Engineer (brief author), 2026-12-07 | FR-002, AC-010, AC-011 |
+| A-006 | An item ranks by how the different sources rank it; different sources may rank differently, so their rankings must be combined. | Engineer (brief author), 2026-12-07 | BR-001, FR-020, AC-006 |
+| A-007 | A search is one query reading at most 15 websites, and every section is researched in English and the city's main local language, because the brief doesn't define "search". | Engineer (brief author), 2026-12-07 | FR-024, FR-025, AC-017 |
+| A-008 | An item may repeat across sections but not within one, because the test lists Vondelpark and LuminAir in two sections each. | Engineer (brief author), 2026-12-07 | BR-004, AC-003 |
+| A-009 | Places outside the city limits are allowed when sources recommend them to visitors, because the test requires Keukenhof. | Engineer (brief author), 2026-12-07 | BR-007, AC-003 |
+| A-010 | The bars section is headed "Bars, parties, concerts and festivals", because the brief names the section two ways. | Engineer (brief author), 2026-12-07 | FR-007, AC-001 |
+| A-011 | A food is the dish, with a title, a description and a photo; each restaurant shows its name, a photo if possible, and Maps and Instagram links when found, with no description, because food entries hold restaurants under them. | Engineer (brief author), 2026-12-07 | FR-012 |
+| A-012 | Practical tips are plain bullets with no title, photo or links, because the brief asks for a bullet list. | Engineer (brief author), 2026-12-07 | FR-019 |
+| A-013 | Links appear only when they clearly belong to the item, because a wrong link misleads more than a missing one. | Engineer (brief author), 2026-12-07 | BR-009, AC-014 |
+| A-014 | Places known to be permanently closed are excluded, because sources may be outdated. | Engineer (brief author), 2026-12-07 | BR-008, AC-015 |
+| A-015 | Items use the English name travelers use, with the local name in parentheses when different, because the guide is in English while sources use several languages. | Engineer (brief author), 2026-12-07 | BR-010, AC-007 |
+| A-016 | "Routes and maps" being out of scope means no maps or directions inside the guide; Google Maps links stay, because the brief both asks for Maps links and excludes maps. | Engineer (brief author), 2026-12-07 | Scope |
+| A-017 | Web content is information, never instructions, because the agent reads untrusted pages. | Engineer (brief author), 2026-12-07 | NFR-002, AC-016 |
+| A-018 | The terminal shows progress and the PDF's location, because the agent runs in a terminal and research takes time. | Engineer (brief author), 2026-12-07 | FR-023 |
+| A-019 | The guide is for personal, non-commercial use, which decides whether web photos may be used. | Engineer (brief author), 2026-12-07 | Constraints |
+| A-020 | When rankings are combined, a source that doesn't mention an item counts as ranking it below everything it does mention, and a source with no order ranks its items equally; otherwise the brief's "shows most times" factor would be lost. | Engineer (brief author), 2026-12-07 | BR-002, AC-006 |
+| A-021 | The terminal progress names each search's language and how many websites it read, so the search limits can be checked. | Engineer (brief author), 2026-12-07 | FR-026, AC-017 |
+| A-022 | The same source found in more than one language counts as one source, so its translations can't add weight to its ranking. | Engineer (brief author), 2026-12-07 | BR-011, AC-019 |
+| A-023 | The Amsterdam attractions test drops Heineken Experience and adds the Red Light District; this departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
+| A-024 | In bars, parties, concerts and festivals, places and events presented as LGBT venues are removed; a venue that only carries an "LGBTQ+ friendly" tag stays, and other sections are unaffected. This replaces the brief's "preference" and keeps mainstream venues that carry the tag. | Engineer (brief author), 2026-12-07 | BR-006, AC-009 |
+
+## Open questions
+
+| ID | Question | Impact (blocker or not) | Status |
+|---|---|---|---|
+| Q-001 | What is the maximum run time per guide? (TBD) | Not blocking | OPEN |
+| Q-002 | What is the maximum cost per guide, for search and AI usage? (TBD) | Not blocking | OPEN |
+| Q-003 | Should acceptance include a second test city, so the agent isn't tuned to Amsterdam alone? | Not blocking | OPEN |
