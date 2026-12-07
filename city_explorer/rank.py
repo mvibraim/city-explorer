@@ -1,9 +1,13 @@
-"""Combine the rankings of many sources into one (BR-001, BR-002, BR-011).
+"""Combine the rankings of many sources into one (BR-001 to BR-005, BR-008,
+BR-010, BR-011).
 
-Each source adds 1 / (60 + rank) to every item it lists, so items ranked high
-by many sources rise, and a source that leaves an item out adds nothing to it.
-A list with no order gives each of its n items the middle rank, (n + 1) / 2.
+Each source adds 1 / (60 + rank) to every item it recommends, so items ranked
+high by many sources rise, and a source that leaves an item out adds nothing to
+it. A list with no order gives each of its n items the middle rank, (n + 1) / 2.
 Fractions keep the scores exact, so ties are real ties.
+
+Names that mean the same item, such as "The Nine Streets" and "De Negen
+Straatjes", are grouped first (see names.py), so their mentions count together.
 """
 
 import re
@@ -25,6 +29,21 @@ class Source:
     items: list[ExtractedItem]
 
 
+@dataclass(frozen=True)
+class Name:
+    """How an item is shown: its English name and its local name."""
+
+    english: str
+    local: str
+
+    def title(self) -> str:
+        """Both names, as in "The Nine Streets (De Negen Straatjes)", or one
+        name when they are the same (BR-010)."""
+        if normalize(self.english) == normalize(self.local):
+            return self.english
+        return f"{self.english} ({self.local})"
+
+
 def website(url: str) -> str:
     """The page's domain, without "www.", such as "tripadvisor.com"."""
     return urlparse(url).netloc.lower().removeprefix("www.")
@@ -35,6 +54,11 @@ def normalize(name: str) -> str:
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     plain = re.sub(r"[^a-z0-9 ]", "", plain.lower())
     return " ".join(plain.split())
+
+
+def name_key(item: ExtractedItem) -> str:
+    """The item's two names, normalized: what names.py groups."""
+    return f"{normalize(item.english_name)} / {normalize(item.local_name)}"
 
 
 def one_per_website(sources: list[Source]) -> list[Source]:
@@ -54,26 +78,55 @@ def ranks(items: list[ExtractedItem]) -> list[tuple[ExtractedItem, Fraction]]:
     return [(item, middle) for item in items]
 
 
-def rank_items(sources: list[Source], limit: int) -> list[Item]:
-    """The top `limit` items over all sources, most relevant first."""
+def rank_items(
+    sources: list[Source], limit: int, groups: dict[str, Name] | None = None
+) -> list[Item]:
+    """The top `limit` items over all sources, most relevant first.
+
+    `groups` maps an item's name_key to the name of the group it belongs to.
+    An item missing from it is grouped by its English name alone.
+    """
+    groups = groups or {}
     score: dict[str, Fraction] = {}
-    source_count: dict[str, int] = {}
-    best: dict[str, tuple[Fraction, ExtractedItem]] = {}  # highest rank seen
+    recommended: dict[str, int] = {}  # number of sources recommending each item
+    warned: dict[str, int] = {}  # number of sources warning against it
+    closed: set[str] = set()
+    best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
+
+    def name_of(item: ExtractedItem) -> Name:
+        default = Name(item.english_name, item.local_name)
+        return groups.get(name_key(item), default)
 
     for source in one_per_website(sources):
+        # An item counts once per source, as a recommendation or a warning.
         seen = set()
-        for item, rank in ranks(source.items):
-            key = normalize(item.english_name)
-            if not key or key in seen:  # an item counts once per source
+        for item in source.items:
+            key = normalize(name_of(item).english)
+            if item.permanently_closed:
+                closed.add(key)
+            if key and key not in seen and item.warns_against:
+                seen.add(key)
+                warned[key] = warned.get(key, 0) + 1
+
+        recommendations = [item for item in source.items if not item.warns_against]
+        for item, rank in ranks(recommendations):
+            name = name_of(item)
+            key = normalize(name.english)
+            if not key or key in seen:
                 continue
             seen.add(key)
             score[key] = score.get(key, 0) + 1 / (K + rank)
-            source_count[key] = source_count.get(key, 0) + 1
+            recommended[key] = recommended.get(key, 0) + 1
             if key not in best or rank < best[key][0]:
-                best[key] = (rank, item)
+                best[key] = (rank, item, name)
 
-    order = sorted(score, key=lambda key: (-score[key], -source_count[key], key))
+    kept = [
+        key
+        for key in score
+        if key not in closed  # BR-008
+        and warned.get(key, 0) <= recommended[key]  # BR-005
+    ]
+    order = sorted(kept, key=lambda key: (-score[key], -recommended[key], key))
     return [
-        Item(best[key][1].english_name, best[key][1].description)
-        for key in order[:limit]
+        Item(best[key][2].title(), best[key][1].description) for key in order[:limit]
     ]

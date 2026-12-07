@@ -52,6 +52,7 @@ def stub_services(monkeypatch):
 
     monkeypatch.setattr(research, "search_pages", fake_search)
     monkeypatch.setattr(research, "read_pages", fake_read)
+    monkeypatch.setattr(research, "group_names", lambda sources, section, city: {})
 
 
 def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):

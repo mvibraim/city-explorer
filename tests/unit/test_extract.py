@@ -65,6 +65,22 @@ def test_page_text_is_passed_as_data_between_markers(monkeypatch):
     assert MUSEUMS.guidance in prompt
 
 
+def test_prompt_asks_for_warnings_and_closed_places(monkeypatch):
+    # BR-005, BR-008
+    seen = stub_reader(monkeypatch, [PageList(items=[])])
+
+    extract.read_pages([Page("https://a.com", "text")], MUSEUMS, AMSTERDAM)
+
+    prompt = seen["prompts"][0].lower()
+    assert "tourist trap" in prompt
+    assert "permanently closed" in prompt
+
+
+def test_items_are_recommended_and_open_unless_the_page_says_otherwise():
+    assert RIJKS.warns_against is False
+    assert RIJKS.permanently_closed is False
+
+
 def test_page_text_cannot_close_the_marker_early(monkeypatch):
     seen = stub_reader(monkeypatch, [PageList(items=[])])
 

@@ -3,6 +3,7 @@ import pytest
 from city_explorer import research
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
+from city_explorer.rank import Name, name_key
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
@@ -56,9 +57,14 @@ def services(monkeypatch):
     def fake_read(pages, section, city):
         return [lists[page.text] for page in pages]
 
+    def fake_group(sources, section, city):
+        calls["grouped"] = sources
+        return calls.get("groups", {})
+
     monkeypatch.setattr(research, "translate_query", fake_translate)
     monkeypatch.setattr(research, "search_pages", fake_search)
     monkeypatch.setattr(research, "read_pages", fake_read)
+    monkeypatch.setattr(research, "group_names", fake_group)
     return calls
 
 
@@ -81,6 +87,19 @@ def test_items_are_ranked_across_both_languages(services):
         "NEMO Science Museum",
     ]
     assert items[0].description == "About Rijksmuseum"
+
+
+def test_names_are_grouped_before_ranking(services):
+    # BR-003, BR-010
+    services["groups"] = {
+        name_key(i): Name("NEMO Science Museum", "NEMO")
+        for i in ranked("NEMO Science Museum")
+    }
+
+    items = research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert len(services["grouped"]) == 4  # every page's list, both languages
+    assert items[-1].title == "NEMO Science Museum (NEMO)"
 
 
 def test_prints_one_progress_line_per_search(services, capsys):

@@ -108,7 +108,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: research and rank museums from many sources`
 
 ### S04: Same item under different names, and exclusions
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** BR-003, BR-004, BR-005, BR-008 (closed according to sources), BR-010, AC-007, AC-008, AC-015 (closed according to sources)
 - **Depends on:** S03
 - **Branch:** `feat/city-travel-guide-s04-merge-and-filter`

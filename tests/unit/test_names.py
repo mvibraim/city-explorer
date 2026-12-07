@@ -1,0 +1,98 @@
+from city_explorer import names
+from city_explorer.city import City
+from city_explorer.extract import ExtractedItem
+from city_explorer.names import NameGroup, NameGroups, group_names
+from city_explorer.rank import Name, Source, name_key
+from city_explorer.sections import SECTIONS
+
+AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+NEIGHBORHOODS = next(s for s in SECTIONS if s.key == "neighborhoods")
+
+
+def item(english, local=None):
+    return ExtractedItem(
+        english_name=english, local_name=local or english, position=None, description=""
+    )
+
+
+def stub_writer(monkeypatch, answer):
+    """Stub Opus; it answers `answer` and records the call."""
+    seen = {}
+
+    class FakeStructured:
+        def invoke(self, prompt):
+            seen["prompt"] = prompt
+            return answer
+
+    class FakeModel:
+        def with_structured_output(self, schema, method):
+            seen["schema"] = schema
+            seen["method"] = method
+            return FakeStructured()
+
+    monkeypatch.setattr(names, "writer_model", FakeModel)
+    return seen
+
+
+SOURCES = [
+    Source("https://a.com", "English", [item("The Nine Streets"), item("Jordaan")]),
+    Source("https://b.nl", "Dutch", [item("De Negen Straatjes"), item("jordaan")]),
+]
+
+
+def test_each_name_maps_to_its_group(monkeypatch):
+    answer = NameGroups(
+        groups=[
+            NameGroup(
+                english_name="The Nine Streets",
+                local_name="De Negen Straatjes",
+                members=[1, 3],
+            ),
+            NameGroup(english_name="Jordaan", local_name="Jordaan", members=[2]),
+        ]
+    )
+    seen = stub_writer(monkeypatch, answer)
+
+    groups = group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM)
+
+    nine = Name("The Nine Streets", "De Negen Straatjes")
+    assert groups == {
+        name_key(item("The Nine Streets")): nine,
+        name_key(item("De Negen Straatjes")): nine,
+        name_key(item("Jordaan")): Name("Jordaan", "Jordaan"),
+    }
+    assert seen["method"] == "json_schema"
+    assert seen["schema"] is NameGroups
+
+
+def test_prompt_numbers_each_distinct_name_once_as_data(monkeypatch):
+    seen = stub_writer(monkeypatch, NameGroups(groups=[]))
+
+    group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM)
+
+    prompt = seen["prompt"]
+    assert "1. The Nine Streets / The Nine Streets" in prompt
+    assert "2. Jordaan / Jordaan" in prompt
+    assert "3. De Negen Straatjes / De Negen Straatjes" in prompt
+    assert "4." not in prompt  # "jordaan" is the same name as "Jordaan"
+    assert "<names>" in prompt and "</names>" in prompt
+    assert "Neighborhoods" in prompt and "Amsterdam" in prompt and "Dutch" in prompt
+
+
+def test_numbers_outside_the_list_are_ignored(monkeypatch):
+    answer = NameGroups(
+        groups=[NameGroup(english_name="X", local_name="X", members=[0, 9])]
+    )
+    stub_writer(monkeypatch, answer)
+
+    assert group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM) == {}
+
+
+def test_no_names_makes_no_call(monkeypatch):
+    seen = stub_writer(monkeypatch, NameGroups(groups=[]))
+
+    assert (
+        group_names([Source("https://a.com", "English", [])], NEIGHBORHOODS, AMSTERDAM)
+        == {}
+    )
+    assert "prompt" not in seen
