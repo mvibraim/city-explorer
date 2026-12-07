@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ guide.city }}</title>
+  <style>
+    @page { margin: 18mm 16mm; }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #222;
+      line-height: 1.5;
+    }
+    h1 {
+      font-size: 44pt;
+      margin: 0;
+    }
+    .created {
+      color: #666;
+      font-size: 11pt;
+      margin: 4pt 0 24pt;
+    }
+    h2 {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 18pt;
+      border-bottom: 2px solid #c0392b;
+      padding-bottom: 4pt;
+      margin-top: 28pt;
+      break-after: avoid;
+    }
+    .item h3 { margin-bottom: 2pt; }
+    .empty {
+      color: #888;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>{{ guide.city }}</h1>
+  <p class="created">Created on {{ guide.created.day }} {{ guide.created.strftime("%B %Y") }}</p>
+
+  {% for part in guide.sections %}
+  <section>
+    <h2>{{ part.section.heading }}</h2>
+    {% for item in part.items %}
+    <div class="item">
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.description }}</p>
+    </div>
+    {% else %}
+    <p class="empty">Nothing found for this section.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</body>
+</html>

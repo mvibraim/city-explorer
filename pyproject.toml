@@ -1,0 +1,28 @@
+[project]
+name = "city-explorer"
+version = "0.1.0"
+description = "Writes an English PDF travel guide for a city."
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "jinja2",
+    "playwright",
+    "python-dotenv",
+]
+
+[project.scripts]
+city-explorer = "city_explorer.cli:main"
+
+[dependency-groups]
+dev = [
+    "pypdf",
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""

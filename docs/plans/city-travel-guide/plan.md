@@ -27,7 +27,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 
 ## Tasks
 ### S01: Guide skeleton from the terminal
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-001, FR-003, FR-004, FR-005 (title), FR-006, FR-007, FR-021, FR-023 (PDF location, empty sections), AC-001 (title, date, section order), AC-012 (note and report)
 - **Depends on:** none
 - **Branch:** `feat/city-travel-guide-s01-guide-skeleton`
