@@ -1,0 +1,119 @@
+AI Agent answer structure
+- given only the city, the answer must be a PDF file
+- the agent will run in a terminal
+- the language of the answer must be English
+- shows the date where the file was created
+- the file start with the title, that will be the city name
+- below the title, an overview of the city, explaining in a concise way the city story and what travelers like to do
+- show 3 good photos that represents the city
+- the overview and photos must be compelling, is a way to catch the attention of the reader
+- then there will be the following sections, in that order:
+  - touristic attractions
+  - food
+  - museums
+  - sunset spots
+  - bars or parties
+  - neighborhoods
+  - soccer stadiums
+  - practical tips
+
+
+Section details
+
+Each item in the sections must have a title, description, photo and cannot be a tourist trap
+After define all the items:
+  If the item is a place, put a google maps link in there, if its possible. If the place was not found in Maps, you can ignore the link
+  Also, put the Instagram profile link, if possible. This is relevant for restaurants
+
+- touristic attractions
+  - at most 15 items
+  - this section must show what all travelers must do in the city and the most famous places, local activities and outdoor activities
+
+- food
+  - at most 10 items
+  - for each food, show at most the top 3 restaurants to eat that food
+  - the restaurants can repeat across different foods
+
+- museums
+  - at most 10 items
+  - this section must show the most famous museums in the city
+
+- sunset spots
+  - show at most 5 items
+  - this section must shows places where the travelers can watch the sunset, so it can be a bar in an elevate spot, an elevate spot with a city view, a place in front of the sea, and others
+  - the main idea here is to find places to have fun and drink with friends while the golden hour is happening
+
+- bars, parties, concerts and festivals
+  - at most 10 items
+  - this section must show the better and famous bars or parties to have fun with friends, to drink a beer or to date girls.
+    i have a preference for places that is not LGBT places
+    the events does not need to have a specific date, so show me the most important events in city that happens every year
+
+- neighborhoods
+  - at most 5 items
+  - show the most important neighborhoods in the city  
+
+- soccer stadiums
+  - at most 4 items
+  - this section must show the city soccer stadiums, that is possible to watch games or to do stadium tour
+
+- practical tips
+  - show a bullet list with the best tips for the travelers
+
+
+How to search
+  - for each search, retrieve at most 15 websites, and at the end, join the data found and rank the items by relevance
+  - the item relevance can be calculated with the items that shows most times in the pages searched, 
+  - for the relevance, also take in consideration the ranking inside the pages searched, because blogs and others pages often have their own ranking
+  - searched items may come with different names in different languages, in this case, it must be considered as one item, this is relevant for ranking data and to not show the same item twice with different names
+  - search in the local language and english
+  - the search can be made, for example, in official sites, TripAdvisor, Reddit, local blogs, and others
+
+
+Test cases for Amsterdam city
+  - touristic attractions
+    must include:
+      Amsterdam Canals with a rented boat or a paid tour, Vondelpark, Museumplein, Dam Square, Heineken Experience, Keukenhof, rent a bike to ride
+
+  - food
+    must include: 
+      Bitterballen
+      Apple Pie: the number 1 restaurant is Winkel 43
+      Stroopwafel: the number 1 restaurant is Rudi’s
+      Cookies
+      Cheese
+      Pancakes
+  
+  - museums
+    must include:
+      Rijksmuseum, Van Gogh Museum, Anne Frank House, NEMO Science Museum
+  
+  - sunset spots
+    must include:
+      A'DAM Lookout, Vondelpark, LuminAir
+
+  - bars or parties
+    must include:
+      Waterhole, LuminAir
+  
+  - neighborhoods
+    must include:
+      De Pijp, Jordaan, The Nine Streets, Noord, Centrum, Oud-Zuid
+  
+  - soccer stadiums
+    must include:
+      Johan Cruijff Arena
+
+  - practical tips
+    must be something like:
+      - Watch for bicycles and trams when crossing, keep clear of cycle lanes and park rental bikes in designated racks or bicycle garages; cycling traffic can be hectic.
+      - Public drinking and cannabis smoking are prohibited in areas of the city centre and can result in fines. Respect residents, particularly around nightlife; consult the municipality’s local guidance.
+      - The city can be crowded and experience traffic congestion. For King’s Day, check I amsterdam and the municipality for current transport arrangements, sailing rules and safety information.
+      - A canal boat offers a view of the city from the water.
+
+
+Out of scope
+- bookings
+- prices
+- routes and maps
+- airplane tickets
