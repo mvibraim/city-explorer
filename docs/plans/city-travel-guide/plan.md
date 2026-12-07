@@ -49,7 +49,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: create the guide PDF skeleton from the terminal`
 
 ### S02: Find the city
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-002, AC-010, AC-011
 - **Depends on:** S01
 - **Branch:** `feat/city-travel-guide-s02-city-lookup`
