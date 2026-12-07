@@ -62,7 +62,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. | A-013 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
-| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown. | A-008 | ASSUMPTION |
+| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -250,6 +250,20 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** B ranks above A (if S1 counted twice, A and B would tie).  
 **Source:** A-022
 
+### AC-020 — Repeats across sections
+
+**Covers:** BR-004, BR-012  
+**Given** an item shown in museums that also ranks among the top touristic attractions  
+**When** the guide is created  
+**Then** it appears in museums and not in attractions.  
+**Given** an item that ranks in both sunset spots and bars, parties, concerts and festivals  
+**When** the guide is created  
+**Then** it may appear in both.  
+**Given** a practical tip that mentions renting a bike  
+**When** the guide is created  
+**Then** renting a bike may still appear in attractions.  
+**Source:** A-008
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -262,14 +276,14 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 
 | ID | Assumption and why it was needed | Approved by, date | Affects |
 |---|---|---|---|
-| A-001 | Neighborhoods are limited to 6, not the brief's 5, because the Amsterdam test requires 6. | Engineer (brief author), 2026-12-07 | FR-016, AC-003 |
+| A-001 | Neighborhoods are limited to 6, not the brief's 5, because the brief's Amsterdam test listed 6; A-025 later dropped two, and Centrum, still required, ranked 6th of 6 in the diagnostic run. | Engineer (brief author), 2026-12-07 | FR-016, AC-003 |
 | A-002 | A tourist trap is an item that more of the searched sources warn against than recommend, because the brief bans traps without defining them. | Engineer (brief author), 2026-12-07 | BR-005, AC-008 |
 | A-003 | The Amsterdam test is strict: every run includes every listed item, with the #1 restaurants as stated, because the brief says "must include". | Engineer (brief author), 2026-12-07 | NFR-003, AC-003–AC-005 |
 | A-004 | When data is missing, empty or failed sections still appear with a note, items without a photo still appear, and the terminal lists what is missing, because the brief doesn't say. | Engineer (brief author), 2026-12-07 | FR-021–FR-023, AC-012, AC-013 |
 | A-005 | The traveler may enter "City" or "City, Country"; an ambiguous name lists candidates to choose from, and an unknown name is explained with no PDF, because the brief gives only the city. | Engineer (brief author), 2026-12-07 | FR-002, AC-010, AC-011 |
 | A-006 | An item ranks by how the different sources rank it; different sources may rank differently, so their rankings must be combined. | Engineer (brief author), 2026-12-07 | BR-001, FR-020, AC-006 |
 | A-007 | A search is one query reading at most 15 websites, and every section is researched in English and the city's main local language, because the brief doesn't define "search". | Engineer (brief author), 2026-12-07 | FR-024, FR-025, AC-017 |
-| A-008 | An item may repeat across sections but not within one, except that touristic attractions leave out items shown in any other section except practical tips, dishes and restaurants included. Otherwise places that have their own section, such as the big museums, fill attractions and push out must-do items such as Dam Square and renting a bike. | Engineer (brief author), 2026-12-07 | BR-004, BR-012, AC-003 |
+| A-008 | An item may repeat across sections but not within one, except that touristic attractions leave out items shown in any other section except practical tips, dishes and restaurants included. Otherwise places that have their own section, such as the big museums, fill attractions and push out must-do items such as Dam Square and renting a bike. | Engineer (brief author), 2026-12-07 | BR-004, BR-012, AC-003, AC-020 |
 | A-009 | Places outside the city limits are allowed when sources recommend them to visitors, because the test requires Keukenhof. | Engineer (brief author), 2026-12-07 | BR-007, AC-003 |
 | A-010 | The bars section is headed "Bars, parties, concerts and festivals", because the brief names the section two ways. | Engineer (brief author), 2026-12-07 | FR-007, AC-001 |
 | A-011 | A food is the dish, with a title, a description and a photo; each restaurant shows its name, a photo if possible, and Maps and Instagram links when found, with no description, because food entries hold restaurants under them. | Engineer (brief author), 2026-12-07 | FR-012 |
@@ -286,7 +300,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-022 | The same source found in more than one language counts as one source, so its translations can't add weight to its ranking. | Engineer (brief author), 2026-12-07 | BR-011, AC-019 |
 | A-023 | The Amsterdam attractions test drops Heineken Experience and adds the Red Light District; this departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
 | A-024 | In bars, parties, concerts and festivals, places and events presented as LGBT venues are removed; a venue that only carries an "LGBTQ+ friendly" tag stays, and other sections are unaffected. This replaces the brief's "preference" and keeps mainstream venues that carry the tag. | Engineer (brief author), 2026-12-07 | BR-006, AC-009 |
-| A-025 | The Amsterdam test drops LuminAir, Waterhole, The Nine Streets, Oud-Zuid and Museumplein, and drops Vondelpark from sunset spots, because sources rank them low; in bars, Paradiso and Melkweg, which sources rank 1st and 2nd, replace them. In one Amsterdam diagnostic run on 2026-12-07: Museumplein ranked 54th in attractions; LuminAir 14th in sunset spots and 223rd in bars; Waterhole 26th in bars; The Nine Streets 11th and Oud-Zuid 8th in neighborhoods; Vondelpark 5th of 5 sunset spots, on 4 of 25 pages. This departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
+| A-025 | The Amsterdam test drops LuminAir, Waterhole, The Nine Streets, Oud-Zuid and Museumplein, because sources rank them low, and drops Vondelpark from sunset spots, because it ranks right at the limit, too close to pass every run (NFR-003). In bars, Paradiso and Melkweg, which sources rank 1st and 2nd, replace Waterhole and LuminAir. In one Amsterdam diagnostic run on 2026-12-07: Museumplein ranked 54th in attractions (limit 15); LuminAir 14th in sunset spots (limit 5) and 223rd in bars (limit 10); Waterhole 26th in bars; The Nine Streets 11th and Oud-Zuid 8th in neighborhoods (limit 6); Vondelpark 5th in sunset spots, on 4 of 25 pages. This departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
 
 ## Open questions
 
