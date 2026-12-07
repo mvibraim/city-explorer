@@ -76,7 +76,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: find the city and ask when the name is ambiguous`
 
 ### S03: Research and rank one section (museums)
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-013, FR-020, FR-024, FR-025, FR-026, BR-001, BR-002, BR-011, NFR-002, AC-006, AC-016, AC-017, AC-019, AC-003 (museums)
 - **Depends on:** S02
 - **Branch:** `feat/city-travel-guide-s03-rank-museums`

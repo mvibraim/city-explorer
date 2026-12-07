@@ -5,8 +5,9 @@ from datetime import date
 from pathlib import Path
 
 from city_explorer.city import City, find_cities
-from city_explorer.guide import empty_guide
+from city_explorer.guide import Guide, empty_guide
 from city_explorer.pdf import write_pdf
+from city_explorer.research import research_section
 
 
 def choose_city(cities: list[City]) -> City:
@@ -19,6 +20,15 @@ def choose_city(cities: list[City]) -> City:
         if answer.strip().isdigit() and 1 <= int(answer) <= len(cities):
             return cities[int(answer) - 1]
         print("Please enter one of the numbers above.")
+
+
+def build_guide(city: City) -> Guide:
+    """Research every section that has a query, printing progress as it goes."""
+    guide = empty_guide(city.name, date.today())
+    for part in guide.sections:
+        if part.section.query:  # sections without a query aren't researched yet
+            part.items = research_section(part.section, city)
+    return guide
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     city = cities[0] if len(cities) == 1 else choose_city(cities)
     print(f"Guide for {city.label()}")
 
-    guide = empty_guide(city.name, date.today())
+    guide = build_guide(city)
     path = write_pdf(guide, Path("guides"))
 
     print(f"Guide saved to {path.resolve()}")

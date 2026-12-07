@@ -2,8 +2,10 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from city_explorer import cli
+from city_explorer import cli, research
 from city_explorer.city import City
+from city_explorer.extract import ExtractedItem
+from city_explorer.search import Page
 
 HEADINGS = [
     "Touristic attractions",
@@ -16,11 +18,45 @@ HEADINGS = [
     "Practical tips",
 ]
 
+# What each stubbed page lists, in order.
+PAGE_LISTS = {
+    "en-1": ["Rijksmuseum", "Van Gogh Museum", "Anne Frank House"],
+    "en-2": ["Van Gogh Museum", "Rijksmuseum"],
+    "nl-1": ["Rijksmuseum", "Anne Frank House", "NEMO Science Museum"],
+}
 
-def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
-    # Claude is stubbed; the PDF is really printed with Chromium.
+
+def stub_services(monkeypatch):
+    """Stub Claude and Tavily; ranking and the PDF run for real."""
     amsterdam = City(name="Amsterdam", country="Netherlands", language="Dutch")
     monkeypatch.setattr(cli, "find_cities", lambda name: [amsterdam])
+    monkeypatch.setattr(research, "translate_query", lambda query, language: "musea")
+
+    def fake_search(query):
+        names = ["nl-1"] if query == "musea" else ["en-1", "en-2"]
+        return [Page(f"https://{name}.com/list", name) for name in names]
+
+    def fake_read(pages, section, city):
+        return [
+            [
+                ExtractedItem(
+                    english_name=name,
+                    local_name=name,
+                    position=position,
+                    description=f"{name} is worth a visit.",
+                )
+                for position, name in enumerate(PAGE_LISTS[page.text], start=1)
+            ]
+            for page in pages
+        ]
+
+    monkeypatch.setattr(research, "search_pages", fake_search)
+    monkeypatch.setattr(research, "read_pages", fake_read)
+
+
+def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
+    # Claude and Tavily are stubbed; the PDF is really printed with Chromium.
+    stub_services(monkeypatch)
     monkeypatch.chdir(tmp_path)
 
     assert cli.main(["amsterdam"]) == 0
@@ -31,10 +67,32 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert pdf.exists()
     assert pdf.name in out
     assert "- Soccer stadiums" in out
+    assert "Museums · English · " in out
+    assert "Museums · Dutch · " in out
 
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
     assert text.lstrip().startswith("Amsterdam")  # the chosen city's name
     assert f"{today.day} {today:%B %Y}" in text
     positions = [text.index(heading) for heading in HEADINGS]
     assert positions == sorted(positions)
-    assert text.count("Nothing found for this section.") == len(HEADINGS)
+    assert text.count("Nothing found for this section.") == len(HEADINGS) - 1
+
+
+def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = next((tmp_path / "guides").glob("*.pdf"))
+    text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
+    museums = text[text.index("Museums") : text.index("Sunset spots")]
+    expected = [
+        "Rijksmuseum",
+        "Van Gogh Museum",
+        "Anne Frank House",
+        "NEMO Science Museum",
+    ]
+    positions = [museums.index(name) for name in expected]
+    assert positions == sorted(positions)
+    assert "Rijksmuseum is worth a visit." in museums
