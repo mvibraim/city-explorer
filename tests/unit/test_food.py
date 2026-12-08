@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from city_explorer import food, research
@@ -40,7 +42,7 @@ def services(monkeypatch):
             return [Page("https://food.com/list", "dishes")]
         dish = query.removeprefix("best ").removesuffix(" in Amsterdam")
         if dish in PAGES:
-            return [Page(f"https://{len(searched)}.com/list", dish)]
+            return [Page(f"https://{dish}.com/list", dish)]
         return []
 
     monkeypatch.setattr(research, "translate_query", lambda query, language: "nl")
@@ -75,11 +77,9 @@ def test_each_dish_searches_for_its_best_restaurants(services):
     # FR-024, FR-025: in English and in the local language
     food.research_food(FOOD, AMSTERDAM)
 
-    assert services[:3] == [
-        "traditional food to try in Amsterdam",
-        "nl",
-        "best Apple pie in Amsterdam",
-    ]
+    # the dishes come first; their restaurant searches run together (S15)
+    assert services[:2] == ["traditional food to try in Amsterdam", "nl"]
+    assert "best Apple pie in Amsterdam" in services
     assert services.count("nl") == 11  # the dishes, then each of the 10 dishes
 
 
@@ -159,3 +159,27 @@ def test_the_dish_search_uses_the_english_name(monkeypatch):
     food.research_food(FOOD, AMSTERDAM)
 
     assert asked[1] == ("best Apple pie in {city}",)
+
+
+def test_the_dishes_restaurants_are_researched_together(monkeypatch):
+    # S15: two dishes whose searches each wait for the other only finish when
+    # they run at the same time; one after the other, the wait times out.
+    both_started = threading.Barrier(2, timeout=5)
+
+    def fake_research_section(section, city, shown=None):
+        if section.key == "food":
+            return [
+                food.Item("Apple pie", "", english_name="Apple pie"),
+                food.Item("Stroopwafel", "", english_name="Stroopwafel"),
+            ]
+        both_started.wait()
+        dish = section.heading.removeprefix("Food · ")
+        return [food.Item(f"{dish} shop", "")]
+
+    monkeypatch.setattr(food, "research_section", fake_research_section)
+
+    apple_pie, stroopwafel = food.research_food(FOOD, AMSTERDAM)
+
+    # each dish keeps its own restaurants
+    assert [r.title for r in apple_pie.restaurants] == ["Apple pie shop"]
+    assert [r.title for r in stroopwafel.restaurants] == ["Stroopwafel shop"]
