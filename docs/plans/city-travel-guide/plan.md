@@ -23,6 +23,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0004: Render the PDF from an HTML template with headless Chromium](../../adr/0004-pdf-from-html-with-chromium.md)
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
 - [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (proposed; S11–S14)
+- [ADR-0007: Read 10 pages per search, and 6 for a dish's restaurants](../../adr/0007-fewer-pages-per-search.md) (S16)
 
 ## Tasks
 ### S01: Guide skeleton from the terminal
@@ -370,17 +371,46 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Extra checks:** one uncached guide with `NO_CACHE=1` and `EVAL_RUNS=1`: no section fails from a rate limit. Record the run time in the README next to the earlier figure (about 21 minutes in S07).
 - **Commit:** `perf: research the sections in parallel`
 
-### S16: Measure fewer pages and Haiku translations
+### S16: Read fewer pages per search
 - **Status:** `NOT STARTED`
-- **Covers:** FR-024 (fewer than 15 websites is allowed); cost (Q-002)
-- **Depends on:** S14
-- **Branch:** `feat/city-travel-guide-s16-measure-cuts`
-- **Scope:** an experiment on cached data first; code changes only if the engineer accepts the numbers.
-  - **Fewer pages:** a throwaway script, kept out of the repo, re-ranks every section of the cached Amsterdam guide using only the first 10 pages of each search, then the first 5 for the restaurant searches. It prints where each list differs from the 15-page list. It costs nothing, because it reads only the cache.
-  - **Haiku translations:** the script translates every query with Haiku at effort `low` and prints them next to Opus's translations. A few Haiku calls, under $0.10.
-  - **Decision:** the engineer picks which cuts to keep. Each kept cut is a one-line change (`MAX_RESULTS`, a restaurant `max_results`, or `translate_query` using `reader_model`), followed by one uncached eval run with `EVAL_RUNS=1`.
-- **Extra checks:** if a must-include item or a #1 restaurant moves out of its list with fewer pages, that cut isn't made.
-- **Commit:** `perf: <the cuts the engineer accepted>`
+- **Covers:** FR-024 (10 and 6 websites, under the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
+- **Depends on:** S09
+- **Branch:** `feat/city-travel-guide-s16-fewer-pages`
+- **Scope:**
+  - **`sections.py`:** `Section` gets `pages: int = 10`, the pages each of its searches reads.
+  - **`food.py`:** `restaurants_section` sets `pages=6`.
+  - **`research.py`:** passes `section.pages` to `search_pages`. `search.MAX_RESULTS` stays at 15, the spec's maximum, and the overview keeps its 5 pages.
+  - **Unit tests:**
+    - A section's searches ask for 10 pages, and a dish's restaurant searches for 6.
+    - Fakes of `search_pages` that take only the query get a `max_results` argument.
+  - **Evals:** the AC-017 case checks at most 10 websites per section search, and at most 6 for the `Food · <dish>` lines.
+  - **Docs:** README updates the eval cost with the figures measured in this task.
+- **Extra checks:**
+  - The food diagnostic runs before the evals (about $1, about 5 minutes). It prints every dish's rank and the restaurant order under Apple pie and Stroopwafel.
+  - Then one eval run with `EVAL_RUNS=1`.
+  - If a must-include item or a #1 restaurant drops out, set the task to `BLOCKED` so the engineer can choose between a higher page count for that kind of search and a spec change.
+- **Commit:** `perf: read 10 pages per search and 6 per dish's restaurants`
+
+### S17: Show a stadium's tour as part of the stadium
+- **Status:** `NOT STARTED`
+- **Covers:** FR-017, BR-013, AC-021
+- **Depends on:** S09
+- **Branch:** `feat/city-travel-guide-s17-stadium-tours`
+- **Scope:**
+  - **`sections.py`:** `Section` gets `merges_tours: bool = False`, set to `True` for stadiums only, like `drops_lgbt_venues` for bars. The stadium guidance tells the page reader to list each stadium once under its own name, never its tour as a separate item, and to mention a tour of the stadium in its description.
+  - **`names.py`:** with `merges_tours`, the grouping prompt adds that a stadium and its tour, such as "Johan Cruijff ArenA" and "Ajax stadium tour", are one group named after the stadium. This catches pages that still list the tour apart.
+  - **`rank.py`**, with `merges_tours`:
+    - The description shown is the highest-ranked one that mentions "tour", or the highest-ranked one when none does. Descriptions are always in English.
+    - The item is a place when any mention in its group is a place, so the stadium keeps its Maps link and Google photo when the tour's mention ranks highest.
+  - **Unit tests:**
+    - With `merges_tours`: the description that mentions the tour wins, the item is a place when any of its mentions is, and the grouping prompt has the stadium rule.
+    - Without it, ranking and grouping don't change.
+  - **Evals:**
+    - On fixed names, "Johan Cruijff ArenA", "Johan Cruijff ArenA Stadium Tour" and "Ajax stadium tour" form one group, and "Olympic Stadium" stays apart.
+    - On a fixed page with a paragraph on the stadium and another on its tour, the reader gives one stadium item, marked as a place, whose description mentions the tour.
+    - In the Amsterdam guide, no stadium's title is a tour, and Johan Cruijff Arena's description mentions a tour (AC-021).
+- **Extra checks:** run the fixed-input evals alone first (a few Opus and Haiku calls, cents): `uv run pytest evals/test_place_sections.py -k "not amsterdam"`.
+- **Commit:** `feat: show a stadium's tour as part of the stadium`
 
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
@@ -400,5 +430,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Sites with several lists:** a website whose different pages answer two searches of a section counts as two sources (ADR-0005).
 - **Overfitting to Amsterdam:** tuning against Amsterdam alone may make other cities worse (Q-003).
 - **Cached answers** (S11–S14): a cached answer can be out of date within its expiry, and a bug in the cache key could replay a stale answer after a prompt change. Keys hash the whole prompt for that reason, and the audit runs with `NO_CACHE=1`.
+- **Fewer pages** (S16): rankings draw on fewer sources, so items near their section's limit, and the #1 restaurants, can drop out of a run (ADR-0007).
+- **Stadium tours** (S17): grouping could merge another venue's tour into a stadium. The fixed-names eval keeps a second stadium apart for that reason.
 - **Rate limits in parallel** (S15): too many calls at once can make a section fail and show empty. Workers start at 4 and LangChain retries.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
