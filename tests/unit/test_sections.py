@@ -4,11 +4,11 @@ BY_KEY = {s.key: s for s in SECTIONS}
 
 
 def test_section_limits():
-    # FR-010, FR-013 to FR-017
+    # FR-010, FR-011, FR-013 to FR-017
     limits = {key: BY_KEY[key].limit for key in BY_KEY}
     assert limits == {
         "attractions": 15,
-        "food": 0,  # researched by S06
+        "food": 10,
         "museums": 10,
         "sunset_spots": 5,
         "bars": 10,
@@ -36,9 +36,9 @@ def test_section_searches():
         "best neighborhoods to explore in {city}",
         "where to stay in {city}",
     )
-    for key in ["museums", "sunset_spots", "bars", "stadiums"]:
+    for key in ["food", "museums", "sunset_spots", "bars", "stadiums"]:
         assert len(BY_KEY[key].queries) == 1, key
-    assert BY_KEY["food"].queries == BY_KEY["tips"].queries == ()
+    assert BY_KEY["tips"].queries == ()
 
 
 def test_only_bars_drops_lgbt_venues():

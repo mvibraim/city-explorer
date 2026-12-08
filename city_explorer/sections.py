@@ -26,7 +26,14 @@ SECTIONS = [
         guidance="the things every traveler must do and see: the most famous "
         "places, local activities and outdoor activities",
     ),
-    Section("food", "Food"),
+    Section(
+        "food",
+        "Food",
+        queries=("traditional food to try in {city}",),
+        limit=10,  # FR-011
+        guidance="the traditional dishes, snacks, sweets and drinks the city is "
+        "known for, not restaurants",
+    ),
     Section(
         "museums",
         "Museums",

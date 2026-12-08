@@ -171,7 +171,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: research attractions, sunset spots, bars, neighborhoods and stadiums`
 
 ### S06: Food and its top restaurants
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-011, FR-012 (names and descriptions), FR-020 (restaurants), BR-012 (dishes and restaurants), AC-002 (food limits), AC-004, AC-003 (food, after A-026)
 - **Depends on:** S05
 - **Branch:** `feat/city-travel-guide-s06-food-restaurants`

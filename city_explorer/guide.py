@@ -10,6 +10,8 @@ from city_explorer.sections import SECTIONS, Section
 class Item:
     title: str
     description: str = ""
+    english_name: str = ""  # the name to search with, such as "Apple pie"
+    restaurants: list[Item] = field(default_factory=list)  # food only (FR-011)
 
 
 @dataclass

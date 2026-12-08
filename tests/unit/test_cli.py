@@ -20,7 +20,12 @@ def researched(monkeypatch):
         asked.append((section.key, city.label()))
         return [Item("Rijksmuseum", "Dutch art.")] if section.key == "museums" else []
 
+    def fake_research_food(section, city):
+        asked.append((section.key, city.label()))
+        return []
+
     monkeypatch.setattr(cli, "research_section", fake_research_section)
+    monkeypatch.setattr(cli, "research_food", fake_research_food)
     return asked
 
 
@@ -64,7 +69,8 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
     assert "- Museums" not in out
 
 
-PLACE_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012)
+RESEARCHED_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012)
+    "food",
     "museums",
     "sunset_spots",
     "bars",
@@ -79,7 +85,7 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
 
     assert cli.main(["Amsterdam"]) == 0
 
-    assert [key for key, _ in researched] == PLACE_SECTIONS
+    assert [key for key, _ in researched] == RESEARCHED_SECTIONS
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
     assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
 
@@ -138,6 +144,26 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
     sections = {s.section.key: s.items for s in saved[0].sections}
     # the same item may stay in both sunset spots and bars
     assert sections["sunset_spots"][0] == sections["bars"][0]
+
+
+def test_attractions_leave_out_dishes_and_restaurants(monkeypatch, saved):
+    # BR-012: food is researched before attractions, and counts as shown.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    given = {}
+
+    def research_food(section, city):
+        return [Item("Apple pie", "", restaurants=[Item("Winkel 43")])]
+
+    def research_section(section, city, shown=()):
+        given[section.key] = list(shown)
+        return []
+
+    monkeypatch.setattr(cli, "research_food", research_food)
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert given["attractions"] == ["Apple pie", "Winkel 43"]
 
 
 def test_practical_tips_dont_count_as_shown():

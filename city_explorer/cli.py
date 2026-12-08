@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 from city_explorer.city import City, find_cities
+from city_explorer.food import research_food
 from city_explorer.guide import Guide, empty_guide
 from city_explorer.pdf import write_pdf
 from city_explorer.research import research_section
@@ -24,12 +25,13 @@ def choose_city(cities: list[City]) -> City:
 
 def shown_elsewhere(guide: Guide) -> list[str]:
     """The titles shown in every section except attractions and practical tips,
-    which attractions leave out (BR-012)."""
+    restaurants under dishes included, which attractions leave out (BR-012)."""
     return [
-        item.title
+        shown.title
         for part in guide.sections
         if part.section.key not in ("attractions", "tips")
         for item in part.items
+        for shown in [item, *item.restaurants]
     ]
 
 
@@ -48,7 +50,10 @@ def build_guide(city: City) -> Guide:
             continue
         shown = shown_elsewhere(guide) if part.section.key == "attractions" else []
         try:
-            part.items = research_section(part.section, city, shown)
+            if part.section.key == "food":
+                part.items = research_food(part.section, city)
+            else:
+                part.items = research_section(part.section, city, shown)
         except Exception as error:  # noqa: BLE001  any failure only empties it
             print(f"{part.section.heading} · research failed: {error}")
             part.research_failed = True
