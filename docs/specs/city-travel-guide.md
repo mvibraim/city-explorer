@@ -36,7 +36,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-014 | Sunset spots: at most 5 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details` | EXPLICIT |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
 | FR-016 | Neighborhoods: at most 6, the city's most important neighborhoods. | A-001 | ASSUMPTION |
-| FR-017 | Soccer stadiums: at most 4, stadiums where travelers can watch a game or take a stadium tour. | `§ Section details` | EXPLICIT |
+| FR-017 | Soccer stadiums: at most 4, stadiums where travelers can watch a game or take a stadium tour. A stadium's tour is shown as part of its stadium (BR-013). | `§ Section details`; A-030 | ASSUMPTION |
 | FR-018 | Practical tips: a bullet list of at most 10 of the best tips for travelers. | `§ Section details`; A-027 | ASSUMPTION |
 | FR-019 | Tips are plain bullets, with no title, photo or links. | A-012 | ASSUMPTION |
 | FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. | `§ How to search`; `§ Test cases for Amsterdam city` | EXPLICIT |
@@ -63,6 +63,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
 | BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008 | ASSUMPTION |
+| BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When any source mentions the tour, the stadium's description mentions it. | A-030 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -264,6 +265,14 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** renting a bike may still appear in attractions.  
 **Source:** A-008
 
+### AC-021 — Stadium and its tour
+
+**Covers:** FR-017, BR-013  
+**Given** some sources list "Johan Cruijff ArenA" and others "Johan Cruijff ArenA Stadium Tour"  
+**When** soccer stadiums are ranked  
+**Then** the stadium appears once, with its Maps link, mentions under both names count together, no tour appears as its own item, and the stadium's description mentions the tour.  
+**Source:** A-030
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -305,6 +314,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-027 | The brief's Amsterdam tips say "must be something like", so they are examples, not a must-include list. AC-005 judges the tips on quality: practical, specific to the city, no repeats, at most 10, and several kinds of advice; the brief's four points are examples only. AC-005 is no longer part of the strict Amsterdam test (A-003, NFR-003). The limit of 10 tips applies to every city, like the other sections' limits. A-028 later allows one tip per run to miss a check. | Engineer (brief author), 2026-12-08 | FR-018, AC-002, AC-005 |
 | A-028 | In AC-005, at most one tip in a run may fail being practical, specific to the city or not repeating another tip, however many tips there are. The reviewer that checks the final tips and the selection that picks them can disagree from run to run. In the S07 eval on 2026-12-08, the reviewer found that tip 10 (a sightseeing card) repeated tip 1 (another city pass), although the selection had passed both. So a guide may sometimes show two overlapping tips. This relaxes A-027's "no repeats". | Engineer (brief author), 2026-12-08 | AC-005 |
 | A-029 | A guide may use answers saved by an earlier run, to save cost and time (ADR-0006): web search results up to 30 days old, and Google's place data, including whether a place is permanently closed, up to 7 days old. So a place that closed in the last 7 days may still appear. This narrows A-014's "known to be permanently closed" to what Google reported in the last 7 days. | Engineer (brief author), 2026-12-08 | BR-008, AC-015 |
+| A-030 | A stadium and its tour are one item in soccer stadiums, shown as the stadium with the tour in its description, because the tour is a way to visit the stadium, not a separate place. Shown apart, they would take two of the section's 4 slots. | Engineer (brief author), 2026-12-08 | FR-017, BR-013, AC-021 |
 
 ## Open questions
 
