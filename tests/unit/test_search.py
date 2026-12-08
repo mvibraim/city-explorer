@@ -66,3 +66,14 @@ def test_other_errors_are_raised(monkeypatch):
 
     with pytest.raises(ValueError, match="bad key"):
         search.search_pages("q")
+
+
+def test_max_results_can_be_lowered(monkeypatch):
+    # The overview reads only 5 pages.
+    results = [{"url": f"https://{n}.com", "content": "t"} for n in range(8)]
+    seen = stub_tavily(monkeypatch, {"results": results})
+
+    pages = search.search_pages("Amsterdam history", max_results=5)
+
+    assert seen["settings"]["max_results"] == 5
+    assert len(pages) == 5

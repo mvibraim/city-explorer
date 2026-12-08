@@ -1,7 +1,7 @@
 """The eight sections of the guide, in the order they appear (FR-006).
 
-A section with `queries` is researched; the others stay empty for now. Each search
-also runs in the city's language (ADR-0005).
+Every section is researched with its `queries`, and each search also runs in the
+city's language (ADR-0005).
 """
 
 from dataclasses import dataclass
@@ -15,6 +15,7 @@ class Section:
     limit: int = 0  # the most items the section shows
     guidance: str = ""  # what the page reader should list
     drops_lgbt_venues: bool = False  # BR-006: only the bars section
+    drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
 
 
 SECTIONS = [
@@ -78,5 +79,18 @@ SECTIONS = [
         guidance="soccer (football) stadiums where travelers can watch a game or "
         "take a stadium tour",
     ),
-    Section("tips", "Practical tips"),
+    Section(
+        "tips",
+        "Practical tips",
+        queries=("practical tips for visiting {city}",),
+        limit=10,  # FR-018
+        guidance="practical tips for travelers that are specific to the city, such "
+        "as preparing for the trip (tickets to book ahead, good areas to stay), "
+        "getting around, local rules and fines, crowds and events, and "
+        "sightseeing; no advice that would fit any city. Give each tip a short "
+        "name, and make its description the advice itself, in one or two "
+        "sentences, that makes sense on its own: name what it is about (such as "
+        "the card or the place), and never refer to the tip's name or to the page",
+        drops_traps=False,
+    ),
 ]

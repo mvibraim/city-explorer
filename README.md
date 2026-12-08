@@ -3,10 +3,10 @@
 Give it a city name in the terminal and it writes an English PDF travel guide.
 
 Right now it finds the city you mean and creates the guide: the title, the
-creation date and the eight sections. The place sections are researched:
-touristic attractions, museums, sunset spots, bars, parties, concerts and
-festivals, neighborhoods and soccer stadiums. Food and practical tips are still
-empty.
+creation date, a short overview of the city and the eight sections, all
+researched: touristic attractions, museums, sunset spots, bars, parties,
+concerts and festivals, neighborhoods, soccer stadiums, food and practical tips.
+Photos and links come later.
 
 ## Setup
 
@@ -54,6 +54,14 @@ because a service is down, the terminal says so, the section stays empty with
 its note, the rest of the guide is still written, and the list marks it as
 `(research failed)`.
 
+## The overview
+
+Under the title and date, the guide opens with an overview of at most 150
+words: the city's story in brief and what travelers love to do there. One
+English search reads 5 websites, with its own progress line, and Claude Opus
+writes the overview from them. If writing it fails, the guide goes ahead
+without it.
+
 ## How a section is ranked
 
 Each section has a fixed list of English searches: two for attractions ("top
@@ -96,9 +104,17 @@ Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
 shows its top 3 restaurants by name, most relevant first. A restaurant may show
 under several dishes. Food adds about 22 searches to a guide.
 
+Practical tips ("practical tips for visiting Amsterdam") are ranked the same
+way, but a tip that warns travelers is still a tip, so warnings don't drop it.
+Then Claude Opus reviews the top 30 tips in one call and drops the weak ones: a
+tip a traveler can't act on, either to prepare for the trip or during the visit;
+advice that fits any city; a tip that doesn't make sense on its own; or one that
+repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
+a dropped tip's place. The PDF shows the tips as plain bullets.
+
 Each section keeps its top items, up to its limit: 15 attractions, 10 foods,
 10 museums, 5 sunset spots, 10 bars, parties, concerts and festivals, 6
-neighborhoods and 4 soccer stadiums. Page text is
+neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.
 
 An item may show in several sections, such as a rooftop bar in both sunset
@@ -135,13 +151,18 @@ is built once per run and shared by all the Amsterdam cases.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 38 Tavily searches, half in English and
-  half in Dutch (16 for the place sections, 22 for food and its restaurants),
-  about 490 pages read by Haiku, and short Opus calls to translate queries,
-  group names and find the attractions shown elsewhere. Measured on
-  2026-12-08: a whole eval run with `EVAL_RUNS=1` took 23 minutes. With the
-  default 3 runs, expect about 70 minutes and 114 Tavily searches. The Claude
-  cost was not measured; check the Anthropic Console after a run.
+- the Amsterdam guide, once per run: 41 Tavily searches (16 for the place
+  sections, 22 for food and its restaurants, 2 for practical tips, all half in
+  English and half in Dutch, and 1 English search for the overview), about 520
+  pages read by Haiku, and short Opus calls to translate queries, group names,
+  find the attractions shown elsewhere, review the tips and write the overview.
+  Measured on 2026-12-08: a whole eval run with `EVAL_RUNS=1` took 24 minutes.
+  With the default 3 runs, expect about 72 minutes and 123 Tavily searches. The
+  Claude cost was not measured; check the Anthropic Console after a run.
+- reviewing the tips and the overview: one Opus call each per run, plus 5
+  fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
+  weak tip per run, because the same reviewer can disagree with itself between
+  the 30 tips it filters and the 10 it checks.
 - fixed pages: one page with planted instructions and two bar pages, each read
   3 times by Haiku, a few cents.
 - fixed names: grouping bike rental, bike tour, cycling and fietsverhuur, and

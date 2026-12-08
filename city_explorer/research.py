@@ -12,6 +12,9 @@ from city_explorer.names import group_names, same_as_shown
 from city_explorer.rank import Source, rank_items
 from city_explorer.search import search_pages
 from city_explorer.sections import Section
+from city_explorer.tips import weak_tips
+
+TIPS_TO_CHECK = 30  # the top ranked tips sent to weak_tips
 
 
 class Translation(BaseModel):
@@ -49,7 +52,8 @@ def research_section(
     """The section's top items for `city`, most relevant first.
 
     Items that are the same as one of the `shown` titles, from other sections,
-    are left out before the limit (BR-012).
+    are left out before the limit (BR-012). For practical tips, the weak tips
+    among the top 30 are left out before the limit (FR-018).
     """
     sources = []
     seen_urls = set()  # a page found by two searches is read and counted once
@@ -62,9 +66,18 @@ def research_section(
         )
         sources += [Source(p.url, language, items) for p, items in zip(pages, lists)]
     groups = group_names(sources, section, city)
-    if not shown:
-        return rank_items(sources, section.limit, groups, section.drops_lgbt_venues)
-
-    items = rank_items(sources, None, groups, section.drops_lgbt_venues)
-    repeats = set(same_as_shown([i.title for i in items], shown, city))
-    return [i for i in items if i.title not in repeats][: section.limit]
+    rules = {
+        "drop_lgbt_venues": section.drops_lgbt_venues,
+        "drop_traps": section.drops_traps,
+    }
+    items = rank_items(sources, None, groups, **rules)
+    if section.key == "tips":
+        # FR-018: drop the weak tips among the top ones; the ranking keeps the
+        # order, so a dropped tip's slot goes to the next-ranked tip.
+        items = items[:TIPS_TO_CHECK]
+        weak = set(weak_tips([i.description for i in items], city))
+        items = [i for n, i in enumerate(items, start=1) if n not in weak]
+    elif shown:
+        repeats = set(same_as_shown([i.title for i in items], shown, city))
+        items = [i for i in items if i.title not in repeats]
+    return items[: section.limit]

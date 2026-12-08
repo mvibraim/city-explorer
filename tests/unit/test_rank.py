@@ -267,3 +267,20 @@ def test_dropped_items_leave_room_for_the_next_ones():
     ]
 
     assert titles(rank_items(sources, limit=2)) == ["B", "C"]
+
+
+def test_warnings_count_as_recommendations_when_traps_are_kept():
+    # Practical tips: a tip that warns travelers is still a tip (BR-005 skipped).
+    sources = [
+        source(
+            "https://s1.com/a", [item("Mind the bike lanes", 1, warns_against=True)]
+        ),
+        source(
+            "https://s2.com/a", [item("Mind the bike lanes", 2, warns_against=True)]
+        ),
+        source("https://s3.com/a", ranked("Mind the bike lanes", "Book ahead")),
+    ]
+
+    result = rank_items(sources, limit=10, drop_traps=False)
+
+    assert titles(result) == ["Mind the bike lanes", "Book ahead"]

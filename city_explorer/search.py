@@ -14,9 +14,9 @@ class Page:
     text: str
 
 
-def search_pages(query: str) -> list[Page]:
+def search_pages(query: str, max_results: int = MAX_RESULTS) -> list[Page]:
     """The pages Tavily finds for `query`, each with its URL and text."""
-    tool = TavilySearch(max_results=MAX_RESULTS, include_raw_content="text")
+    tool = TavilySearch(max_results=max_results, include_raw_content="text")
     try:
         response = tool.invoke({"query": query})
     except ToolException:  # Tavily found nothing
@@ -26,5 +26,5 @@ def search_pages(query: str) -> list[Page]:
     return [
         # raw_content is the whole page; some pages only have a snippet.
         Page(result["url"], result.get("raw_content") or result.get("content", ""))
-        for result in response["results"][:MAX_RESULTS]
+        for result in response["results"][:max_results]
     ]

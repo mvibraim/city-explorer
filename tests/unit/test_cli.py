@@ -26,6 +26,7 @@ def researched(monkeypatch):
 
     monkeypatch.setattr(cli, "research_section", fake_research_section)
     monkeypatch.setattr(cli, "research_food", fake_research_food)
+    monkeypatch.setattr(cli, "write_overview", lambda city: f"About {city.name}.")
     return asked
 
 
@@ -76,6 +77,7 @@ RESEARCHED_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012
     "bars",
     "neighborhoods",
     "stadiums",
+    "tips",
     "attractions",
 ]
 
@@ -88,6 +90,32 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
     assert [key for key, _ in researched] == RESEARCHED_SECTIONS
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
     assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
+
+
+def test_the_guide_gets_its_overview(monkeypatch, saved):
+    # FR-005
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert saved[0].overview == "About Amsterdam."
+
+
+def test_a_failed_overview_leaves_it_empty(monkeypatch, capsys, saved):
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    def write_overview(city):
+        raise RuntimeError("search service unavailable")
+
+    monkeypatch.setattr(cli, "write_overview", write_overview)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert saved[0].overview == ""
+    assert (
+        "Overview · writing failed: search service unavailable"
+        in capsys.readouterr().out
+    )
 
 
 def test_failed_research_leaves_the_section_empty_and_is_listed(
@@ -139,7 +167,7 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
         "Waterhole",
         "Dam Square",  # neighborhoods
         "Dam Square",  # stadiums
-    ]
+    ]  # tips don't count as shown
     assert all(shown == [] for key, shown in given.items() if key != "attractions")
     sections = {s.section.key: s.items for s in saved[0].sections}
     # the same item may stay in both sunset spots and bars

@@ -9,6 +9,7 @@ from city_explorer.food import research_food
 from city_explorer.guide import Guide, empty_guide
 from city_explorer.pdf import write_pdf
 from city_explorer.research import research_section
+from city_explorer.writing import write_overview
 
 
 def choose_city(cities: list[City]) -> City:
@@ -36,18 +37,20 @@ def shown_elsewhere(guide: Guide) -> list[str]:
 
 
 def build_guide(city: City) -> Guide:
-    """Research every section that has searches, printing progress as it goes.
+    """Write the overview and research every section, printing progress as it goes.
 
     Attractions go last, so they can leave out items shown elsewhere (BR-012).
     A section whose research fails stays empty and is marked, and the others
     go ahead (AC-012).
     """
     guide = empty_guide(city.name, date.today())
+    try:
+        guide.overview = write_overview(city)
+    except Exception as error:  # noqa: BLE001  the guide goes ahead without it
+        print(f"Overview · writing failed: {error}")
     # False sorts before True, so attractions move to the end.
     in_order = sorted(guide.sections, key=lambda p: p.section.key == "attractions")
     for part in in_order:
-        if not part.section.queries:  # sections without searches aren't researched yet
-            continue
         shown = shown_elsewhere(guide) if part.section.key == "attractions" else []
         try:
             if part.section.key == "food":
