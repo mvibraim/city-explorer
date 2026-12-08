@@ -83,13 +83,15 @@ def rank_items(
     limit: int | None,
     groups: dict[str, Name] | None = None,
     drop_lgbt_venues: bool = False,
+    drop_traps: bool = True,
 ) -> list[Item]:
     """The top `limit` items over all sources (all with None), most relevant first.
 
     `groups` maps an item's name_key to the name of the group it belongs to.
     An item missing from it is grouped by its English name alone.
     With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
-    dropped (BR-006, bars only).
+    dropped (BR-006, bars only). Without `drop_traps`, a warning counts as a
+    recommendation, as for practical tips (BR-005 skipped).
     """
     groups = groups or {}
     score: dict[str, Fraction] = {}
@@ -97,6 +99,9 @@ def rank_items(
     warned: dict[str, int] = {}  # number of sources warning against it
     dropped: set[str] = set()  # closed places, and LGBT venues when asked
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
+
+    def warns(item: ExtractedItem) -> bool:
+        return drop_traps and item.warns_against
 
     def name_of(item: ExtractedItem) -> Name:
         default = Name(item.english_name, item.local_name)
@@ -109,11 +114,11 @@ def rank_items(
             key = normalize(name_of(item).english)
             if item.permanently_closed or (drop_lgbt_venues and item.lgbt_venue):
                 dropped.add(key)
-            if key and key not in seen and item.warns_against:
+            if key and key not in seen and warns(item):
                 seen.add(key)
                 warned[key] = warned.get(key, 0) + 1
 
-        recommendations = [item for item in source.items if not item.warns_against]
+        recommendations = [item for item in source.items if not warns(item)]
         for item, rank in ranks(recommendations):
             name = name_of(item)
             key = normalize(name.english)

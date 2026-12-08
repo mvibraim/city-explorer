@@ -267,3 +267,82 @@ def test_translate_query_uses_structured_output(monkeypatch):
     assert seen["method"] == "json_schema"
     assert "Dutch" in seen["prompt"]
     assert "best museums to visit in Amsterdam" in seen["prompt"]
+
+
+TIPS = next(s for s in SECTIONS if s.key == "tips")
+
+
+def one_page_listing(monkeypatch, items, weak=()):
+    """Stub the services so one page lists `items`; `weak_tips` answers `weak`
+    and records the descriptions it was given."""
+    asked = []
+
+    def fake_weak_tips(descriptions, city):
+        asked.append(descriptions)
+        return list(weak)
+
+    monkeypatch.setattr(research, "search_pages", lambda q: [Page("https://a.com", "")])
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [items])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+    monkeypatch.setattr(research, "weak_tips", fake_weak_tips)
+    return asked
+
+
+@pytest.mark.parametrize(("section", "kept"), [(TIPS, True), (MUSEUMS, False)])
+def test_a_tip_marked_as_a_warning_is_kept(monkeypatch, section, kept):
+    # FR-018: a tip that warns travelers is still a tip; other sections drop traps.
+    warning = ranked("Mind the bike lanes")
+    warning[0].warns_against = True
+    one_page_listing(monkeypatch, warning)
+
+    items = research.research_section(section, LONDON)
+
+    assert [i.title for i in items] == (["Mind the bike lanes"] if kept else [])
+
+
+def test_tips_keep_at_most_10(monkeypatch):
+    # FR-018, AC-002
+    one_page_listing(monkeypatch, ranked(*[f"Tip {n}" for n in range(1, 13)]))
+
+    items = research.research_section(TIPS, LONDON)
+
+    assert [i.title for i in items] == [f"Tip {n}" for n in range(1, 11)]
+
+
+def test_a_weak_tip_is_dropped_and_the_11th_moves_up(monkeypatch):
+    # FR-018, FR-020: the ranking keeps the order; a dropped tip's slot goes on.
+    asked = one_page_listing(
+        monkeypatch, ranked(*[f"Tip {n}" for n in range(1, 13)]), weak=[2]
+    )
+
+    items = research.research_section(TIPS, LONDON)
+
+    assert asked == [[f"About Tip {n}" for n in range(1, 13)]]
+    assert [i.title for i in items] == [f"Tip {n}" for n in [1, *range(3, 12)]]
+
+
+def test_only_the_top_30_tips_are_checked(monkeypatch):
+    asked = one_page_listing(monkeypatch, ranked(*[f"Tip {n}" for n in range(1, 41)]))
+
+    items = research.research_section(TIPS, LONDON)
+
+    assert len(asked[0]) == 30
+    assert len(items) == 10
+
+
+def test_tips_never_exceed_10_however_many_are_weak(monkeypatch):
+    one_page_listing(
+        monkeypatch, ranked(*[f"Tip {n}" for n in range(1, 31)]), weak=[1, 2, 3]
+    )
+
+    items = research.research_section(TIPS, LONDON)
+
+    assert [i.title for i in items] == [f"Tip {n}" for n in range(4, 14)]
+
+
+def test_other_sections_do_not_check_for_weak_tips(monkeypatch):
+    asked = one_page_listing(monkeypatch, ranked("Rijksmuseum"))
+
+    research.research_section(MUSEUMS, LONDON)
+
+    assert asked == []

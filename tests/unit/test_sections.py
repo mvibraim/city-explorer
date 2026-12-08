@@ -14,7 +14,7 @@ def test_section_limits():
         "bars": 10,
         "neighborhoods": 6,
         "stadiums": 4,
-        "tips": 0,  # researched by S07
+        "tips": 10,  # FR-018
     }
 
 
@@ -38,7 +38,7 @@ def test_section_searches():
     )
     for key in ["food", "museums", "sunset_spots", "bars", "stadiums"]:
         assert len(BY_KEY[key].queries) == 1, key
-    assert BY_KEY["tips"].queries == ()
+    assert BY_KEY["tips"].queries == ("practical tips for visiting {city}",)
 
 
 def test_only_bars_drops_lgbt_venues():
@@ -51,3 +51,21 @@ def test_bars_guidance_asks_for_yearly_events_without_dates():
     guidance = BY_KEY["bars"].guidance.lower()
     assert "every year" in guidance
     assert "without" in guidance and "date" in guidance
+
+
+def test_only_tips_keep_items_sources_warn_against():
+    # BR-005 does not apply to tips: a tip that warns travelers is still a tip.
+    assert [s.key for s in SECTIONS if not s.drops_traps] == ["tips"]
+
+
+def test_tips_guidance_asks_for_city_specific_advice():
+    # FR-018, AC-005
+    guidance = BY_KEY["tips"].guidance.lower()
+    assert "specific to the city" in guidance
+    assert "any city" in guidance
+    assert "the advice itself" in guidance
+    assert "makes sense on its own" in guidance
+    assert "the page" in guidance  # never refers to "the page"
+    assert "preparing for the trip" in guidance
+    assert "tickets to book ahead" in guidance
+    assert "good areas to stay" in guidance

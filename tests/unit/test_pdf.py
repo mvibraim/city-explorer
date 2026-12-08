@@ -76,3 +76,34 @@ def test_each_dish_lists_its_restaurants_in_order():
 
     assert "A Dutch apple pie." in html
     assert html.index("Winkel 43") < html.index("Café Papeneiland")
+
+
+def test_overview_shows_under_the_title_and_date():
+    # FR-005
+    guide = make_guide()
+    guide.overview = "Amsterdam grew from a dam on the Amstel."
+
+    html = render_html(guide)
+
+    overview = html.index("Amsterdam grew from a dam on the Amstel.")
+    assert html.index("7 December 2026") < overview < html.index("<h2>")
+
+
+def test_no_overview_shows_no_empty_paragraph():
+    assert 'class="overview"' not in render_html(make_guide())
+
+
+def test_tips_are_plain_bullets_without_a_title():
+    # FR-019, AC-002
+    guide = make_guide()
+    tips = next(p for p in guide.sections if p.section.key == "tips")
+    tips.items = [
+        Item("Bike lanes", "Keep out of the red bike lanes."),
+        Item("Trams", "Trams have right of way."),
+    ]
+
+    html = render_html(guide)
+
+    assert "<li>Keep out of the red bike lanes.</li>" in html
+    assert "<li>Trams have right of way.</li>" in html
+    assert "Bike lanes" not in html and "<h3>Trams" not in html

@@ -2,7 +2,7 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from city_explorer import cli, research
+from city_explorer import cli, research, writing
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
 from city_explorer.search import Page
@@ -24,6 +24,7 @@ PAGE_LISTS = {
     "en-2": ["Van Gogh Museum", "Rijksmuseum"],
     "nl-1": ["Rijksmuseum", "Anne Frank House", "NEMO Science Museum"],
     "todo-1": ["Rijksmuseum", "Dam Square", "Vondelpark"],
+    "tips-1": ["Bike lanes", "Trams"],
 }
 
 
@@ -43,6 +44,7 @@ def stub_services(monkeypatch):
             "musea": ["nl-1"],
             "best museums to visit in Amsterdam": ["en-1", "en-2"],
             "top things to do in Amsterdam": ["todo-1"],
+            "practical tips for visiting Amsterdam": ["tips-1"],
         }
         return [Page(f"https://{name}.com/list", name) for name in names.get(query, [])]
 
@@ -68,6 +70,15 @@ def stub_services(monkeypatch):
         "same_as_shown",
         lambda titles, shown, city: [t for t in titles if t in shown],
     )
+    monkeypatch.setattr(research, "weak_tips", lambda tips, city: [])
+    monkeypatch.setattr(
+        writing, "search_pages", lambda query, max_results: [Page("https://o.com", "")]
+    )
+    monkeypatch.setattr(
+        writing,
+        "overview_from_pages",
+        lambda pages, city: "Amsterdam is a city of canals and bikes.",
+    )
 
 
 def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
@@ -90,9 +101,26 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
     assert text.lstrip().startswith("Amsterdam")  # the chosen city's name
     assert f"{today.day} {today:%B %Y}" in text
+    assert "Overview · English · " in out
+    overview = text.index("Amsterdam is a city of canals and bikes.")
     positions = [text.index(heading) for heading in HEADINGS]
+    assert overview < positions[0]
     assert positions == sorted(positions)
-    assert text.count("Nothing found for this section.") == len(HEADINGS) - 2
+    assert text.count("Nothing found for this section.") == len(HEADINGS) - 3
+
+
+def test_tips_are_plain_bullets(tmp_path, monkeypatch):
+    # FR-019: the tip's advice, with no title
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = next((tmp_path / "guides").glob("*.pdf"))
+    text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
+    tips = text[text.index("Practical tips") :]
+    assert tips.index("Bike lanes is worth a visit.") < tips.index("Trams is worth")
+    assert "Bike lanes" not in tips.splitlines()  # no title line
 
 
 def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):

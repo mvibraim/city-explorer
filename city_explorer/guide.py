@@ -26,6 +26,7 @@ class Guide:
     city: str
     created: date
     sections: list[GuideSection]
+    overview: str = ""  # the city's story and what travelers love (FR-005)
 
     def empty_sections(self) -> list[str]:
         """Headings of the sections that have no items, each marked when its
