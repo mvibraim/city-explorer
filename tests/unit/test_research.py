@@ -427,3 +427,26 @@ def test_other_sections_do_not_check_for_weak_tips(monkeypatch):
     research.research_section(MUSEUMS, LONDON)
 
     assert asked == []
+
+
+def test_a_translation_is_cached_by_query_and_language(monkeypatch, disk_cache):
+    asked = []
+
+    class FakeStructured:
+        def invoke(self, prompt):
+            asked.append(prompt)
+            return research.Translation(query=f"translation {len(asked)}")
+
+    class FakeModel:
+        def with_structured_output(self, schema, method):
+            return FakeStructured()
+
+    monkeypatch.setattr(research, "writer_model", FakeModel)
+
+    first = research.translate_query("best museums in Amsterdam", "Dutch")
+    second = research.translate_query("best museums in Amsterdam", "Dutch")
+    other = research.translate_query("best museums in Amsterdam", "German")
+
+    assert first == second == "translation 1"
+    assert other == "translation 2"
+    assert len(asked) == 2

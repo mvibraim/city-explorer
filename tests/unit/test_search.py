@@ -77,3 +77,34 @@ def test_max_results_can_be_lowered(monkeypatch):
 
     assert seen["settings"]["max_results"] == 5
     assert len(pages) == 5
+
+
+def test_a_search_is_cached_by_query_and_max_results(monkeypatch, disk_cache):
+    asked = []
+
+    class FakeTavily:
+        def __init__(self, **settings):
+            self.max_results = settings["max_results"]
+
+        def invoke(self, args):
+            asked.append((args["query"], self.max_results))
+            return {"results": [{"url": "https://a.com", "raw_content": "a"}]}
+
+    monkeypatch.setattr(search, "TavilySearch", FakeTavily)
+
+    first = search.search_pages("q")
+    second = search.search_pages("q")
+    search.search_pages("q", max_results=5)
+
+    assert first == second == [Page("https://a.com", "a")]
+    assert asked == [("q", 15), ("q", 5)]
+
+
+def test_a_search_error_is_not_cached(monkeypatch, disk_cache):
+    stub_tavily(monkeypatch, {"error": ValueError("bad key")})
+    with pytest.raises(ValueError):
+        search.search_pages("q")
+
+    stub_tavily(monkeypatch, {"results": [{"url": "https://a.com", "content": "a"}]})
+
+    assert search.search_pages("q") == [Page("https://a.com", "a")]

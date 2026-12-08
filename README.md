@@ -67,6 +67,21 @@ because a service is down, the terminal says so, the section stays empty with
 its note, the rest of the guide is still written, and the list marks it as
 `(research failed)`.
 
+## The cache
+
+To save cost and time, the agent saves the services' answers in `.cache/`, one
+JSON file per answer, and reuses them on the next run (ADR-0006):
+
+- Tavily page and image searches, keyed by the query and the number of
+  results, are kept 30 days.
+- Translations of the search queries are kept with no expiry, so each run
+  searches with the same local-language wording and reuses those searches too.
+
+An error is never saved. To ignore the cache for a run, set `NO_CACHE=1`
+(PowerShell: `$env:NO_CACHE=1`; remove it with `Remove-Item Env:NO_CACHE`).
+To clear it, delete the `.cache/` folder. The tests always run with the cache
+off.
+
 ## The overview
 
 Under the title and date, the guide opens with an overview of at most 150

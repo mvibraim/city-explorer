@@ -4,6 +4,7 @@ pages, group the names that mean the same item, and rank what they list
 
 from pydantic import BaseModel, Field
 
+from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import writer_model
 from city_explorer.extract import read_pages
@@ -31,6 +32,14 @@ local would type it into a search engine. Keep place names as locals write them.
 
 
 def translate_query(query: str, language: str) -> str:
+    """The query in `language`. Cached on disk with no expiry, so each run
+    searches with the same wording and hits the search cache (ADR-0006)."""
+    return cache.cached(
+        "translation", [query, language], lambda: ask_translation(query, language)
+    )
+
+
+def ask_translation(query: str, language: str) -> str:
     model = writer_model().with_structured_output(Translation, method="json_schema")
     return model.invoke(TRANSLATE_PROMPT.format(language=language, query=query)).query
 
