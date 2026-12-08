@@ -1,6 +1,6 @@
 # ADR-0006: Cache the services' answers on disk
 
-Status: Proposed · Date: 2026-12-08 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Accepted · Date: 2026-12-08 · Plan: `docs/plans/city-travel-guide/plan.md`
 
 ## Context
 One Amsterdam guide makes about 40 Tavily searches, up to about 600 Haiku page reads, about 40 Opus calls, and one or more Google Places calls per place. It takes about 20 minutes and a few dollars. Every task's eval run builds a full guide, even when the change touches only one step, such as ranking or photos. On 2026-12-08 the Anthropic credit balance ran out during S09's eval run. Within one run, the same place is also looked up on Google again when it shows under several dishes or sections. The spec doesn't yet set a maximum run time or cost (Q-001, Q-002).
