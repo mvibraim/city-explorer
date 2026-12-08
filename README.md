@@ -6,9 +6,9 @@ Right now it finds the city you mean and creates the guide: the title, the
 creation date, a short overview of the city and the eight sections, all
 researched: touristic attractions, museums, sunset spots, bars, parties,
 concerts and festivals, neighborhoods, soccer stadiums, food and practical tips.
-The opening shows 3 photos of the city, and places link to Google Maps with
-their photo. Photos for dishes, activities and events, and Instagram links,
-come later.
+The opening shows 3 photos of the city. Places link to Google Maps and, when
+their website names one, to their Instagram profile, with their Google photo.
+Dishes, activities and events get a photo from the web.
 
 ## Setup
 
@@ -91,11 +91,22 @@ order until the section is full:
   takes its place.
 - A place found on Google gets its Google Maps link and its first photo,
   embedded in the PDF with the photographer's credit, as Google requires.
-  Restaurants under a dish get their Maps link only.
+  Restaurants under a dish get their links but no photo.
+- Its Instagram link comes from its website, as Google lists it: the agent
+  opens the site and keeps the `instagram.com/<profile>` link only when the
+  site links to exactly one profile. Links to posts, reels and the explore page
+  don't count. A site that links to two profiles, or to none, or doesn't load,
+  gives no link. When Google lists an Instagram profile as the website, that
+  profile is used.
+
+Dishes, activities and events aren't places, so they get a photo from the web:
+Tavily's image results for "<item> <city>", the first one that downloads as an
+image of at most 5 MB, credited to its website. That is one more Tavily search
+per item, about 25 per guide.
 
 The opening shows the city's first 3 photos on Google. An item without a photo
 still shows, and the terminal lists it at the end under "Items without a
-photo". For now that includes every dish, activity and event.
+photo".
 
 ## How a section is ranked
 

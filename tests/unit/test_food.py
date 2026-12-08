@@ -121,14 +121,26 @@ def test_restaurants_get_maps_links_but_no_photos(monkeypatch):
     def fake_research_section(section, city, shown=None):
         if section.key == "food":
             return [food.Item("Apple pie", "", english_name="Apple pie")]
-        return [food.Item("Winkel 43", "", maps_url="https://maps.google.com/?cid=43")]
+        return [
+            food.Item(
+                "Winkel 43",
+                "",
+                maps_url="https://maps.google.com/?cid=43",
+                instagram_url="https://www.instagram.com/winkel43/",
+            )
+        ]
 
     monkeypatch.setattr(food, "research_section", fake_research_section)
 
     [apple_pie] = food.research_food(FOOD, AMSTERDAM)
 
+    # FR-009, FR-012: and their Instagram links (S09)
     assert apple_pie.restaurants == [
-        food.Item("Winkel 43", maps_url="https://maps.google.com/?cid=43")
+        food.Item(
+            "Winkel 43",
+            maps_url="https://maps.google.com/?cid=43",
+            instagram_url="https://www.instagram.com/winkel43/",
+        )
     ]
 
 

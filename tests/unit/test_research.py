@@ -3,6 +3,7 @@ import pytest
 from city_explorer import research
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
+from city_explorer.food import restaurants_section
 from city_explorer.rank import Name, name_key
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
@@ -269,8 +270,38 @@ def test_tips_are_not_checked_on_google(monkeypatch):
         raise AssertionError("tips are not places")
 
     monkeypatch.setattr(research, "open_places", fail)
+    monkeypatch.setattr(research, "add_web_photos", fail)  # FR-019: no photos
 
     assert research.research_section(TIPS, LONDON)
+
+
+def test_the_kept_items_get_web_photos_after_google(services, monkeypatch):
+    # FR-008: items that aren't places get a web photo, once the section is full
+    asked = []
+
+    def fake_open_places(items, city, limit, with_photos):
+        return items[:2]
+
+    monkeypatch.setattr(research, "open_places", fake_open_places)
+    monkeypatch.setattr(
+        research, "add_web_photos", lambda items, city: asked.append(items)
+    )
+
+    items = research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert asked == [items] and len(items) == 2
+
+
+def test_restaurants_under_dishes_get_no_web_photos(monkeypatch):
+    # FR-012: restaurants show their names and links only
+    one_page_listing(monkeypatch, ranked("Winkel 43"))
+
+    def fail(*args):
+        raise AssertionError("restaurants show no photo")
+
+    monkeypatch.setattr(research, "add_web_photos", fail)
+
+    assert research.research_section(restaurants_section("Apple pie"), LONDON)
 
 
 def test_items_carry_their_names_and_whether_they_are_places(services):

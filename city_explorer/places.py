@@ -1,12 +1,14 @@
-"""Google Places API (New): each place's Maps link and photo, and permanently
-closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
+"""Google Places API (New): each place's Maps link, Instagram link and photo,
+and permanently closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
 
 A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the item's names, so an
-uncertain link or photo is left out.
+uncertain link or photo is left out. The Instagram link comes from the place's
+own website, only when the site links to exactly one profile.
 """
 
 import base64
+import re
 from functools import cache
 
 import httpx
@@ -18,7 +20,6 @@ from city_explorer.rank import normalize
 
 SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 PHOTO_URL = "https://places.googleapis.com/v1/{name}/media"
-# websiteUri is for the Instagram link, added later (S09).
 PLACE_FIELDS = (
     "places.displayName,places.googleMapsUri,places.photos,"
     "places.businessStatus,places.websiteUri"
@@ -26,6 +27,16 @@ PLACE_FIELDS = (
 CITY_FIELDS = "places.viewport,places.photos"
 PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
 CITY_PHOTOS = 3  # FR-005
+
+WEBSITE_TIMEOUT = 10  # seconds; a slow site only costs its Instagram link
+BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; city-explorer)"}
+
+# instagram.com/<profile>, ending there or with "/", "?" or "#". A post such as
+# instagram.com/p/<id> doesn't match, because a path follows the first name.
+INSTAGRAM = re.compile(
+    r"instagram\.com/([A-Za-z0-9._]+)/?(?=[\"'?#\s<>]|$)", re.IGNORECASE
+)
+NOT_PROFILES = {"p", "reel", "reels", "explore", "stories", "tv", "accounts"}
 
 http = httpx.Client(timeout=30, follow_redirects=True)
 
@@ -67,6 +78,29 @@ def find_place(item: Item, city: City) -> dict | None:
     return None
 
 
+def instagram_profiles(text: str) -> set[str]:
+    """The Instagram profiles that `text` links to, in lower case; links to
+    posts, reels and the explore page don't count."""
+    found = {name.lower() for name in INSTAGRAM.findall(text)}
+    return found - NOT_PROFILES
+
+
+def instagram_url(website: str) -> str:
+    """The place's Instagram profile, when its website links to exactly one,
+    or when the website is that profile. Otherwise "" (BR-009)."""
+    profiles = instagram_profiles(website)
+    if not profiles and website:
+        try:
+            response = http.get(website, headers=BROWSER, timeout=WEBSITE_TIMEOUT)
+            response.raise_for_status()
+        except httpx.HTTPError, httpx.InvalidURL:
+            return ""
+        profiles = instagram_profiles(response.text)
+    if len(profiles) != 1:
+        return ""
+    return f"https://www.instagram.com/{profiles.pop()}/"
+
+
 def download_photo(photo: dict) -> Photo | None:
     """One Google photo, downloaded to embed in the PDF, with its photographer's
     credit. None when it can't be downloaded."""
@@ -102,8 +136,9 @@ def open_places(
     """The first `limit` items, most relevant first, leaving out the places
     Google says are permanently closed, so the next item takes the slot (BR-008).
 
-    Each place found on Google gets its Maps link and, `with_photos`, its first
-    photo. An item that isn't a place, or isn't found, stays as it is.
+    Each place found on Google gets its Maps link, its Instagram link from its
+    website and, `with_photos`, its first photo. An item that isn't a place, or
+    isn't found, stays as it is.
     """
     kept = []
     for item in items:
@@ -120,6 +155,7 @@ def open_places(
             continue
         if place:
             item.maps_url = place.get("googleMapsUri", "")
+            item.instagram_url = instagram_url(place.get("websiteUri", ""))
             if with_photos and place.get("photos"):
                 item.photo = download_photo(place["photos"][0])
         kept.append(item)
