@@ -97,7 +97,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 **When** any run finishes  
 **Then** the guide includes:
 - Attractions: the canals by rented boat or paid tour, Vondelpark, Dam Square, Red Light District, Keukenhof, renting a bike to ride
-- Food: Bitterballen, Apple pie, Stroopwafel, Cookies, Cheese, Pancakes
+- Food: Bitterballen, Apple pie, Stroopwafel, Pancakes
 - Museums: Rijksmuseum, Van Gogh Museum, Anne Frank House, NEMO Science Museum
 - Sunset spots: A'DAM Lookout
 - Bars, parties, concerts and festivals: Paradiso, Melkweg
@@ -106,7 +106,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 
 An attraction passes when it shows in attractions or in the section BR-012 moved it to.
 
-**Source:** `§ Test cases for Amsterdam city`; A-023; A-025
+**Source:** `§ Test cases for Amsterdam city`; A-023; A-025; A-026
 
 ### AC-004 — Amsterdam top restaurants
 
@@ -301,6 +301,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-023 | The Amsterdam attractions test drops Heineken Experience and adds the Red Light District; this departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
 | A-024 | In bars, parties, concerts and festivals, places and events presented as LGBT venues are removed; a venue that only carries an "LGBTQ+ friendly" tag stays, and other sections are unaffected. This replaces the brief's "preference" and keeps mainstream venues that carry the tag. | Engineer (brief author), 2026-12-07 | BR-006, AC-009 |
 | A-025 | The Amsterdam test drops LuminAir, Waterhole, The Nine Streets, Oud-Zuid and Museumplein, because sources rank them low, and drops Vondelpark from sunset spots, because it ranks right at the limit, too close to pass every run (NFR-003). In bars, Paradiso and Melkweg, which sources rank 1st and 2nd, replace Waterhole and LuminAir. In one Amsterdam diagnostic run on 2026-12-07: Museumplein ranked 54th in attractions (limit 15); LuminAir 14th in sunset spots (limit 5) and 223rd in bars (limit 10); Waterhole 26th in bars; The Nine Streets 11th and Oud-Zuid 8th in neighborhoods (limit 6); Vondelpark 5th in sunset spots, on 4 of 25 pages. This departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
+| A-026 | The Amsterdam food test drops Cookies and Cheese. They are generic products, not specific Amsterdam dishes, so sources won't rank them reliably as dishes, and the strict test (NFR-003) would fail some runs. Nothing replaces them; must-include foods wait for ranking data from a food diagnostic run. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
 
 ## Open questions
 
