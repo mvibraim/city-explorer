@@ -8,14 +8,18 @@ own website, only when the site links to exactly one profile.
 
 Each answer is remembered for the rest of the run, so a place shown twice, such
 as a restaurant under two dishes, costs one search, one website fetch and one
-photo download (Q-002).
+photo download (Q-002). Searches and photo downloads are also kept on disk for
+7 days (ADR-0006). The expiry is short because Google's "permanently closed"
+status drives BR-008 (A-029).
 """
 
 import base64
 import re
+from dataclasses import asdict
 
 import httpx
 
+from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import google_maps_key
 from city_explorer.guide import Item, Photo
@@ -30,6 +34,7 @@ PLACE_FIELDS = (
 CITY_FIELDS = "places.viewport,places.photos"
 PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
 CITY_PHOTOS = 3  # FR-005
+CACHE_DAYS = 7  # A-029: a place's Google status may be up to 7 days old
 
 WEBSITE_TIMEOUT = 10  # seconds; a slow site only costs its Instagram link
 BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; city-explorer)"}
@@ -59,8 +64,20 @@ def forget_answers() -> None:
 def text_search(query: str, fields: str, area: dict | None = None) -> dict | None:
     """The top result of a Google Places Text Search, or None."""
     key = (query, fields)
-    if key in searches:
-        return searches[key]
+    if key not in searches:
+        # Not found is saved as {}, because the disk cache never keeps None.
+        found = cache.cached(
+            "places",
+            [query, fields],
+            lambda: ask_google(query, fields, area) or {},
+            max_age_days=CACHE_DAYS,
+        )
+        searches[key] = found or None
+    return searches[key]
+
+
+def ask_google(query: str, fields: str, area: dict | None) -> dict | None:
+    """text_search, without remembering the answer."""
     body = {"textQuery": query, "languageCode": "en", "pageSize": 1}
     if area:
         body["locationBias"] = {"rectangle": area}
@@ -68,8 +85,7 @@ def text_search(query: str, fields: str, area: dict | None = None) -> dict | Non
     response = http.post(SEARCH_URL, json=body, headers=headers)
     response.raise_for_status()
     found = response.json().get("places", [])
-    searches[key] = found[0] if found else None
-    return searches[key]
+    return found[0] if found else None
 
 
 def city_place(label: str) -> dict:
@@ -128,10 +144,16 @@ def find_instagram_url(website: str) -> str:
 
 def download_photo(photo: dict) -> Photo | None:
     """One Google photo, downloaded to embed in the PDF, with its photographer's
-    credit. None when it can't be downloaded."""
-    if photo["name"] not in downloads:
-        downloads[photo["name"]] = fetch_photo(photo)
-    return downloads[photo["name"]]
+    credit. None when it can't be downloaded; a failed download isn't saved."""
+    name = photo["name"]
+    if name not in downloads:
+        key = [name, PHOTO_WIDTH]
+        saved = cache.load("place-photos", key, max_age_days=CACHE_DAYS)
+        found = Photo(**saved) if saved else fetch_photo(photo)
+        if found and not saved:
+            cache.save("place-photos", key, asdict(found))
+        downloads[name] = found
+    return downloads[name]
 
 
 def fetch_photo(photo: dict) -> Photo | None:
