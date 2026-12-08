@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-08 at commit `302538da346f1621c50fcc59e9f78da732d8ccd3`
+Approved: 2026-12-08 at commit `369f751a2909bcd9693ee5a7149ed3be8d939c01`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -15,11 +15,6 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Evals: `uv run pytest evals` (created by S02). Calls the real services with the keys in `.env` and spends credits. The Amsterdam guide is built once per run and shared by all Amsterdam cases.
   - In each task, run it with `EVAL_RUNS=1` (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`): one Amsterdam guide, and the fixed-input cases run once.
   - At audit, run it with the default `EVAL_RUNS=3`: each case must pass 3 of 3 runs (NFR-003).
-
-## Requirements
-| ID | Requirement, or Given / When / Then | Basis |
-|---|---|---|
-| FR-027 | Practical tips show at most 10 bullets, most relevant first. | ASSUMPTION — approved by the engineer, 2026-12-07 |
 
 ## Decisions
 - [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md)
@@ -195,21 +190,36 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 
 ### S07: Overview and practical tips
 - **Status:** `NOT STARTED`
-- **Covers:** FR-005 (overview), FR-018, FR-019, FR-027, NFR-001, AC-005, AC-018
+- **Covers:** FR-005 (overview), FR-018, FR-019, FR-020 (tips), NFR-001, NFR-002 (overview pages), AC-002 (tips limit), AC-005, AC-018
 - **Depends on:** S04
 - **Branch:** `feat/city-travel-guide-s07-overview-and-tips`
 - **Scope:**
-  - **Overview:** in `city_explorer/writing.py`, one English search about the city's story and what travelers love (5 pages) and one Opus call write an overview of at most 150 words, placed under the title (NFR-001).
+  - **Overview** (`city_explorer/writing.py`):
+    - One English search about the city's story and what travelers love, reading 5 pages. `search.py` gets a `max_results` argument, 15 by default.
+    - The search prints a progress line like the others (FR-026).
+    - One Opus call writes an overview of at most 150 words (NFR-001). The page text goes between markers as data (NFR-002).
+    - `Guide` gets an `overview` field, and `build_guide` writes it. The PDF shows it under the title and date.
   - **Practical tips:**
-    - They go through the section pipeline with tips guidance: each tip is an item, and merging groups tips that say the same thing.
-    - The top 10 are kept (FR-027).
-    - They are shown as plain bullets, with no title, photo or links.
-  - **Unit tests:** the overview's place under the title, the tips limit, plain bullets.
-  - **Evals** (Opus as judge):
-    - The Amsterdam tips cover each of the four AC-005 points.
+    - **`sections.py`:** tips get the search "practical tips for visiting {city}" (and its local-language version, ADR-0005), limit 10 (FR-018), and guidance for the page reader:
+      - practical tips specific to the city, such as getting around, local rules and fines, crowds and events, and sightseeing;
+      - no advice that fits any city;
+      - each tip's description is the advice itself, in one or two sentences.
+    - **Warnings:** `Section` gets `drops_traps: bool = True`, set to `False` for tips. A tip that warns travelers is still a tip, so `rank.py` doesn't apply BR-005 to tips.
+    - **Ranking:** merging groups tips that say the same thing (BR-003), they are ranked like every other section, and the top 10 are kept (FR-020).
+    - **PDF:** plain bullets, each the tip's description, with no title, photo or links (FR-019).
+  - **Unit tests:** the overview under the title, the overview search's progress line, the tips limit, a tip marked as a warning kept, tips as plain bullets with no title.
+  - **Evals** (Opus as judge; each case passes 3 of 3 like every other case):
+    - The Amsterdam tips are at most 10. The judge rates each one practical and specific to Amsterdam, finds no tip that repeats another, and finds at least 3 different kinds of advice (AC-005). The brief's four points are examples only (A-027).
     - The overview is at most 150 words, and the judge rates it concise and compelling.
     - The engineer still judges AC-018 at audit.
-- **Extra checks:** render an Amsterdam guide and read the opening.
+  - **Docs:** README covers the overview and tips, and updates the eval cost with the figures measured in this task.
+- **Extra checks:**
+  - A tips diagnostic, run before the evals:
+    - A throwaway script, kept out of the repo, researches only the tips and the overview for Amsterdam.
+    - It prints the tips with their ranks and the overview, and runs the judge.
+    - It costs about 3 Tavily credits, under $1 and about 3 minutes.
+    - If the judge fails a tip or finds fewer than 3 kinds of advice, set the task to `BLOCKED` so the engineer can decide whether to amend.
+  - Render an Amsterdam guide and read the opening.
 - **Commit:** `feat: write the city overview and practical tips`
 
 ### S08: Maps links and place photos
@@ -257,6 +267,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - Google Places needs billing turned on.
   - S05 runs 16 searches for the place sections (ADR-0005). At S05, an eval run costs about $3–5, takes 13–20 minutes and uses 48 Tavily credits.
   - S06's food adds about 22 searches, for about 38 Tavily credits per guide. A task's eval run (one guide) then costs roughly $2–3.5 and takes 10–15 minutes. The audit's run (three guides) costs roughly $6–10, takes 30–45 minutes and uses about 115 credits. These are estimates; S06 records the measured figures in the README.
+  - S07 adds 3 searches per guide (about 3 Tavily credits and about 30 more pages for Haiku), and two Opus judge calls per eval run.
+- **Tips judge:** the judge may rate a tip generic or count it as a repeat in one run of three. The S07 diagnostic shows this early; if the evals fail, the task is set to `BLOCKED` and the plan is amended.
 - **Fewer sources:** TripAdvisor, Instagram and other sites block automated reading, so some rankings draw on fewer sources.
 - **LangChain and Claude 5.5:** `langchain-anthropic` must support the Claude 5.5 request rules (structured output via `json_schema`, effort, no `temperature`). S02's live eval checks this first.
 - **Wrong judgments:** the page reader can misjudge traps, closed places or LGBT venues in either direction. The fixed-page evals limit this risk but don't remove it.
