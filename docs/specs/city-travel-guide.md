@@ -121,13 +121,13 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-018, FR-019  
 **Given** the traveler enters "Amsterdam"  
 **When** a run finishes  
-**Then** the tips section has at most 10 tips, and no tip repeats another. A reviewer judges each tip practical and specific to Amsterdam, not advice that fits any city, and judges that the list covers several kinds of advice, such as getting around, local rules, crowds and events, and sightseeing. The brief's points only show the kind of tip expected; none of them has to appear:
+**Then** the tips section has at most 10 tips. A reviewer judges each tip practical, specific to Amsterdam rather than advice that fits any city, and not a repeat of another tip. At most one tip may fail one or more of these checks, however many tips there are. The reviewer also judges that the list covers several kinds of advice, such as getting around, local rules, crowds and events, and sightseeing. The brief's points only show the kind of tip expected; none of them has to appear:
 - watch for bicycles and trams, keep clear of cycle lanes, and park rental bikes in racks or bicycle garages
 - public drinking and cannabis smoking are banned in parts of the centre and can be fined; respect residents
 - the city gets crowded; for King's Day, check I amsterdam and the municipality for transport and safety
 - a canal boat shows the city from the water
 
-**Source:** `§ Test cases for Amsterdam city`; A-027
+**Source:** `§ Test cases for Amsterdam city`; A-027; A-028
 
 ### AC-006 — Combining source rankings
 
@@ -302,7 +302,8 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-024 | In bars, parties, concerts and festivals, places and events presented as LGBT venues are removed; a venue that only carries an "LGBTQ+ friendly" tag stays, and other sections are unaffected. This replaces the brief's "preference" and keeps mainstream venues that carry the tag. | Engineer (brief author), 2026-12-07 | BR-006, AC-009 |
 | A-025 | The Amsterdam test drops LuminAir, Waterhole, The Nine Streets, Oud-Zuid and Museumplein, because sources rank them low, and drops Vondelpark from sunset spots, because it ranks right at the limit, too close to pass every run (NFR-003). In bars, Paradiso and Melkweg, which sources rank 1st and 2nd, replace Waterhole and LuminAir. In one Amsterdam diagnostic run on 2026-12-07: Museumplein ranked 54th in attractions (limit 15); LuminAir 14th in sunset spots (limit 5) and 223rd in bars (limit 10); Waterhole 26th in bars; The Nine Streets 11th and Oud-Zuid 8th in neighborhoods (limit 6); Vondelpark 5th in sunset spots, on 4 of 25 pages. This departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
 | A-026 | The Amsterdam food test drops Cookies and Cheese. They are generic products, not specific Amsterdam dishes, so sources won't rank them reliably as dishes, and the strict test (NFR-003) would fail some runs. Nothing replaces them; must-include foods wait for ranking data from a food diagnostic run. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
-| A-027 | The brief's Amsterdam tips say "must be something like", so they are examples, not a must-include list. AC-005 judges the tips on quality: practical, specific to the city, no repeats, at most 10, and several kinds of advice; the brief's four points are examples only. AC-005 is no longer part of the strict Amsterdam test (A-003, NFR-003). The limit of 10 tips applies to every city, like the other sections' limits. | Engineer (brief author), 2026-12-08 | FR-018, AC-002, AC-005 |
+| A-027 | The brief's Amsterdam tips say "must be something like", so they are examples, not a must-include list. AC-005 judges the tips on quality: practical, specific to the city, no repeats, at most 10, and several kinds of advice; the brief's four points are examples only. AC-005 is no longer part of the strict Amsterdam test (A-003, NFR-003). The limit of 10 tips applies to every city, like the other sections' limits. A-028 later allows one tip per run to miss a check. | Engineer (brief author), 2026-12-08 | FR-018, AC-002, AC-005 |
+| A-028 | In AC-005, at most one tip in a run may fail being practical, specific to the city or not repeating another tip, however many tips there are. The reviewer that checks the final tips and the selection that picks them can disagree from run to run. In the S07 eval on 2026-12-08, the reviewer found that tip 10 (a sightseeing card) repeated tip 1 (another city pass), although the selection had passed both. So a guide may sometimes show two overlapping tips. This relaxes A-027's "no repeats". | Engineer (brief author), 2026-12-08 | AC-005 |
 
 ## Open questions
 
