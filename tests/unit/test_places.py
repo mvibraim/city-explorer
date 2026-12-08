@@ -78,7 +78,7 @@ def google(monkeypatch):
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     client = httpx.Client(transport=httpx.MockTransport(handler))
     monkeypatch.setattr(places, "http", client)
-    places.city_place.cache_clear()
+    places.forget_answers()
     return calls
 
 
@@ -370,7 +370,43 @@ def test_a_place_whose_name_does_not_match_fetches_no_website(google):
 
 def test_a_missing_key_is_explained(monkeypatch):
     monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
-    places.city_place.cache_clear()
+    places.forget_answers()
 
     with pytest.raises(RuntimeError, match="GOOGLE_MAPS_API_KEY"):
         places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+
+def test_a_place_shown_twice_is_looked_up_once(google):
+    # Q-002: a restaurant under two dishes costs one search, fetch and download.
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43", website=WEBSITE)
+    google["sites"][WEBSITE] = site_linking("https://www.instagram.com/winkel43/")
+
+    places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    queries = [body["textQuery"] for body, _ in google["searches"]]
+    assert queries.count("Winkel 43, Amsterdam") == 1
+    assert google["fetched"] == [WEBSITE]
+    assert len(google["photos"]) == 1
+    assert item.maps_url
+    assert item.instagram_url == "https://www.instagram.com/winkel43/"
+    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
+
+
+def test_a_place_not_found_is_not_searched_again(google):
+    places.open_places([a_place("Tiny Café")], AMSTERDAM, 3)
+    places.open_places([a_place("Tiny Café")], AMSTERDAM, 3)
+
+    queries = [body["textQuery"] for body, _ in google["searches"]]
+    assert queries.count("Tiny Café, Amsterdam") == 1
+
+
+def test_a_failed_search_is_asked_again(google):
+    # An error isn't an answer: the next lookup may succeed.
+    google["found"]["Rijksmuseum, Amsterdam"] = "error"
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+
+    assert item.maps_url

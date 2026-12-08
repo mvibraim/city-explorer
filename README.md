@@ -98,6 +98,9 @@ order until the section is full:
   don't count. A site that links to two profiles, or to none, or doesn't load,
   gives no link. When Google lists an Instagram profile as the website, that
   profile is used.
+- Each search, website and photo is fetched once per run. A place shown
+  twice, such as a restaurant under two dishes, reuses the first answers. A
+  failed search is asked again the next time.
 
 Dishes, activities and events aren't places, so they get a photo from the web:
 Tavily's image results for "<item> <city>", the first one that downloads as an
