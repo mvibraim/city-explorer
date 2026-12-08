@@ -270,7 +270,10 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Google Maps links and place photos`
 
 ### S09: Instagram links and photos for dishes, activities and events
-- **Status:** `BLOCKED — the Anthropic API credit balance ran out during the eval run and the Amsterdam render (2026-12-08); rerun Phase C after topping up`
+- **Status:** `BLOCKED — the code is merged (PR #18), but the Anthropic API credit balance ran out during the eval run and the Amsterdam render (2026-12-08). The engineer put off this check until after S17 (2026-12-08).`
+- **Check put off:** S10–S16 and S17 build on S09's merged code; they don't need this check first.
+  - Meanwhile, S09's eval cases (`evals/test_photos_and_links.py`) run with every task's eval run. When one fails, find out whether S09 or that task caused it before setting the task to `BLOCKED`.
+  - After S17, render an Amsterdam guide and look at the photos and Instagram links (this task's extra check). With S11–S14's cache, the render reuses most answers. Then set S09 to `DONE`.
 - **Covers:** FR-008 (dishes, activities, events), FR-009 (Instagram), FR-012 (photos and links), BR-009 (Instagram), AC-002, AC-014 (Instagram)
 - **Depends on:** S08
 - **Branch:** `feat/city-travel-guide-s09-instagram-and-photos`
@@ -288,7 +291,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S10: Look up each place once per run
 - **Status:** `NOT STARTED`
 - **Covers:** none; cost (Q-002)
-- **Depends on:** S09
+- **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s10-place-lookups-once`
 - **Scope:**
   - **`places.py`:** keeps this run's answers in memory, so nothing is asked twice:
@@ -302,7 +305,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S11: Disk cache for web searches and translations
 - **Status:** `NOT STARTED`
 - **Covers:** none; cost (Q-002), ADR-0006
-- **Depends on:** S09
+- **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s11-cache-searches`
 - **Scope:**
   - **`city_explorer/cache.py`** (plain Python, about 30 lines):
@@ -374,7 +377,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S16: Read fewer pages per search
 - **Status:** `NOT STARTED`
 - **Covers:** FR-024 (10 and 6 websites, under the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
-- **Depends on:** S09
+- **Depends on:** S09's merged code (its check is put off until after S17); done after S15 (task order, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s16-fewer-pages`
 - **Scope:**
   - **`sections.py`:** `Section` gets `pages: int = 10`, the pages each of its searches reads.
@@ -386,6 +389,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - **Evals:** the AC-017 case checks at most 10 websites per section search, and at most 6 for the `Food · <dish>` lines.
   - **Docs:** README updates the eval cost with the figures measured in this task.
 - **Extra checks:**
+  - S11's search cache is keyed by the query and `max_results`, so this task's first run makes every search again (about 41 Tavily credits). Page reads come from S12's cache when the page text hasn't changed.
   - The food diagnostic runs before the evals (about $1, about 5 minutes). It prints every dish's rank and the restaurant order under Apple pie and Stroopwafel.
   - Then one eval run with `EVAL_RUNS=1`.
   - If a must-include item or a #1 restaurant drops out, set the task to `BLOCKED` so the engineer can choose between a higher page count for that kind of search and a spec change.
@@ -394,7 +398,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S17: Show a stadium's tour as part of the stadium
 - **Status:** `NOT STARTED`
 - **Covers:** FR-017, BR-013, AC-021
-- **Depends on:** S09
+- **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s17-stadium-tours`
 - **Scope:**
   - **`sections.py`:** `Section` gets `merges_tours: bool = False`, set to `True` for stadiums only, like `drops_lgbt_venues` for bars. The stadium guidance tells the page reader to list each stadium once under its own name, never its tour as a separate item, and to mention a tour of the stadium in its description.
@@ -432,5 +436,6 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Cached answers** (S11–S14): a cached answer can be out of date within its expiry, and a bug in the cache key could replay a stale answer after a prompt change. Keys hash the whole prompt for that reason, and the audit runs with `NO_CACHE=1`.
 - **Fewer pages** (S16): rankings draw on fewer sources, so items near their section's limit, and the #1 restaurants, can drop out of a run (ADR-0007).
 - **Stadium tours** (S17): grouping could merge another venue's tour into a stadium. The fixed-names eval keeps a second stadium apart for that reason.
+- **S09 checked last** (decided by the engineer, 2026-12-08): a bug in S09's Instagram links or photos may be found only after S10, S11 and S13 have changed `places.py` and `photos.py`, so its fix lands on top of those changes.
 - **Rate limits in parallel** (S15): too many calls at once can make a section fail and show empty. Workers start at 4 and LangChain retries.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
