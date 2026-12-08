@@ -5,11 +5,14 @@ A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the item's names, so an
 uncertain link or photo is left out. The Instagram link comes from the place's
 own website, only when the site links to exactly one profile.
+
+Each answer is remembered for the rest of the run, so a place shown twice, such
+as a restaurant under two dishes, costs one search, one website fetch and one
+photo download (Q-002).
 """
 
 import base64
 import re
-from functools import cache
 
 import httpx
 
@@ -40,9 +43,24 @@ NOT_PROFILES = {"p", "reel", "reels", "explore", "stories", "tv", "accounts"}
 
 http = httpx.Client(timeout=30, follow_redirects=True)
 
+# This run's answers. An error raises before it is saved, so it is asked again.
+searches: dict[tuple[str, str], dict | None] = {}  # by search text and fields
+instagram_links: dict[str, str] = {}  # by website
+downloads: dict[str, Photo | None] = {}  # by photo name
+
+
+def forget_answers() -> None:
+    """Empty this run's answers; tests start each case with none."""
+    searches.clear()
+    instagram_links.clear()
+    downloads.clear()
+
 
 def text_search(query: str, fields: str, area: dict | None = None) -> dict | None:
     """The top result of a Google Places Text Search, or None."""
+    key = (query, fields)
+    if key in searches:
+        return searches[key]
     body = {"textQuery": query, "languageCode": "en", "pageSize": 1}
     if area:
         body["locationBias"] = {"rectangle": area}
@@ -50,10 +68,10 @@ def text_search(query: str, fields: str, area: dict | None = None) -> dict | Non
     response = http.post(SEARCH_URL, json=body, headers=headers)
     response.raise_for_status()
     found = response.json().get("places", [])
-    return found[0] if found else None
+    searches[key] = found[0] if found else None
+    return searches[key]
 
 
-@cache
 def city_place(label: str) -> dict:
     """The city itself on Google: its area (viewport) and photos. Looked up
     once per city."""
@@ -88,6 +106,13 @@ def instagram_profiles(text: str) -> set[str]:
 def instagram_url(website: str) -> str:
     """The place's Instagram profile, when its website links to exactly one,
     or when the website is that profile. Otherwise "" (BR-009)."""
+    if website not in instagram_links:
+        instagram_links[website] = find_instagram_url(website)
+    return instagram_links[website]
+
+
+def find_instagram_url(website: str) -> str:
+    """instagram_url, without remembering the answer."""
     profiles = instagram_profiles(website)
     if not profiles and website:
         try:
@@ -104,6 +129,13 @@ def instagram_url(website: str) -> str:
 def download_photo(photo: dict) -> Photo | None:
     """One Google photo, downloaded to embed in the PDF, with its photographer's
     credit. None when it can't be downloaded."""
+    if photo["name"] not in downloads:
+        downloads[photo["name"]] = fetch_photo(photo)
+    return downloads[photo["name"]]
+
+
+def fetch_photo(photo: dict) -> Photo | None:
+    """download_photo, without remembering the answer."""
     try:
         response = http.get(
             PHOTO_URL.format(name=photo["name"]),

@@ -289,7 +289,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Instagram links and photos for dishes, activities and events`
 
 ### S10: Look up each place once per run
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** none; cost (Q-002)
 - **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s10-place-lookups-once`
