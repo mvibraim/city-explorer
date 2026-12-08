@@ -337,7 +337,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache the page reads on disk`
 
 ### S13: Cache Google Places on disk
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the evals with EVAL_RUNS=1 haven't run. The engineer put off this check until after S17, as for S11 and S12 (2026-12-08).`
 - **Covers:** BR-008 (closed status up to 7 days old), ADR-0006
 - **Depends on:** S10, S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s13-cache-places`

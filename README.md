@@ -79,6 +79,9 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
 - Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
   page text, the section's guidance and the city) and the reader model and
   effort. A change to any of them reads the page again.
+- Google Places searches and photo downloads are kept 7 days, because Google's
+  "permanently closed" status decides whether a place is left out. A place that
+  closed in the last 7 days may still appear (A-029).
 
 An error is never saved. To ignore the cache for a run, set `NO_CACHE=1`
 (PowerShell: `$env:NO_CACHE=1`; remove it with `Remove-Item Env:NO_CACHE`).

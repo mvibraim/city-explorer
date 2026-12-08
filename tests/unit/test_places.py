@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -410,3 +411,77 @@ def test_a_failed_search_is_asked_again(google):
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
 
     assert item.maps_url
+
+
+def age_saved_answers(folder, days):
+    """Make every answer saved in `folder` `days` old."""
+    for path in folder.rglob("*.json"):
+        saved = json.loads(path.read_text("utf-8"))
+        saved["saved"] = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+        path.write_text(json.dumps(saved), "utf-8")
+
+
+def test_a_cached_place_makes_no_google_call_in_the_next_run(google, disk_cache):
+    # ADR-0006: the next run reads the place and its photo from the disk.
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+    places.forget_answers()  # a new run
+    google["searches"].clear()
+    google["photos"].clear()
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+
+    assert google["searches"] == []
+    assert google["photos"] == []
+    assert item.maps_url == "https://maps.google.com/?cid=11"
+    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
+    assert item.photo.credit == "Jan de Vries"
+
+
+def test_a_place_not_found_is_cached_too(google, disk_cache):
+    places.open_places([a_place("Tiny Café")], AMSTERDAM, 3)
+    places.forget_answers()
+    google["searches"].clear()
+
+    places.open_places([a_place("Tiny Café")], AMSTERDAM, 3)
+
+    assert google["searches"] == []
+
+
+def test_a_cached_answer_older_than_7_days_is_fetched_again(google, disk_cache):
+    # A-029, BR-008: a place that has since closed is left out.
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+    places.forget_answers()
+    age_saved_answers(disk_cache, days=8)
+    google["found"]["Rijksmuseum, Amsterdam"] = place(
+        "Rijksmuseum", "CLOSED_PERMANENTLY"
+    )
+
+    kept = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+
+    assert kept == []
+
+
+def test_a_cached_answer_up_to_7_days_old_is_used(google, disk_cache):
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+    places.forget_answers()
+    age_saved_answers(disk_cache, days=6)
+    google["searches"].clear()
+
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+
+    assert google["searches"] == []
+
+
+def test_a_failed_photo_download_is_not_saved(google, disk_cache):
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+    google["broken"].add("p1")
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+    places.forget_answers()
+    google["broken"].clear()
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
+
+    assert item.photo is not None
