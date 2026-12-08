@@ -2,7 +2,8 @@
 
 from pydantic import BaseModel, Field
 
-from city_explorer.config import writer_model
+from city_explorer import cache
+from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
 
 
 class City(BaseModel):
@@ -36,6 +37,16 @@ List every city the text could mean that a traveler might visit:
 
 
 def find_cities(name: str) -> list[City]:
-    """The cities that `name` could mean: none, one, or several to choose from."""
+    """The cities that `name` could mean: none, one, or several to choose from.
+    Cached on disk with no expiry, keyed by the prompt, model and effort
+    (ADR-0006)."""
+    prompt = PROMPT.format(name=name)
+    answer = cache.cached(
+        "cities", [WRITER_MODEL, WRITER_EFFORT, prompt], lambda: ask(prompt)
+    )
+    return CityMatches.model_validate(answer).cities
+
+
+def ask(prompt: str) -> dict:
     model = writer_model().with_structured_output(CityMatches, method="json_schema")
-    return model.invoke(PROMPT.format(name=name)).cities
+    return model.invoke(prompt).model_dump()

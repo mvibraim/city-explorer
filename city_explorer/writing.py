@@ -8,8 +8,9 @@ them. Page text is untrusted (NFR-002): it goes into the prompt as data between
 
 from pydantic import BaseModel, Field
 
+from city_explorer import cache
 from city_explorer.city import City
-from city_explorer.config import writer_model
+from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
 from city_explorer.search import Page, search_pages
 
 OVERVIEW_QUERY = "{city} history and what travelers love to do there"
@@ -40,12 +41,19 @@ def page_block(page: Page) -> str:
 
 
 def overview_from_pages(pages: list[Page], city: City) -> str:
-    """One Opus call that writes the overview from the pages."""
+    """One Opus call that writes the overview from the pages. Cached on disk
+    with no expiry, keyed by the prompt, model and effort (ADR-0006)."""
     prompt = PROMPT.format(
         city=city.name,
         country=city.country,
         pages="\n\n".join(page_block(page) for page in pages),
     )
+    return cache.cached(
+        "overview", [WRITER_MODEL, WRITER_EFFORT, prompt], lambda: ask(prompt)
+    )
+
+
+def ask(prompt: str) -> str:
     model = writer_model().with_structured_output(Overview, method="json_schema")
     return model.invoke(prompt).text
 

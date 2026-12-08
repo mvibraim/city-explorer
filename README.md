@@ -79,6 +79,10 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
 - Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
   page text, the section's guidance and the city) and the reader model and
   effort. A change to any of them reads the page again.
+- Opus's other answers are kept the same way, with no expiry: finding the city,
+  grouping names, finding the attractions shown elsewhere, reviewing the tips
+  and writing the overview. When every earlier step comes from the cache, their
+  prompts are the same, so their answers come from the cache too.
 - Google Places searches and photo downloads are kept 7 days, because Google's
   "permanently closed" status decides whether a place is left out. A place that
   closed in the last 7 days may still appear (A-029).
@@ -218,6 +222,18 @@ Evals check the AI's behavior with the real Claude models, Tavily and the keys
 in `.env`, so they cost money. Each case runs 3 times and passes only if all 3
 runs pass; set `EVAL_RUNS` to change the number of runs. The Amsterdam guide
 is built once per run and shared by all the Amsterdam cases.
+
+Evals use the cache like the agent does:
+- While working on a change, run them with the cache on and `EVAL_RUNS=1`
+  (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`). Only the steps the
+  change touched call the services again, because a changed prompt misses the
+  cache. The fixed-input cases also run from the cache until their prompt
+  changes.
+- For the final check, run them with `NO_CACHE=1` and the default 3 runs
+  (PowerShell: `$env:NO_CACHE=1; uv run pytest evals`). Cached runs replay the
+  same answers, so only uncached runs show that every run passes.
+
+The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
