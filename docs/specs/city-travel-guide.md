@@ -58,7 +58,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
 | BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
 | BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city. | A-009 | ASSUMPTION |
-| BR-008 | A place known to be permanently closed never appears. | A-014 | ASSUMPTION |
+| BR-008 | A place known to be permanently closed never appears. | A-014; A-029 | ASSUMPTION |
 | BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. | A-013 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
@@ -216,7 +216,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Given** a restaurant that sources still list but that is known to be permanently closed  
 **When** the guide is created  
 **Then** it does not appear.  
-**Source:** A-014
+**Source:** A-014; A-029
 
 ### AC-016 — Instructions inside web pages
 
@@ -304,6 +304,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-026 | The Amsterdam food test drops Cookies and Cheese. They are generic products, not specific Amsterdam dishes, so sources won't rank them reliably as dishes, and the strict test (NFR-003) would fail some runs. Nothing replaces them; must-include foods wait for ranking data from a food diagnostic run. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
 | A-027 | The brief's Amsterdam tips say "must be something like", so they are examples, not a must-include list. AC-005 judges the tips on quality: practical, specific to the city, no repeats, at most 10, and several kinds of advice; the brief's four points are examples only. AC-005 is no longer part of the strict Amsterdam test (A-003, NFR-003). The limit of 10 tips applies to every city, like the other sections' limits. A-028 later allows one tip per run to miss a check. | Engineer (brief author), 2026-12-08 | FR-018, AC-002, AC-005 |
 | A-028 | In AC-005, at most one tip in a run may fail being practical, specific to the city or not repeating another tip, however many tips there are. The reviewer that checks the final tips and the selection that picks them can disagree from run to run. In the S07 eval on 2026-12-08, the reviewer found that tip 10 (a sightseeing card) repeated tip 1 (another city pass), although the selection had passed both. So a guide may sometimes show two overlapping tips. This relaxes A-027's "no repeats". | Engineer (brief author), 2026-12-08 | AC-005 |
+| A-029 | A guide may use answers saved by an earlier run, to save cost and time (ADR-0006): web search results up to 30 days old, and Google's place data, including whether a place is permanently closed, up to 7 days old. So a place that closed in the last 7 days may still appear. This narrows A-014's "known to be permanently closed" to what Google reported in the last 7 days. | Engineer (brief author), 2026-12-08 | BR-008, AC-015 |
 
 ## Open questions
 
