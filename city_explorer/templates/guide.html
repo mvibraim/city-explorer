@@ -28,6 +28,11 @@
       break-after: avoid;
     }
     .item h3 { margin-bottom: 2pt; }
+    .where {
+      font-weight: bold;
+      margin-bottom: 0;
+    }
+    .restaurants { margin-top: 2pt; }
     .empty {
       color: #888;
       font-style: italic;
@@ -45,6 +50,14 @@
     <div class="item">
       <h3>{{ item.title }}</h3>
       <p>{{ item.description }}</p>
+      {% if item.restaurants %}
+      <p class="where">Where to try it:</p>
+      <ol class="restaurants">
+        {% for restaurant in item.restaurants %}
+        <li>{{ restaurant.title }}</li>
+        {% endfor %}
+      </ol>
+      {% endif %}
     </div>
     {% else %}
     <p class="empty">Nothing found for this section.</p>

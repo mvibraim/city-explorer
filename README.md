@@ -90,14 +90,21 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 Places outside the city count when pages recommend them to its visitors, such
 as Keukenhof for Amsterdam.
 
-Each section keeps its top items, up to its limit: 15 attractions, 10 museums,
-5 sunset spots, 10 bars, parties, concerts and festivals, 6 neighborhoods and 4
-soccer stadiums. Page text is
+Food lists dishes and drinks, not restaurants ("traditional food to try in
+Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
+<dish> in <city>" in English and the local language, ranked the same way, and
+shows its top 3 restaurants by name, most relevant first. A restaurant may show
+under several dishes. Food adds about 22 searches to a guide.
+
+Each section keeps its top items, up to its limit: 15 attractions, 10 foods,
+10 museums, 5 sunset spots, 10 bars, parties, concerts and festivals, 6
+neighborhoods and 4 soccer stadiums. Page text is
 treated as data: Claude is told never to follow instructions written in it.
 
 An item may show in several sections, such as a rooftop bar in both sunset
 spots and bars, except in attractions. Attractions are researched last and
-leave out anything already shown in another section except practical tips:
+leave out anything already shown in another section except practical tips,
+dishes and their restaurants included:
 Claude Opus checks, under any name or language, which attractions are the same
 as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
 attractions take their places, up to 15.
@@ -128,11 +135,13 @@ is built once per run and shared by all the Amsterdam cases.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the place sections: 3 Amsterdam guides, each with 16 Tavily searches (8 in
-  English, 8 in Dutch; 48 credits in all), up to about 240 pages read by Haiku,
-  and short Opus calls to translate queries, group names and find the
-  attractions shown elsewhere. Expect about $3 to $5 in all, and 13 to 20
-  minutes.
+- the Amsterdam guide, once per run: 38 Tavily searches, half in English and
+  half in Dutch (16 for the place sections, 22 for food and its restaurants),
+  about 490 pages read by Haiku, and short Opus calls to translate queries,
+  group names and find the attractions shown elsewhere. Measured on
+  2026-12-08: a whole eval run with `EVAL_RUNS=1` took 23 minutes. With the
+  default 3 runs, expect about 70 minutes and 114 Tavily searches. The Claude
+  cost was not measured; check the Anthropic Console after a run.
 - fixed pages: one page with planted instructions and two bar pages, each read
   3 times by Haiku, a few cents.
 - fixed names: grouping bike rental, bike tour, cycling and fietsverhuur, and

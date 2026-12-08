@@ -1,6 +1,6 @@
 from datetime import date
 
-from city_explorer.guide import empty_guide
+from city_explorer.guide import Item, empty_guide
 from city_explorer.pdf import pdf_path, render_html, slugify
 from city_explorer.sections import SECTIONS
 
@@ -58,3 +58,21 @@ def test_slugify():
 
 def test_pdf_path_uses_slug_and_date(tmp_path):
     assert pdf_path(make_guide(), tmp_path) == tmp_path / "amsterdam-2026-12-07.pdf"
+
+
+def test_each_dish_lists_its_restaurants_in_order():
+    # FR-012, FR-020: restaurants show their names only
+    guide = make_guide()
+    food = next(p for p in guide.sections if p.section.key == "food")
+    food.items = [
+        Item(
+            "Apple pie",
+            "A Dutch apple pie.",
+            restaurants=[Item("Winkel 43"), Item("Café Papeneiland")],
+        )
+    ]
+
+    html = render_html(guide)
+
+    assert "A Dutch apple pie." in html
+    assert html.index("Winkel 43") < html.index("Café Papeneiland")

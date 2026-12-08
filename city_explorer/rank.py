@@ -133,5 +133,6 @@ def rank_items(
     ]
     order = sorted(kept, key=lambda key: (-score[key], -recommended[key], key))
     return [
-        Item(best[key][2].title(), best[key][1].description) for key in order[:limit]
+        Item(best[key][2].title(), best[key][1].description, best[key][2].english)
+        for key in order[:limit]
     ]
