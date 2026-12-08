@@ -33,6 +33,9 @@ def research_food(section: Section, city: City) -> list[Item]:
     dishes = research_section(section, city)
     for dish in dishes:
         found = research_section(restaurants_section(dish.english_name), city)
-        # Restaurants show their names only (FR-012), linked to Google Maps.
-        dish.restaurants = [Item(r.title, maps_url=r.maps_url) for r in found]
+        # Restaurants show their names only (FR-012), with their links.
+        dish.restaurants = [
+            Item(r.title, maps_url=r.maps_url, instagram_url=r.instagram_url)
+            for r in found
+        ]
     return dishes

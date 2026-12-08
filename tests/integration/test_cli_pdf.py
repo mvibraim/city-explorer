@@ -1,8 +1,10 @@
+import base64
 from datetime import date
 
+import httpx
 from pypdf import PdfReader
 
-from city_explorer import cli, places, research, writing
+from city_explorer import cli, photos, places, research, writing
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
 from city_explorer.guide import Photo
@@ -64,7 +66,8 @@ def stub_services(monkeypatch):
                     local_name=name,
                     position=position,
                     description=f"{name} is worth a visit.",
-                    is_place=not page.text.startswith("tips"),
+                    # Dam Square stands in for an activity: not a place.
+                    is_place=not page.text.startswith("tips") and name != "Dam Square",
                 )
                 for position, name in enumerate(PAGE_LISTS[page.text], start=1)
             ]
@@ -189,6 +192,38 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
     assert "Items without a photo:" in out
     assert "  - Museums · Van Gogh Museum" in out
     assert "  - Museums · Rijksmuseum" not in out
+
+
+def test_items_that_are_not_places_get_a_web_photo(tmp_path, monkeypatch, capsys):
+    # FR-008: Tavily's first image, downloaded and credited to its website
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    class FakeTavily:
+        def __init__(self, **options):
+            pass
+
+        def invoke(self, args):
+            return {"images": ["https://www.example.com/dam.png"], "results": []}
+
+    def serve(request):
+        content = base64.b64decode(PNG)
+        return httpx.Response(
+            200, content=content, headers={"content-type": "image/png"}
+        )
+
+    monkeypatch.setattr(photos, "TavilySearch", FakeTavily)
+    monkeypatch.setattr(
+        photos, "http", httpx.Client(transport=httpx.MockTransport(serve))
+    )
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
+    text = "\n".join(page.extract_text() for page in pdf.pages)
+    attractions = text[text.index("Touristic attractions") : text.index("Food")]
+    assert "Photo: example.com" in attractions
+    assert "  - Touristic attractions · Dam Square" not in capsys.readouterr().out
 
 
 def test_attractions_leave_out_items_shown_in_museums(tmp_path, monkeypatch):

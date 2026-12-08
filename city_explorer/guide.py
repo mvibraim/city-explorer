@@ -9,8 +9,9 @@ from city_explorer.sections import SECTIONS, Section
 @dataclass
 class Photo:
     data_uri: str  # the downloaded image, embedded in the PDF
-    credit: str  # the photographer's name, which Google requires next to it
-    credit_url: str = ""  # the photographer's Google Maps profile
+    credit: str  # the photographer's name, or a web photo's website
+    credit_url: str = ""  # the photographer's Google Maps profile, or the image
+    source: str = "Google Maps"  # empty for a web photo, credited to its site
 
 
 @dataclass
@@ -22,6 +23,7 @@ class Item:
     local_name: str = ""  # such as "De Negen Straatjes"
     is_place: bool = False  # a spot on the map, looked up on Google Maps (FR-009)
     maps_url: str = ""  # the place's own Google Maps entry, when found (BR-009)
+    instagram_url: str = ""  # its own Instagram profile, when found (BR-009)
     photo: Photo | None = None  # FR-008; None when no photo was found (FR-022)
 
 

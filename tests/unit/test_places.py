@@ -23,13 +23,16 @@ def photo(name, author="Jan de Vries"):
     }
 
 
-def place(name, status="OPERATIONAL", photos=("p1",)):
-    return {
+def place(name, status="OPERATIONAL", photos=("p1",), website=None):
+    found = {
         "displayName": {"text": name},
         "googleMapsUri": f"https://maps.google.com/?cid={len(name)}",
         "businessStatus": status,
         "photos": [photo(p) for p in photos],
     }
+    if website:
+        found["websiteUri"] = website
+    return found
 
 
 CITY = {"viewport": VIEWPORT, "photos": [photo(f"city{n}") for n in range(1, 6)]}
@@ -44,10 +47,16 @@ def a_place(english, local=None):
 @pytest.fixture
 def google(monkeypatch):
     """Stub Google Places over HTTP. A text search answers from `found`, keyed by
-    its query; a photo downloads as a JPEG unless its name is in `broken`."""
+    its query; a photo downloads as a JPEG unless its name is in `broken`. A
+    place's website answers from `sites`, keyed by URL, or with a 404."""
     calls = {"found": {}, "searches": [], "photos": [], "broken": set()}
+    calls |= {"sites": {}, "fetched": []}
 
     def handler(request):
+        if request.url.host != "places.googleapis.com":
+            calls["fetched"].append(str(request.url))
+            page = calls["sites"].get(str(request.url))
+            return httpx.Response(200, text=page) if page else httpx.Response(404)
         if request.url.path.endswith("places:searchText"):
             body = json.loads(request.content)
             calls["searches"].append((body, request.headers))
@@ -250,6 +259,113 @@ def test_the_city_gets_its_first_3_photos(google):
         f"places/abc/photos/city{n}" for n in (1, 2, 3)
     ]
     assert all(p.credit == "Jan de Vries" for p in photos)
+
+
+WEBSITE = "https://winkel43.nl/"
+
+
+def site_linking(*hrefs):
+    links = "".join(f'<a href="{href}">Follow us</a>' for href in hrefs)
+    return f"<html><body><h1>Winkel 43</h1>{links}</body></html>"
+
+
+def open_winkel(google, page):
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43", website=WEBSITE)
+    if page is not None:
+        google["sites"][WEBSITE] = page
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+    return item
+
+
+def test_a_site_linking_to_one_instagram_profile_gets_the_link(google):
+    # FR-009, BR-009
+    page = site_linking(
+        "https://www.instagram.com/winkel43/",
+        "https://instagram.com/Winkel43?hl=en",  # the same profile again
+        "https://www.facebook.com/winkel43",
+    )
+
+    item = open_winkel(google, page)
+
+    assert item.instagram_url == "https://www.instagram.com/winkel43/"
+    assert google["fetched"] == [WEBSITE]
+
+
+def test_a_site_linking_to_two_profiles_gets_no_link(google):
+    # BR-009, AC-014: the profile may not be the place's own
+    page = site_linking(
+        "https://www.instagram.com/winkel43/",
+        "https://www.instagram.com/amsterdamfoodtours/",
+    )
+
+    assert open_winkel(google, page).instagram_url == ""
+
+
+def test_a_site_with_no_instagram_profile_gets_no_link(google):
+    # AC-014
+    page = site_linking("https://www.facebook.com/winkel43")
+
+    assert open_winkel(google, page).instagram_url == ""
+
+
+def test_posts_reels_and_explore_are_not_profiles(google):
+    page = site_linking(
+        "https://www.instagram.com/p/C1a2b3c4/",
+        "https://www.instagram.com/reel/C9x8y7/",
+        "https://www.instagram.com/explore/tags/applepie/",
+        "https://www.instagram.com/winkel43/",
+    )
+
+    assert open_winkel(google, page).instagram_url == (
+        "https://www.instagram.com/winkel43/"
+    )
+
+
+def test_only_posts_give_no_link(google):
+    page = site_linking(
+        "https://www.instagram.com/p/C1a2b3c4/", "https://www.instagram.com/reels/"
+    )
+
+    assert open_winkel(google, page).instagram_url == ""
+
+
+def test_a_site_that_fails_to_load_gives_no_link(google):
+    # The 404 keeps the place, with its Maps link and no Instagram link.
+    item = open_winkel(google, None)
+
+    assert item.maps_url
+    assert item.instagram_url == ""
+
+
+def test_a_website_that_is_an_instagram_profile_is_used_as_it_is(google):
+    # Google lists the profile as the place's own website.
+    profile = "https://www.instagram.com/winkel43/"
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43", website=profile)
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.instagram_url == profile
+    assert google["fetched"] == []
+
+
+def test_a_place_without_a_website_fetches_nothing(google):
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43")
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.instagram_url == ""
+    assert google["fetched"] == []
+
+
+def test_a_place_whose_name_does_not_match_fetches_no_website(google):
+    # BR-009: the website is someone else's
+    google["found"]["Winkel 43, Amsterdam"] = place("Okura", website=WEBSITE)
+    google["sites"][WEBSITE] = site_linking("https://www.instagram.com/okura/")
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.instagram_url == ""
+    assert google["fetched"] == []
 
 
 def test_a_missing_key_is_explained(monkeypatch):

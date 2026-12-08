@@ -68,13 +68,17 @@
   </style>
 </head>
 <body>
-  {# A Google photo with its photographer's credit, which Google requires. #}
+  {# A photo with its credit: a Google photo's photographer, which Google
+     requires, or a web photo's website. #}
   {% macro figure(photo, alt) %}
   <figure>
     <img src="{{ photo.data_uri }}" alt="{{ alt }}">
-    <figcaption>Photo: {% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %} · Google Maps</figcaption>
+    <figcaption>Photo: {% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} · {{ photo.source }}{% endif %}</figcaption>
   </figure>
   {% endmacro %}
+
+  {# A place's Instagram link, after its Google Maps link (FR-009). #}
+  {% macro instagram(item) %}{% if item.instagram_url %} · <a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% endmacro %}
 
   <h1>{{ guide.city }}</h1>
   <p class="created">Created on {{ guide.created.day }} {{ guide.created.strftime("%B %Y") }}</p>
@@ -104,16 +108,18 @@
       {% if item.photo %}{{ figure(item.photo, item.title) }}{% endif %}
       <p>{{ item.description }}</p>
       {% if item.maps_url %}
-      <p class="links"><a href="{{ item.maps_url }}">Google Maps</a></p>
+      <p class="links"><a href="{{ item.maps_url }}">Google Maps</a>{{ instagram(item) }}</p>
+      {% elif item.instagram_url %}
+      <p class="links"><a href="{{ item.instagram_url }}">Instagram</a></p>
       {% endif %}
       {% if item.restaurants %}
       <p class="where">Where to try it:</p>
       <ol class="restaurants">
         {% for restaurant in item.restaurants %}
         {% if restaurant.maps_url %}
-        <li><a href="{{ restaurant.maps_url }}">{{ restaurant.title }}</a></li>
+        <li><a href="{{ restaurant.maps_url }}">{{ restaurant.title }}</a>{{ instagram(restaurant) }}</li>
         {% else %}
-        <li>{{ restaurant.title }}</li>
+        <li>{{ restaurant.title }}{{ instagram(restaurant) }}</li>
         {% endif %}
         {% endfor %}
       </ol>

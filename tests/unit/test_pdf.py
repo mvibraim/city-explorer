@@ -179,6 +179,77 @@ def test_restaurants_link_to_google_maps():
     assert "<li>Moeders</li>" in html
 
 
+def test_places_and_restaurants_link_to_instagram():
+    # FR-009, FR-012
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [
+        Item(
+            "Rijksmuseum",
+            "",
+            maps_url="https://maps.google.com/?cid=1",
+            instagram_url="https://www.instagram.com/rijksmuseum/",
+        )
+    ]
+    food = next(p for p in guide.sections if p.section.key == "food")
+    food.items = [
+        Item(
+            "Apple pie",
+            "",
+            restaurants=[
+                Item(
+                    "Winkel 43",
+                    maps_url="https://maps.google.com/?cid=43",
+                    instagram_url="https://www.instagram.com/winkel43/",
+                ),
+                Item("Moeders", instagram_url="https://www.instagram.com/moeders/"),
+            ],
+        )
+    ]
+
+    html = render_html(guide)
+
+    assert (
+        '<a href="https://maps.google.com/?cid=1">Google Maps</a> · '
+        '<a href="https://www.instagram.com/rijksmuseum/">Instagram</a>'
+    ) in html
+    assert (
+        '<li><a href="https://maps.google.com/?cid=43">Winkel 43</a> · '
+        '<a href="https://www.instagram.com/winkel43/">Instagram</a></li>'
+    ) in html
+    assert (
+        '<li>Moeders · <a href="https://www.instagram.com/moeders/">Instagram</a></li>'
+    ) in html
+
+
+def test_an_instagram_link_alone_shows_without_maps():
+    guide = make_guide()
+    bars = next(p for p in guide.sections if p.section.key == "bars")
+    bars.items = [Item("Tiny Bar", "", instagram_url="https://www.instagram.com/t/")]
+
+    html = render_html(guide)
+
+    assert (
+        '<p class="links"><a href="https://www.instagram.com/t/">Instagram</a>' in html
+    )
+    assert "Google Maps" not in html
+
+
+def test_a_web_photo_credits_its_website():
+    # A dish's photo comes from the web, not from Google Maps.
+    guide = make_guide()
+    food = next(p for p in guide.sections if p.section.key == "food")
+    web_photo = Photo(
+        "data:image/jpeg;base64,", "example.com", "https://example.com/a.jpg", ""
+    )
+    food.items = [Item("Bitterballen", "", photo=web_photo)]
+
+    html = render_html(guide)
+
+    assert 'Photo: <a href="https://example.com/a.jpg">example.com</a></fig' in html
+    assert "Google Maps" not in html
+
+
 def test_tips_are_plain_bullets_without_a_title():
     # FR-019, AC-002
     guide = make_guide()
