@@ -22,6 +22,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0003: Use Tavily for search and Google Places for place data](../../adr/0003-tavily-and-google-places.md)
 - [ADR-0004: Render the PDF from an HTML template with headless Chromium](../../adr/0004-pdf-from-html-with-chromium.md)
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
+- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (proposed; S11–S14)
 
 ## Tasks
 ### S01: Guide skeleton from the terminal
@@ -248,7 +249,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: write the city overview and practical tips`
 
 ### S08: Maps links and place photos
-- **Status:** `READY FOR HUMAN REVIEW`
+- **Status:** `DONE`
 - **Covers:** FR-005 (photos), FR-008 (places), FR-009 (Maps), FR-022, FR-023 (items without a photo), BR-008 (Google status), BR-009 (Maps), AC-001, AC-013, AC-014 (Maps), AC-015
 - **Depends on:** S05, S06
 - **Branch:** `feat/city-travel-guide-s08-maps-and-place-photos`
@@ -268,7 +269,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Google Maps links and place photos`
 
 ### S09: Instagram links and photos for dishes, activities and events
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the Anthropic API credit balance ran out during the eval run and the Amsterdam render (2026-12-08); rerun Phase C after topping up`
 - **Covers:** FR-008 (dishes, activities, events), FR-009 (Instagram), FR-012 (photos and links), BR-009 (Instagram), AC-002, AC-014 (Instagram)
 - **Depends on:** S08
 - **Branch:** `feat/city-travel-guide-s09-instagram-and-photos`
@@ -282,6 +283,104 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - **Evals:** in the Amsterdam guide, limits hold, and every item except tips has a title, a description and a photo or is listed as missing a photo (AC-002).
 - **Extra checks:** render an Amsterdam guide and look at the photos and Instagram links.
 - **Commit:** `feat: add Instagram links and photos for dishes, activities and events`
+
+### S10: Look up each place once per run
+- **Status:** `NOT STARTED`
+- **Covers:** none; cost (Q-002)
+- **Depends on:** S09
+- **Branch:** `feat/city-travel-guide-s10-place-lookups-once`
+- **Scope:**
+  - **`places.py`:** keeps this run's answers in memory, so nothing is asked twice:
+    - Text Search results, keyed by the search text and field mask. A restaurant under several dishes, or a place shown in two sections, is looked up once.
+    - Website fetches for the Instagram link, keyed by the website.
+    - Photo downloads, keyed by the photo name.
+  - **Unit tests** with HTTP stubbed: two items with the same name make one Google search, one website fetch and one photo download.
+- **Extra checks:** none; the data within one run doesn't change, so no eval is needed.
+- **Commit:** `perf: look up each place on Google once per run`
+
+### S11: Disk cache for web searches and translations
+- **Status:** `NOT STARTED`
+- **Covers:** none; cost (Q-002), ADR-0006
+- **Depends on:** S09
+- **Branch:** `feat/city-travel-guide-s11-cache-searches`
+- **Scope:**
+  - **`city_explorer/cache.py`** (plain Python, about 30 lines):
+    - Saves each answer as JSON in `.cache/<kind>/<hash of the key>.json`, with the date it was saved.
+    - An answer older than its kind's expiry counts as missing.
+    - Writes go to a temporary file, then a rename, so a half-written file is never read (S15 writes from several threads).
+    - `NO_CACHE=1` turns it off.
+  - **Tavily** (`search.py` and `photos.py`): page and image searches, keyed by the query and `max_results`, kept 30 days. An error is never saved.
+  - **Translations** (`research.py`): keyed by the query and language, kept with no expiry. Opus may word a translation differently each run, so without this the local-language searches would miss the cache.
+  - **Setup:** `.gitignore` gets `.cache/`. `tests/conftest.py` turns the cache off for every test.
+  - **Unit tests:** a hit, a miss, an expired answer, `NO_CACHE`, and a search error that isn't saved.
+  - **Docs:** README explains the cache, `NO_CACHE=1` and how to clear it (delete `.cache/`).
+- **Extra checks:** run the food diagnostic twice. The second run makes no Tavily or translation calls and prints the same dishes.
+- **Commit:** `perf: cache web searches and translations on disk`
+
+### S12: Cache the page reads
+- **Status:** `NOT STARTED`
+- **Covers:** none; cost (Q-002), ADR-0006
+- **Depends on:** S11
+- **Branch:** `feat/city-travel-guide-s12-cache-page-reads`
+- **Scope:**
+  - **`extract.py`:** each read is keyed by a hash of its whole prompt plus the reader model and effort, kept with no expiry. The prompt holds the page text, the section's guidance and the city, so a change to any of them, or to the prompt, gives a new key.
+  - `read_pages` looks up every page first and sends only the missing ones to `.batch`. A failed read gives `[]` as now and is never saved.
+  - **Unit tests** with the model stubbed: a cached page isn't sent, a changed prompt misses the cache, a failed read isn't saved, the lists stay in page order.
+- **Extra checks:** run the food diagnostic twice. The second run makes no Haiku calls.
+- **Commit:** `perf: cache the page reads on disk`
+
+### S13: Cache Google Places on disk
+- **Status:** `NOT STARTED`
+- **Covers:** BR-008 (closed status up to 7 days old), ADR-0006
+- **Depends on:** S10, S11
+- **Branch:** `feat/city-travel-guide-s13-cache-places`
+- **Scope:**
+  - **`places.py`:** S10's Text Search results and photo downloads move to the disk cache, kept 7 days. The expiry is shorter than for searches because Google's "permanently closed" status drives BR-008.
+  - **Spec:** A-029 (2026-12-08) allows a place's Google status to be up to 7 days old.
+  - **Unit tests:** a cached place makes no Google call, and an answer older than 7 days is fetched again.
+- **Extra checks:** none
+- **Commit:** `perf: cache Google Places answers on disk`
+
+### S14: Cache the other Claude calls and run task evals from the cache
+- **Status:** `NOT STARTED`
+- **Covers:** none; cost (Q-002), ADR-0006
+- **Depends on:** S12, S13
+- **Branch:** `feat/city-travel-guide-s14-cache-judgments`
+- **Scope:**
+  - **Cached like the page reads** (prompt hash plus model and effort, no expiry): `group_names`, `same_as_shown`, `review_tips`, `write_overview` and `find_cities`. When every earlier step comes from the cache, these prompts are the same and so are their answers.
+  - **Eval policy:** this plan's test commands and the README change to:
+    - In each task, run the evals with the cache on. Only the steps the change touched call the services again.
+    - At audit, run them with `NO_CACHE=1` and the default `EVAL_RUNS=3`. Cached runs replay the same data, so they can't check that every run passes (NFR-003).
+    - The fixed-input cases keep running with the cache on; a changed prompt misses it.
+  - **Unit tests:** each of these calls is served from the cache the second time, and makes a new call when its prompt changes.
+- **Extra checks:** with a full cache, run `uv run pytest evals` with `EVAL_RUNS=1`. It passes, makes no service calls, and takes under a minute. Record the time in the README.
+- **Commit:** `perf: cache Claude's judgments and run task evals from the cache`
+
+### S15: Research the sections in parallel
+- **Status:** `NOT STARTED`
+- **Covers:** none; run time (Q-001), FR-026 (progress lines may interleave)
+- **Depends on:** S14
+- **Branch:** `feat/city-travel-guide-s15-parallel-research`
+- **Scope:**
+  - **`cli.build_guide`:** the overview, the city photos and the seven sections other than attractions run together in a `ThreadPoolExecutor`. Attractions still run last, after the others finish (BR-012).
+  - **`food.py`:** the dishes' restaurant searches run together.
+  - **Limits:** the number of workers is a constant in `config.py`, 4 to start, because each section already reads 8 pages at a time. LangChain keeps its retries.
+  - **Progress:** each line still names its section and language (FR-026). Lines from different sections may interleave.
+  - **Unit tests:** attractions still start after every other section finishes, a failing section still shows as research failed, and the tests that checked the order of progress lines check their content instead.
+- **Extra checks:** one uncached guide with `NO_CACHE=1` and `EVAL_RUNS=1`: no section fails from a rate limit. Record the run time in the README next to the earlier figure (about 21 minutes in S07).
+- **Commit:** `perf: research the sections in parallel`
+
+### S16: Measure fewer pages and Haiku translations
+- **Status:** `NOT STARTED`
+- **Covers:** FR-024 (fewer than 15 websites is allowed); cost (Q-002)
+- **Depends on:** S14
+- **Branch:** `feat/city-travel-guide-s16-measure-cuts`
+- **Scope:** an experiment on cached data first; code changes only if the engineer accepts the numbers.
+  - **Fewer pages:** a throwaway script, kept out of the repo, re-ranks every section of the cached Amsterdam guide using only the first 10 pages of each search, then the first 5 for the restaurant searches. It prints where each list differs from the 15-page list. It costs nothing, because it reads only the cache.
+  - **Haiku translations:** the script translates every query with Haiku at effort `low` and prints them next to Opus's translations. A few Haiku calls, under $0.10.
+  - **Decision:** the engineer picks which cuts to keep. Each kept cut is a one-line change (`MAX_RESULTS`, a restaurant `max_results`, or `translate_query` using `reader_model`), followed by one uncached eval run with `EVAL_RUNS=1`.
+- **Extra checks:** if a must-include item or a #1 restaurant moves out of its list with fewer pages, that cut isn't made.
+- **Commit:** `perf: <the cuts the engineer accepted>`
 
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
@@ -300,4 +399,6 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Wrong same-item matches** (BR-012): `same_as_shown` may drop an attraction that only resembles an item in another section, or keep a repeat. The fixed-names eval limits this risk but doesn't remove it.
 - **Sites with several lists:** a website whose different pages answer two searches of a section counts as two sources (ADR-0005).
 - **Overfitting to Amsterdam:** tuning against Amsterdam alone may make other cities worse (Q-003).
+- **Cached answers** (S11–S14): a cached answer can be out of date within its expiry, and a bug in the cache key could replay a stale answer after a prompt change. Keys hash the whole prompt for that reason, and the audit runs with `NO_CACHE=1`.
+- **Rate limits in parallel** (S15): too many calls at once can make a section fail and show empty. Workers start at 4 and LangChain retries.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
