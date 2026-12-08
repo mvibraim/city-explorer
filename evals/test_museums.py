@@ -55,12 +55,30 @@ def test_amsterdam_museums_include_the_must_haves(amsterdam):
     assert len(titles) <= 10
 
 
-def test_progress_shows_english_and_dutch_searches(amsterdam):
-    # AC-017
-    _, output = amsterdam
-    lines = [line for line in output.splitlines() if line.startswith("Museums · ")]
+def websites_read(line):
+    return int(re.search(r"· (\d+) websites read$", line).group(1))
 
-    assert [line.split(" · ")[1] for line in lines] == ["English", "Dutch"]
-    for line in lines:
-        read = int(re.search(r"· (\d+) websites read$", line).group(1))
-        assert 1 <= read <= 15, line
+
+def test_progress_shows_english_and_dutch_searches(amsterdam):
+    # AC-017, FR-024: a section search reads at most 10 websites, and a dish's
+    # restaurant search at most 6 (ADR-0007), under the maximum of 15.
+    _, output = amsterdam
+    progress = [line for line in output.splitlines() if "websites read" in line]
+    museums = [line for line in progress if line.startswith("Museums · ")]
+
+    assert [line.split(" · ")[1] for line in museums] == ["English", "Dutch"]
+    for line in museums:
+        assert 1 <= websites_read(line) <= 10, line
+    # "Food · <dish> · <language> · ..." lines are a dish's restaurant searches.
+    restaurants = [
+        line
+        for line in progress
+        if line.startswith("Food · ")
+        and line.split(" · ")[1] not in ("English", "Dutch")
+    ]
+    assert restaurants, progress
+    for line in progress:
+        if line.startswith("Overview · "):
+            continue  # the overview reads 5 pages
+        limit = 6 if line in restaurants else 10
+        assert websites_read(line) <= limit, line

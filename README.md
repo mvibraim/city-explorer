@@ -58,7 +58,7 @@ terminal lists them and asks you to pick one by number. If it matches no city,
 the terminal says so, no PDF is created and the command exits with code 1.
 
 While it researches, the terminal prints one line per search, such as
-`Museums · Dutch · "beste musea in Amsterdam" · 15 websites read`.
+`Museums · Dutch · "beste musea in Amsterdam" · 10 websites read`.
 
 To save time, the overview, the city photos and every section except
 attractions are researched together, 4 at a time (`RESEARCH_WORKERS` in
@@ -150,7 +150,7 @@ Each section has a fixed list of English searches: two for attractions ("top
 things to do" and "famous landmarks") and neighborhoods ("best neighborhoods to
 explore" and "where to stay"), one for the others. Each search runs in English
 and again in the city's main language (Dutch for Amsterdam), and reads at most
-15 websites. A page found by two searches of a section is read once and counts
+10 websites, or 6 for a dish's restaurants (the spec allows up to 15). A page found by two searches of a section is read once and counts
 once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
 order, and notes any place the page says has permanently closed.

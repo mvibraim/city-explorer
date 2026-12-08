@@ -43,7 +43,7 @@ def services(monkeypatch):
         "best museums to visit in London": [Page("https://uk.com/a", "uk")],
     }
 
-    def fake_search(query):
+    def fake_search(query, max_results):
         calls["searched"].append(query)
         return results[query]
 
@@ -135,7 +135,9 @@ def test_lgbt_venues_are_dropped_from_bars_only(monkeypatch, key, expected):
     section = next(s for s in SECTIONS if s.key == key)
     page_list = ranked("Gay Street", "Waterhole")
     page_list[0].lgbt_venue = True
-    monkeypatch.setattr(research, "search_pages", lambda q: [Page("https://a.com", "")])
+    monkeypatch.setattr(
+        research, "search_pages", lambda q, max_results: [Page("https://a.com", "")]
+    )
     monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [page_list])
     monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
 
@@ -170,7 +172,7 @@ def two_searches(monkeypatch):
         "c": ranked("De Pijp"),
     }
 
-    def fake_search(query):
+    def fake_search(query, max_results):
         calls["searched"].append(query)
         return results[query]
 
@@ -219,7 +221,9 @@ def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
     # BR-012, AC-020: rank everything, drop repeats, then keep the top items.
     names = [f"Place {n}" for n in range(1, 18)]  # 17 items, limit 15
     monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
-    monkeypatch.setattr(research, "search_pages", lambda q: [Page(f"https://{q}", q)])
+    monkeypatch.setattr(
+        research, "search_pages", lambda q, max_results: [Page(f"https://{q}", q)]
+    )
     monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [ranked(*names)])
     monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
     asked = {}
@@ -243,7 +247,9 @@ def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
     # BR-012's repeats are left out, and fills the section up to its limit.
     names = [f"Place {n}" for n in range(1, 18)]
     monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
-    monkeypatch.setattr(research, "search_pages", lambda q: [Page(f"https://{q}", q)])
+    monkeypatch.setattr(
+        research, "search_pages", lambda q, max_results: [Page(f"https://{q}", q)]
+    )
     monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [ranked(*names)])
     monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
     monkeypatch.setattr(research, "same_as_shown", lambda t, s, c: ["Place 1"])
@@ -362,7 +368,9 @@ def one_page_listing(monkeypatch, items, weak=()):
         asked.append(descriptions)
         return list(weak)
 
-    monkeypatch.setattr(research, "search_pages", lambda q: [Page("https://a.com", "")])
+    monkeypatch.setattr(
+        research, "search_pages", lambda q, max_results: [Page("https://a.com", "")]
+    )
     monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [items])
     monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
     monkeypatch.setattr(research, "weak_tips", fake_weak_tips)
@@ -450,3 +458,21 @@ def test_a_translation_is_cached_by_query_and_language(monkeypatch, disk_cache):
     assert first == second == "translation 1"
     assert other == "translation 2"
     assert len(asked) == 2
+
+
+def test_each_search_reads_10_pages(monkeypatch):
+    # ADR-0007, FR-024: 10 pages per search, under the maximum of 15
+    asked = []
+
+    def fake_search(query, max_results):
+        asked.append(max_results)
+        return []
+
+    monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
+    monkeypatch.setattr(research, "search_pages", fake_search)
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+
+    research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert asked == [10, 10]

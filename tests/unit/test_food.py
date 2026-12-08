@@ -36,7 +36,7 @@ def services(monkeypatch):
     """Stub Tavily and Claude; ranking runs for real. Records the searches."""
     searched = []
 
-    def fake_search(query):
+    def fake_search(query, max_results):
         searched.append(query)
         if query.startswith("traditional food"):
             return [Page("https://food.com/list", "dishes")]
@@ -183,3 +183,21 @@ def test_the_dishes_restaurants_are_researched_together(monkeypatch):
     # each dish keeps its own restaurants
     assert [r.title for r in apple_pie.restaurants] == ["Apple pie shop"]
     assert [r.title for r in stroopwafel.restaurants] == ["Stroopwafel shop"]
+
+
+def test_a_dishs_restaurant_searches_read_6_pages(services, monkeypatch):
+    # ADR-0007: the dishes' search reads 10 pages, each restaurant search 6
+    pages_asked = {}
+    stubbed_search = research.search_pages
+
+    def recording_search(query, max_results):
+        pages_asked[query] = max_results
+        return stubbed_search(query, max_results)
+
+    monkeypatch.setattr(research, "search_pages", recording_search)
+
+    food.research_food(FOOD, AMSTERDAM)
+
+    assert pages_asked["traditional food to try in Amsterdam"] == 10
+    assert pages_asked["best Apple pie in Amsterdam"] == 6
+    assert food.restaurants_section("Apple pie").pages == 6
