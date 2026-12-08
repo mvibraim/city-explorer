@@ -147,6 +147,18 @@ def test_description_comes_from_the_source_that_ranks_the_item_highest():
     assert result["A"] == "first place text"
 
 
+def test_whether_an_item_is_a_place_comes_from_the_same_source():
+    # Like the description: the source that ranks the item highest decides.
+    sources = [
+        source("https://s1.com/a", [item("X", 1), item("A", 2)]),
+        source("https://s2.com/a", [item("A", 1, is_place=True)]),
+    ]
+
+    result = {i.title: i.is_place for i in rank_items(sources, limit=10)}
+
+    assert result == {"A": True, "X": False}
+
+
 def test_no_sources_gives_no_items():
     assert rank_items([], limit=10) == []
 
@@ -168,6 +180,9 @@ def test_names_in_one_group_count_together_and_show_both_names():
     result = titles(rank_items(sources, limit=10, groups=groups))
 
     assert result == ["The Nine Streets (De Negen Straatjes)", "De Pijp", "Jordaan"]
+    nine_streets = rank_items(sources, limit=1, groups=groups)[0]
+    assert nine_streets.english_name == "The Nine Streets"
+    assert nine_streets.local_name == "De Negen Straatjes"  # for the Maps lookup
 
 
 def test_a_group_whose_names_are_the_same_shows_one_name():

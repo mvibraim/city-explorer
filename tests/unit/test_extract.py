@@ -88,10 +88,24 @@ def test_prompt_asks_for_lgbt_venues_and_places_outside_the_city(monkeypatch):
     assert "outside Amsterdam" in prompt
 
 
+def test_prompt_asks_which_items_are_places(monkeypatch):
+    # FR-009: only places are looked up on Google Maps.
+    seen = stub_reader(monkeypatch, [PageList(items=[])])
+
+    extract.read_pages([Page("https://a.com", "text")], MUSEUMS, AMSTERDAM)
+
+    prompt = seen["prompts"][0]
+    assert "Mark an item as a place" in prompt
+    for kind in ["restaurant", "museum", "venue", "stadium", "neighborhood"]:
+        assert kind in prompt
+    assert "Dishes, drinks, activities, events and tips are not places" in prompt
+
+
 def test_items_are_recommended_open_and_not_lgbt_unless_the_page_says_otherwise():
     assert RIJKS.warns_against is False
     assert RIJKS.permanently_closed is False
     assert RIJKS.lgbt_venue is False
+    assert RIJKS.is_place is False
 
 
 def test_page_text_cannot_close_the_marker_early(monkeypatch):

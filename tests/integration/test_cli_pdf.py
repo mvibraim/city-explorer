@@ -2,10 +2,18 @@ from datetime import date
 
 from pypdf import PdfReader
 
-from city_explorer import cli, research, writing
+from city_explorer import cli, places, research, writing
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
+from city_explorer.guide import Photo
 from city_explorer.search import Page
+
+# A 1x1 PNG, so Chromium really embeds an image in the PDF.
+PNG = (
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kg"
+    "AAAABJRU5ErkJggg=="
+)
+PHOTO = Photo(f"data:image/png;base64,{PNG}", "Jan de Vries")
 
 HEADINGS = [
     "Touristic attractions",
@@ -56,6 +64,7 @@ def stub_services(monkeypatch):
                     local_name=name,
                     position=position,
                     description=f"{name} is worth a visit.",
+                    is_place=not page.text.startswith("tips"),
                 )
                 for position, name in enumerate(PAGE_LISTS[page.text], start=1)
             ]
@@ -71,6 +80,20 @@ def stub_services(monkeypatch):
         lambda titles, shown, city: [t for t in titles if t in shown],
     )
     monkeypatch.setattr(research, "weak_tips", lambda tips, city: [])
+
+    # Google Places: the Rijksmuseum is found with a photo; Dam Square is not.
+    def fake_find_place(item, city):
+        if item.english_name == "Rijksmuseum":
+            return {
+                "displayName": {"text": "Rijksmuseum"},
+                "googleMapsUri": "https://maps.google.com/?cid=1",
+                "photos": [{"name": "rijks-photo"}],
+            }
+        return None
+
+    monkeypatch.setattr(places, "find_place", fake_find_place)
+    monkeypatch.setattr(places, "download_photo", lambda photo: PHOTO)
+    monkeypatch.setattr(cli, "city_photos", lambda city: [PHOTO, PHOTO, PHOTO])
     monkeypatch.setattr(
         writing, "search_pages", lambda query, max_results: [Page("https://o.com", "")]
     )
@@ -141,6 +164,31 @@ def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):
     positions = [museums.index(name) for name in expected]
     assert positions == sorted(positions)
     assert "Rijksmuseum is worth a visit." in museums
+
+
+def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
+    # FR-005, FR-008, FR-009, FR-022, FR-023, AC-013
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
+    links = [
+        annotation.get_object()["/A"]["/URI"]
+        for page in pdf.pages
+        for annotation in page.get("/Annots", [])
+    ]
+    assert links.count("https://maps.google.com/?cid=1") == 1
+    assert any(page.images for page in pdf.pages)  # the photos are embedded
+    text = "\n".join(page.extract_text() for page in pdf.pages)
+    # the 3 city photos and the Rijksmuseum's, each with its credit
+    assert text.count("Photo: Jan de Vries · Google Maps") == 4
+
+    out = capsys.readouterr().out
+    assert "Items without a photo:" in out
+    assert "  - Museums · Van Gogh Museum" in out
+    assert "  - Museums · Rijksmuseum" not in out
 
 
 def test_attractions_leave_out_items_shown_in_museums(tmp_path, monkeypatch):

@@ -137,7 +137,16 @@ def rank_items(
         and warned.get(key, 0) <= recommended[key]  # BR-005
     ]
     order = sorted(kept, key=lambda key: (-score[key], -recommended[key], key))
-    return [
-        Item(best[key][2].title(), best[key][1].description, best[key][2].english)
-        for key in order[:limit]
-    ]
+    items = []
+    for key in order[:limit]:
+        _, item, name = best[key]  # the source that ranks the item highest
+        items.append(
+            Item(
+                name.title(),
+                item.description,
+                name.english,
+                local_name=name.local,
+                is_place=item.is_place,
+            )
+        )
+    return items

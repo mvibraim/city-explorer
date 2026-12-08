@@ -114,6 +114,24 @@ def test_restaurants_have_no_description(services):
     assert all(r.description == "" for r in apple_pie.restaurants)
 
 
+def test_restaurants_get_maps_links_but_no_photos(monkeypatch):
+    # FR-009, FR-012: restaurants show their names, linked to Google Maps.
+    assert food.restaurants_section("Apple pie").shows_photos is False
+
+    def fake_research_section(section, city, shown=None):
+        if section.key == "food":
+            return [food.Item("Apple pie", "", english_name="Apple pie")]
+        return [food.Item("Winkel 43", "", maps_url="https://maps.google.com/?cid=43")]
+
+    monkeypatch.setattr(food, "research_section", fake_research_section)
+
+    [apple_pie] = food.research_food(FOOD, AMSTERDAM)
+
+    assert apple_pie.restaurants == [
+        food.Item("Winkel 43", maps_url="https://maps.google.com/?cid=43")
+    ]
+
+
 def test_the_dish_search_uses_the_english_name(monkeypatch):
     # A dish shown as "Apple pie (Appeltaart)" is searched as "Apple pie".
     asked = []

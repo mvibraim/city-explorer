@@ -8,6 +8,7 @@ from city_explorer.city import City, find_cities
 from city_explorer.food import research_food
 from city_explorer.guide import Guide, empty_guide
 from city_explorer.pdf import write_pdf
+from city_explorer.places import city_photos
 from city_explorer.research import research_section
 from city_explorer.writing import write_overview
 
@@ -48,6 +49,10 @@ def build_guide(city: City) -> Guide:
         guide.overview = write_overview(city)
     except Exception as error:  # noqa: BLE001  the guide goes ahead without it
         print(f"Overview · writing failed: {error}")
+    try:
+        guide.photos = city_photos(city)
+    except Exception as error:  # noqa: BLE001  the guide goes ahead without them
+        print(f"City photos · failed: {error}")
     # False sorts before True, so attractions move to the end.
     in_order = sorted(guide.sections, key=lambda p: p.section.key == "attractions")
     for part in in_order:
@@ -92,6 +97,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Empty sections:")
         for heading in empty:
             print(f"  - {heading}")
+    missing = guide.items_without_photo()
+    if missing:
+        print("Items without a photo:")
+        for name in missing:
+            print(f"  - {name}")
     return 0
 
 

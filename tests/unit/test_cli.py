@@ -4,7 +4,7 @@ import pytest
 
 from city_explorer import cli
 from city_explorer.city import City
-from city_explorer.guide import Item
+from city_explorer.guide import Item, Photo
 
 AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
 VALENCIA_SPAIN = City(name="Valencia", country="Spain", language="Spanish")
@@ -27,7 +27,11 @@ def researched(monkeypatch):
     monkeypatch.setattr(cli, "research_section", fake_research_section)
     monkeypatch.setattr(cli, "research_food", fake_research_food)
     monkeypatch.setattr(cli, "write_overview", lambda city: f"About {city.name}.")
+    monkeypatch.setattr(cli, "city_photos", lambda city: [CITY_PHOTO])
     return asked
+
+
+CITY_PHOTO = Photo("data:image/jpeg;base64,anBlZw==", "Jan de Vries")
 
 
 @pytest.fixture
@@ -67,7 +71,7 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
     assert "Empty sections:" in out
     assert "- Soccer stadiums" in out
     assert "- Bars, parties, concerts and festivals" in out
-    assert "- Museums" not in out
+    assert "  - Museums\n" not in out  # not listed as empty
 
 
 RESEARCHED_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012)
@@ -118,6 +122,63 @@ def test_a_failed_overview_leaves_it_empty(monkeypatch, capsys, saved):
     )
 
 
+def test_the_guide_gets_the_city_photos(monkeypatch, saved):
+    # FR-005, AC-001
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert saved[0].photos == [CITY_PHOTO]
+
+
+def test_failed_city_photos_leave_the_opening_without_them(monkeypatch, capsys, saved):
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+
+    def city_photos(city):
+        raise RuntimeError("GOOGLE_MAPS_API_KEY is not set")
+
+    monkeypatch.setattr(cli, "city_photos", city_photos)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert saved[0].photos == []
+    assert "City photos · failed: GOOGLE_MAPS_API_KEY" in capsys.readouterr().out
+
+
+def test_items_without_a_photo_are_listed(monkeypatch, capsys, saved):
+    # FR-022, FR-023, AC-013: the item still shows, and the terminal lists it.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    found = {
+        "museums": [
+            Item("Rijksmuseum", "", photo=CITY_PHOTO),
+            Item("NEMO Science Museum", ""),
+        ],
+        "tips": [Item("Bike lanes", "Keep out of the bike lanes.")],
+    }
+
+    def research_food(section, city):
+        return [Item("Apple pie", "", restaurants=[Item("Winkel 43")])]
+
+    monkeypatch.setattr(cli, "research_food", research_food)
+    monkeypatch.setattr(
+        cli,
+        "research_section",
+        lambda section, city, shown=(): found.get(section.key, []),
+    )
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    out = capsys.readouterr().out
+    museums = next(s for s in saved[0].sections if s.section.key == "museums")
+    assert [i.title for i in museums.items] == ["Rijksmuseum", "NEMO Science Museum"]
+    assert "Items without a photo:" in out
+    assert "  - Museums · NEMO Science Museum" in out
+    assert "  - Food · Apple pie" in out
+    assert "Rijksmuseum" not in out
+    assert "Winkel 43" not in out  # restaurants show their names only
+    assert "Bike lanes" not in out  # tips have no photo (FR-019)
+
+
 def test_failed_research_leaves_the_section_empty_and_is_listed(
     monkeypatch, capsys, saved
 ):
@@ -138,7 +199,7 @@ def test_failed_research_leaves_the_section_empty_and_is_listed(
     out = capsys.readouterr().out
     assert "Soccer stadiums · research failed: search service unavailable" in out
     assert "  - Soccer stadiums (research failed)" in out
-    assert "  - Museums" not in out
+    assert "  - Museums\n" not in out  # not listed as empty
 
 
 def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):

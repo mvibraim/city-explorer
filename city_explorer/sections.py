@@ -16,6 +16,7 @@ class Section:
     guidance: str = ""  # what the page reader should list
     drops_lgbt_venues: bool = False  # BR-006: only the bars section
     drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
+    shows_photos: bool = True  # restaurants under dishes show their names only
 
 
 SECTIONS = [

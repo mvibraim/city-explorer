@@ -5,6 +5,7 @@ description = "Writes an English PDF travel guide for a city."
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
+    "httpx>=0.29.0",
     "jinja2",
     "langchain-anthropic>=1.9.0",
     "langchain-tavily>=0.2.18",

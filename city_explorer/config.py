@@ -4,10 +4,12 @@ Model names and effort levels live only here. Claude calls never send a
 `temperature`, and structured output always uses `method="json_schema"`.
 """
 
+import os
+
 from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 
-load_dotenv()  # puts ANTHROPIC_API_KEY from .env into the environment
+load_dotenv()  # puts the API keys from .env into the environment
 
 # Reads web pages: fast and inexpensive for a simple, high-volume task.
 READER_MODEL = "claude-haiku-5-5"
@@ -24,3 +26,11 @@ def reader_model() -> ChatAnthropic:
 
 def writer_model() -> ChatAnthropic:
     return ChatAnthropic(model=WRITER_MODEL, effort=WRITER_EFFORT)
+
+
+def google_maps_key() -> str:
+    """The Google Places API key (ADR-0003)."""
+    key = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+    if not key:
+        raise RuntimeError("GOOGLE_MAPS_API_KEY is not set; add it to .env")
+    return key

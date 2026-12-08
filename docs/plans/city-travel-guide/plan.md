@@ -248,7 +248,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: write the city overview and practical tips`
 
 ### S08: Maps links and place photos
-- **Status:** `NOT STARTED`
+- **Status:** `READY FOR HUMAN REVIEW`
 - **Covers:** FR-005 (photos), FR-008 (places), FR-009 (Maps), FR-022, FR-023 (items without a photo), BR-008 (Google status), BR-009 (Maps), AC-001, AC-013, AC-014 (Maps), AC-015
 - **Depends on:** S05, S06
 - **Branch:** `feat/city-travel-guide-s08-maps-and-place-photos`

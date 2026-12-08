@@ -1,0 +1,126 @@
+"""Google Places API (New): each place's Maps link and photo, and permanently
+closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
+
+A place is searched as "<name>, <city>", biased to the city's area. The top
+result is used only when its name matches one of the item's names, so an
+uncertain link or photo is left out.
+"""
+
+import base64
+from functools import cache
+
+import httpx
+
+from city_explorer.city import City
+from city_explorer.config import google_maps_key
+from city_explorer.guide import Item, Photo
+from city_explorer.rank import normalize
+
+SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
+PHOTO_URL = "https://places.googleapis.com/v1/{name}/media"
+# websiteUri is for the Instagram link, added later (S09).
+PLACE_FIELDS = (
+    "places.displayName,places.googleMapsUri,places.photos,"
+    "places.businessStatus,places.websiteUri"
+)
+CITY_FIELDS = "places.viewport,places.photos"
+PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
+CITY_PHOTOS = 3  # FR-005
+
+http = httpx.Client(timeout=30, follow_redirects=True)
+
+
+def text_search(query: str, fields: str, area: dict | None = None) -> dict | None:
+    """The top result of a Google Places Text Search, or None."""
+    body = {"textQuery": query, "languageCode": "en", "pageSize": 1}
+    if area:
+        body["locationBias"] = {"rectangle": area}
+    headers = {"X-Goog-Api-Key": google_maps_key(), "X-Goog-FieldMask": fields}
+    response = http.post(SEARCH_URL, json=body, headers=headers)
+    response.raise_for_status()
+    found = response.json().get("places", [])
+    return found[0] if found else None
+
+
+@cache
+def city_place(label: str) -> dict:
+    """The city itself on Google: its area (viewport) and photos. Looked up
+    once per city."""
+    return text_search(label, CITY_FIELDS) or {}
+
+
+def names_match(found: str, item: Item) -> bool:
+    """True when Google's name and one of the item's names match, ignoring
+    case, one containing the other (BR-009)."""
+    found = normalize(found)
+    names = [normalize(item.english_name), normalize(item.local_name)]
+    return any(found and name and (name in found or found in name) for name in names)
+
+
+def find_place(item: Item, city: City) -> dict | None:
+    """The item's own Google Maps entry, or None when the top result's name
+    doesn't match the item."""
+    area = city_place(city.label()).get("viewport")
+    place = text_search(f"{item.english_name}, {city.name}", PLACE_FIELDS, area)
+    if place and names_match(place.get("displayName", {}).get("text", ""), item):
+        return place
+    return None
+
+
+def download_photo(photo: dict) -> Photo | None:
+    """One Google photo, downloaded to embed in the PDF, with its photographer's
+    credit. None when it can't be downloaded."""
+    try:
+        response = http.get(
+            PHOTO_URL.format(name=photo["name"]),
+            params={"maxWidthPx": PHOTO_WIDTH, "key": google_maps_key()},
+        )
+        response.raise_for_status()
+    except httpx.HTTPError:
+        return None
+    kind = response.headers.get("content-type", "").split(";")[0]
+    if not kind.startswith("image/"):
+        return None
+    data = base64.b64encode(response.content).decode()
+    author = (photo.get("authorAttributions") or [{}])[0]
+    return Photo(
+        f"data:{kind};base64,{data}",
+        author.get("displayName", ""),
+        author.get("uri", ""),
+    )
+
+
+def city_photos(city: City) -> list[Photo]:
+    """The city's first 3 photos on Google, for the guide's opening (FR-005)."""
+    photos = city_place(city.label()).get("photos", [])[:CITY_PHOTOS]
+    return [p for p in map(download_photo, photos) if p]
+
+
+def open_places(
+    items: list[Item], city: City, limit: int, with_photos: bool = True
+) -> list[Item]:
+    """The first `limit` items, most relevant first, leaving out the places
+    Google says are permanently closed, so the next item takes the slot (BR-008).
+
+    Each place found on Google gets its Maps link and, `with_photos`, its first
+    photo. An item that isn't a place, or isn't found, stays as it is.
+    """
+    kept = []
+    for item in items:
+        if len(kept) == limit:
+            break
+        place = None
+        if item.is_place:
+            try:
+                place = find_place(item, city)
+            except httpx.HTTPError as error:  # the item stays, without a link
+                print(f"Google Places · lookup failed for {item.title}: {error}")
+        if place and place.get("businessStatus") == "CLOSED_PERMANENTLY":
+            print(f"Google Places · {item.title} is permanently closed, left out")
+            continue
+        if place:
+            item.maps_url = place.get("googleMapsUri", "")
+            if with_photos and place.get("photos"):
+                item.photo = download_photo(place["photos"][0])
+        kept.append(item)
+    return kept

@@ -9,6 +9,7 @@ from city_explorer.config import writer_model
 from city_explorer.extract import read_pages
 from city_explorer.guide import Item
 from city_explorer.names import group_names, same_as_shown
+from city_explorer.places import open_places
 from city_explorer.rank import Source, rank_items
 from city_explorer.search import search_pages
 from city_explorer.sections import Section
@@ -53,7 +54,8 @@ def research_section(
 
     Items that are the same as one of the `shown` titles, from other sections,
     are left out before the limit (BR-012). For practical tips, the weak tips
-    among the top 30 are left out before the limit (FR-018).
+    among the top 30 are left out before the limit (FR-018). Places get their
+    Google Maps link and photo, and those closed on Google are left out (BR-008).
     """
     sources = []
     seen_urls = set()  # a page found by two searches is read and counted once
@@ -77,7 +79,10 @@ def research_section(
         items = items[:TIPS_TO_CHECK]
         weak = set(weak_tips([i.description for i in items], city))
         items = [i for n, i in enumerate(items, start=1) if n not in weak]
-    elif shown:
+        return items[: section.limit]
+    if shown:
         repeats = set(same_as_shown([i.title for i in items], shown, city))
         items = [i for i in items if i.title not in repeats]
-    return items[: section.limit]
+    # Maps links and photos; places closed on Google give their slot to the next
+    # item (BR-008), before attractions count what is shown (BR-012).
+    return open_places(items, city, section.limit, section.shows_photos)

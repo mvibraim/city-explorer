@@ -6,7 +6,9 @@ Right now it finds the city you mean and creates the guide: the title, the
 creation date, a short overview of the city and the eight sections, all
 researched: touristic attractions, museums, sunset spots, bars, parties,
 concerts and festivals, neighborhoods, soccer stadiums, food and practical tips.
-Photos and links come later.
+The opening shows 3 photos of the city, and places link to Google Maps with
+their photo. Photos for dishes, activities and events, and Instagram links,
+come later.
 
 ## Setup
 
@@ -32,6 +34,17 @@ Copy `.env.example` to `.env` and set the keys. `.env` is ignored by Git.
   <https://console.anthropic.com/settings/keys>.
 - `TAVILY_API_KEY`: Tavily runs the web searches. Create a key at
   <https://app.tavily.com>. Each search uses one Tavily credit.
+- `GOOGLE_MAPS_API_KEY`: Google Places finds each place's Maps entry, its
+  photo and whether it has closed. To get a key:
+  1. In the [Google Cloud console](https://console.cloud.google.com/), create
+     or pick a project and turn on billing for it. Places requires billing,
+     though Google's free monthly usage normally covers this agent.
+  2. Under APIs & Services, enable **Places API (New)**. The older "Places
+     API" is a different product and doesn't work here.
+  3. Under APIs & Services > Credentials, create an API key, and restrict it
+     to Places API (New).
+
+Without the Google key, the place sections fail and the terminal says so.
 
 ## Run
 
@@ -61,6 +74,28 @@ words: the city's story in brief and what travelers love to do there. One
 English search reads 5 websites, with its own progress line, and Claude Opus
 writes the overview from them. If writing it fails, the guide goes ahead
 without it.
+
+## Maps links and photos
+
+Claude Haiku also notes which items are places: restaurants, museums, venues,
+stadiums, parks, squares, landmarks and neighborhoods, but not dishes,
+activities, events or tips. After a section is ranked, each place is searched
+on Google Places as "<name>, <city>", within the city's area, in ranking
+order until the section is full:
+
+- The top result is used only when its name matches the item's English or
+  local name, ignoring case, one containing the other. Otherwise the item
+  shows without a link or photo, because a wrong link misleads more than a
+  missing one.
+- A place Google lists as permanently closed is left out, and the next item
+  takes its place.
+- A place found on Google gets its Google Maps link and its first photo,
+  embedded in the PDF with the photographer's credit, as Google requires.
+  Restaurants under a dish get their Maps link only.
+
+The opening shows the city's first 3 photos on Google. An item without a photo
+still shows, and the terminal lists it at the end under "Items without a
+photo". For now that includes every dish, activity and event.
 
 ## How a section is ranked
 
@@ -134,7 +169,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-The unit and integration tests replace Claude and Tavily with stubs, so they
+The unit and integration tests replace Claude, Tavily and Google with stubs, so they
 need no key and no network. The integration test runs the agent and reads the PDF back. It
 starts Chromium, so run `playwright install chromium` first.
 
