@@ -48,7 +48,7 @@ def stub_services(monkeypatch):
         lambda query, language: "musea" if "museums" in query else f"{query} (nl)",
     )
 
-    def fake_search(query):
+    def fake_search(query, max_results):
         # Only museums and attractions find pages; the other sections stay empty.
         names = {
             "musea": ["nl-1"],

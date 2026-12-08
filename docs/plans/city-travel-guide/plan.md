@@ -378,7 +378,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: research the sections in parallel`
 
 ### S16: Read fewer pages per search
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic and the evals with EVAL_RUNS=1 (this task's extra checks), and the README's measured eval cost. The engineer put off these checks until after S17, as for S11–S15 (2026-12-08).`
 - **Covers:** FR-024 (10 and 6 websites, under the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
 - **Depends on:** S09's merged code (its check is put off until after S17); done after S15 (task order, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s16-fewer-pages`

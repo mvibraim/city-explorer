@@ -28,6 +28,7 @@ def restaurants_section(dish: str) -> Section:
         limit=RESTAURANTS_PER_DISH,
         guidance=f"restaurants, cafés, bakeries or shops that serve the best {dish}",
         shows_photos=False,
+        pages=6,  # ADR-0007
     )
 
 

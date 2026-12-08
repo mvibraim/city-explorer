@@ -17,6 +17,7 @@ class Section:
     drops_lgbt_venues: bool = False  # BR-006: only the bars section
     drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
     shows_photos: bool = True  # restaurants under dishes show their names only
+    pages: int = 10  # pages each search reads, under FR-024's 15 (ADR-0007)
 
 
 SECTIONS = [

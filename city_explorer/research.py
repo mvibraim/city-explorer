@@ -71,7 +71,8 @@ def research_section(
     sources = []
     seen_urls = set()  # a page found by two searches is read and counted once
     for language, query in searches(section, city):
-        pages = [p for p in search_pages(query) if p.url not in seen_urls]
+        found = search_pages(query, max_results=section.pages)  # ADR-0007
+        pages = [p for p in found if p.url not in seen_urls]
         seen_urls.update(p.url for p in pages)
         lists = read_pages(pages, section, city)
         print(
