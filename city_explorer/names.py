@@ -8,12 +8,16 @@ English-speaking travelers use and the local name.
 
 `same_as_shown` uses the same idea across sections: it finds the attractions
 that are already shown in another section (BR-012).
+
+Both calls are cached on disk with no expiry, keyed by the prompt, model and
+effort (ADR-0006).
 """
 
 from pydantic import BaseModel, Field
 
+from city_explorer import cache
 from city_explorer.city import City
-from city_explorer.config import writer_model
+from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
 from city_explorer.extract import ExtractedItem
 from city_explorer.rank import Name, Source, name_key
 from city_explorer.sections import Section
@@ -77,8 +81,7 @@ def group_names(sources: list[Source], section: Section, city: City) -> dict[str
         language=city.language,
         names=lines,
     )
-    model = writer_model().with_structured_output(NameGroups, method="json_schema")
-    answer = model.invoke(prompt)
+    answer = NameGroups.model_validate(ask("name_groups", prompt, NameGroups))
 
     groups = {}
     for group in answer.groups:
@@ -127,6 +130,15 @@ def same_as_shown(titles: list[str], shown: list[str], city: City) -> list[str]:
         titles="\n".join(f"{n}. {title}" for n, title in enumerate(titles, start=1)),
         shown="\n".join(f"- {title}" for title in shown),
     )
-    model = writer_model().with_structured_output(Repeats, method="json_schema")
-    answer = model.invoke(prompt)
+    answer = Repeats.model_validate(ask("same_as_shown", prompt, Repeats))
     return [titles[n - 1] for n in answer.numbers if 1 <= n <= len(titles)]
+
+
+def ask(kind: str, prompt: str, schema: type[BaseModel]) -> dict:
+    """Opus's answer to `prompt` as a dict, from the disk cache when saved."""
+
+    def call():
+        model = writer_model().with_structured_output(schema, method="json_schema")
+        return model.invoke(prompt).model_dump()
+
+    return cache.cached(kind, [WRITER_MODEL, WRITER_EFFORT, prompt], call)

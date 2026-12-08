@@ -13,8 +13,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Integration: `uv run pytest tests/integration` (created by S01). Runs the CLI end to end with Claude, Tavily and Google stubbed, and prints a real PDF with Chromium; needs no keys or network.
 - Build / lint: `uv run ruff check .` and `uv run ruff format --check .` (created by S01)
 - Evals: `uv run pytest evals` (created by S02). Calls the real services with the keys in `.env` and spends credits. The Amsterdam guide is built once per run and shared by all Amsterdam cases.
-  - In each task, run it with `EVAL_RUNS=1` (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`): one Amsterdam guide, and the fixed-input cases run once.
-  - At audit, run it with the default `EVAL_RUNS=3`: each case must pass 3 of 3 runs (NFR-003).
+  - In each task, run it with `EVAL_RUNS=1` and the cache on (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`): one Amsterdam guide, and the fixed-input cases run once. Only the steps the change touched call the services again; a changed prompt misses the cache (S14).
+  - At audit, run it with `NO_CACHE=1` and the default `EVAL_RUNS=3` (PowerShell: `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`): each case must pass 3 of 3 runs (NFR-003). Cached runs replay the same data, so they can't check this.
 
 ## Decisions
 - [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md)
@@ -349,7 +349,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Google Places answers on disk`
 
 ### S14: Cache the other Claude calls and run task evals from the cache
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: this task's extra check (an eval run with EVAL_RUNS=1 to fill the cache, then a replay run timed for the README). The engineer put off these checks until after S17, as for S11–S13 (2026-12-08).`
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S12's and S13's merged code (their checks are put off until after S17; the engineer chose to start S14 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s14-cache-judgments`
