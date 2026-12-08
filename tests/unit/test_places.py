@@ -1,0 +1,260 @@
+import json
+
+import httpx
+import pytest
+
+from city_explorer import places
+from city_explorer.city import City
+from city_explorer.guide import Item
+
+AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+VIEWPORT = {
+    "low": {"latitude": 52.27, "longitude": 4.72},
+    "high": {"latitude": 52.43, "longitude": 5.07},
+}
+
+
+def photo(name, author="Jan de Vries"):
+    return {
+        "name": f"places/abc/photos/{name}",
+        "authorAttributions": [
+            {"displayName": author, "uri": f"https://maps.google.com/contrib/{name}"}
+        ],
+    }
+
+
+def place(name, status="OPERATIONAL", photos=("p1",)):
+    return {
+        "displayName": {"text": name},
+        "googleMapsUri": f"https://maps.google.com/?cid={len(name)}",
+        "businessStatus": status,
+        "photos": [photo(p) for p in photos],
+    }
+
+
+CITY = {"viewport": VIEWPORT, "photos": [photo(f"city{n}") for n in range(1, 6)]}
+
+
+def a_place(english, local=None):
+    return Item(
+        english, "", english_name=english, local_name=local or english, is_place=True
+    )
+
+
+@pytest.fixture
+def google(monkeypatch):
+    """Stub Google Places over HTTP. A text search answers from `found`, keyed by
+    its query; a photo downloads as a JPEG unless its name is in `broken`."""
+    calls = {"found": {}, "searches": [], "photos": [], "broken": set()}
+
+    def handler(request):
+        if request.url.path.endswith("places:searchText"):
+            body = json.loads(request.content)
+            calls["searches"].append((body, request.headers))
+            if body["textQuery"] == "Amsterdam, Netherlands":
+                result = CITY
+            else:
+                result = calls["found"].get(body["textQuery"])
+            if result == "error":
+                return httpx.Response(500)
+            return httpx.Response(200, json={"places": [result]} if result else {})
+        name = request.url.path.removeprefix("/v1/").removesuffix("/media")
+        calls["photos"].append((name, request.url.params))
+        if name.rsplit("/", 1)[-1] in calls["broken"]:
+            return httpx.Response(404)
+        return httpx.Response(
+            200, content=b"jpeg", headers={"content-type": "image/jpeg"}
+        )
+
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(places, "http", client)
+    places.city_place.cache_clear()
+    return calls
+
+
+def test_a_matching_place_gets_its_maps_link_and_photo(google):
+    # FR-009, FR-008
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert item.maps_url == "https://maps.google.com/?cid=11"
+    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
+    assert item.photo.credit == "Jan de Vries"  # Google requires the credit
+    assert item.photo.credit_url == "https://maps.google.com/contrib/p1"
+
+
+def test_the_search_asks_for_the_place_biased_to_the_city(google):
+    # ADR-0003
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    city_search, place_search = google["searches"]
+    assert city_search[0]["textQuery"] == "Amsterdam, Netherlands"
+    body, headers = place_search
+    assert body["textQuery"] == "Rijksmuseum, Amsterdam"
+    assert body["locationBias"] == {"rectangle": VIEWPORT}
+    assert headers["X-Goog-Api-Key"] == "test-key"
+    for field in [
+        "displayName",
+        "googleMapsUri",
+        "photos",
+        "businessStatus",
+        "websiteUri",
+    ]:
+        assert f"places.{field}" in headers["X-Goog-FieldMask"]
+
+
+def test_the_city_is_looked_up_once(google):
+    items = [a_place("Rijksmuseum"), a_place("Van Gogh Museum")]
+
+    places.open_places(items, AMSTERDAM, 10)
+
+    queries = [body["textQuery"] for body, _ in google["searches"]]
+    assert queries.count("Amsterdam, Netherlands") == 1
+
+
+@pytest.mark.parametrize(
+    ("english", "local", "on_google"),
+    [
+        ("Rijksmuseum", "Rijksmuseum", "RIJKSMUSEUM"),  # case
+        ("Rijksmuseum", "Rijksmuseum", "Rijksmuseum Amsterdam"),  # one contains
+        ("NEMO Science Museum", "NEMO", "NEMO"),  # the other way round
+        ("The Nine Streets", "De Negen Straatjes", "De Negen Straatjes"),  # local
+    ],
+)
+def test_names_that_match_are_used(google, english, local, on_google):
+    google["found"][f"{english}, Amsterdam"] = place(on_google)
+
+    [item] = places.open_places([a_place(english, local)], AMSTERDAM, 10)
+
+    assert item.maps_url
+
+
+def test_a_place_whose_name_does_not_match_gets_no_link_or_photo(google):
+    # BR-009, AC-014: an uncertain link is left out, and the item still shows.
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Hotel Okura")
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert item.title == "Rijksmuseum"
+    assert item.maps_url == ""
+    assert item.photo is None
+    assert google["photos"] == []
+
+
+def test_a_place_not_on_google_maps_still_shows(google):
+    # AC-014
+    [item] = places.open_places([a_place("Tiny Café")], AMSTERDAM, 10)
+
+    assert item.title == "Tiny Café"
+    assert item.maps_url == ""
+
+
+def test_a_closed_place_is_skipped_and_the_next_takes_its_slot(google, capsys):
+    # BR-008, AC-015
+    google["found"]["Old Bakery, Amsterdam"] = place("Old Bakery", "CLOSED_PERMANENTLY")
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43")
+    items = [a_place("Old Bakery"), a_place("Winkel 43"), a_place("Moeders")]
+
+    kept = places.open_places(items, AMSTERDAM, 2)
+
+    assert [i.title for i in kept] == ["Winkel 43", "Moeders"]
+    assert "Old Bakery is permanently closed" in capsys.readouterr().out
+
+
+def test_a_closed_status_from_another_place_is_ignored(google):
+    # The top result is someone else's: its status says nothing about the item.
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Okura", "CLOSED_PERMANENTLY")
+
+    kept = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert [i.title for i in kept] == ["Rijksmuseum"]
+
+
+def test_items_that_are_not_places_are_not_looked_up(google):
+    items = [Item("Bitterballen", "", english_name="Bitterballen")]
+
+    kept = places.open_places(items, AMSTERDAM, 10)
+
+    assert kept == items
+    assert google["searches"] == []
+
+
+def test_lookups_stop_at_the_limit(google):
+    items = [a_place("A"), a_place("B"), a_place("C")]
+
+    kept = places.open_places(items, AMSTERDAM, 1)
+
+    assert [i.title for i in kept] == ["A"]
+    assert [body["textQuery"] for body, _ in google["searches"]][1:] == ["A, Amsterdam"]
+
+
+def test_without_photos_the_place_gets_its_link_only(google):
+    # Restaurants under dishes show their names only.
+    google["found"]["Winkel 43, Amsterdam"] = place("Winkel 43")
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3, with_photos=False)
+
+    assert item.maps_url
+    assert item.photo is None
+    assert google["photos"] == []
+
+
+def test_a_photo_that_fails_to_download_leaves_the_item_without_one(google):
+    # FR-022
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum", photos=("bad",))
+    google["broken"].add("bad")
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert item.maps_url
+    assert item.photo is None
+
+
+def test_a_place_with_no_photos_has_none(google):
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum", photos=())
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert item.maps_url
+    assert item.photo is None
+
+
+def test_a_failed_lookup_keeps_the_item_without_a_link(google, capsys):
+    google["found"]["Rijksmuseum, Amsterdam"] = "error"
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert item.maps_url == ""
+    assert "lookup failed for Rijksmuseum" in capsys.readouterr().out
+
+
+def test_photos_are_downloaded_at_a_set_width(google):
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum")
+
+    places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    [(name, params)] = google["photos"]
+    assert name == "places/abc/photos/p1"
+    assert params["maxWidthPx"] == str(places.PHOTO_WIDTH)
+    assert params["key"] == "test-key"
+
+
+def test_the_city_gets_its_first_3_photos(google):
+    # FR-005, AC-001
+    photos = places.city_photos(AMSTERDAM)
+
+    assert len(photos) == 3
+    assert [name for name, _ in google["photos"]] == [
+        f"places/abc/photos/city{n}" for n in (1, 2, 3)
+    ]
+    assert all(p.credit == "Jan de Vries" for p in photos)
+
+
+def test_a_missing_key_is_explained(monkeypatch):
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
+    places.city_place.cache_clear()
+
+    with pytest.raises(RuntimeError, match="GOOGLE_MAPS_API_KEY"):
+        places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)

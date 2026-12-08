@@ -23,6 +23,7 @@ def restaurants_section(dish: str) -> Section:
         queries=(f"best {dish} in {{city}}",),
         limit=RESTAURANTS_PER_DISH,
         guidance=f"restaurants, cafés, bakeries or shops that serve the best {dish}",
+        shows_photos=False,
     )
 
 
@@ -32,6 +33,6 @@ def research_food(section: Section, city: City) -> list[Item]:
     dishes = research_section(section, city)
     for dish in dishes:
         found = research_section(restaurants_section(dish.english_name), city)
-        # Restaurants show their names only (FR-012).
-        dish.restaurants = [Item(r.title) for r in found]
+        # Restaurants show their names only (FR-012), linked to Google Maps.
+        dish.restaurants = [Item(r.title, maps_url=r.maps_url) for r in found]
     return dishes

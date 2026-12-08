@@ -1,6 +1,6 @@
 from datetime import date
 
-from city_explorer.guide import Item, empty_guide
+from city_explorer.guide import Item, Photo, empty_guide
 from city_explorer.pdf import pdf_path, render_html, slugify
 from city_explorer.sections import SECTIONS
 
@@ -91,6 +91,92 @@ def test_overview_shows_under_the_title_and_date():
 
 def test_no_overview_shows_no_empty_paragraph():
     assert 'class="overview"' not in render_html(make_guide())
+
+
+PHOTO = Photo(
+    "data:image/jpeg;base64,anBlZw==", "Jan de Vries", "https://maps.google.com/jan"
+)
+
+
+def test_the_opening_shows_the_city_photos_with_their_credits():
+    # FR-005, AC-001
+    guide = make_guide()
+    guide.overview = "Amsterdam grew from a dam on the Amstel."
+    guide.photos = [PHOTO, PHOTO, PHOTO]
+
+    html = render_html(guide)
+
+    city_photos = html.index('class="city-photos"')
+    assert html.index("Amstel.") < city_photos < html.index("<h2>")
+    assert html.count('src="data:image/jpeg;base64,anBlZw=="') == 3
+    assert html.count('<a href="https://maps.google.com/jan">Jan de Vries</a>') == 3
+
+
+def test_no_city_photos_shows_no_empty_block():
+    assert 'class="city-photos"' not in render_html(make_guide())
+
+
+def test_a_place_shows_its_photo_credit_and_maps_link():
+    # FR-008, FR-009
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [
+        Item(
+            "Rijksmuseum",
+            "Dutch art.",
+            maps_url="https://maps.google.com/?cid=1&x=2",
+            photo=PHOTO,
+        )
+    ]
+
+    html = render_html(guide)
+
+    item = html[html.index("<h3>Rijksmuseum</h3>") :]
+    assert 'src="data:image/jpeg;base64,anBlZw=="' in item
+    assert "Jan de Vries" in item and "Google Maps" in item
+    assert '<a href="https://maps.google.com/?cid=1&amp;x=2">' in item
+
+
+def test_a_photo_without_a_credit_link_shows_the_name():
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [
+        Item("Rijksmuseum", "", photo=Photo("data:image/png;base64,", "Jan"))
+    ]
+
+    assert "Photo: Jan · Google Maps" in render_html(guide)
+
+
+def test_an_item_without_a_photo_or_link_still_shows():
+    # FR-022, AC-013, AC-014
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item("Tiny Museum", "Small and odd.")]
+
+    html = render_html(guide)
+
+    assert "<h3>Tiny Museum</h3>" in html
+    assert "<img" not in html and "<a " not in html
+
+
+def test_restaurants_link_to_google_maps():
+    guide = make_guide()
+    food = next(p for p in guide.sections if p.section.key == "food")
+    food.items = [
+        Item(
+            "Apple pie",
+            "",
+            restaurants=[
+                Item("Winkel 43", maps_url="https://maps.google.com/?cid=43"),
+                Item("Moeders"),
+            ],
+        )
+    ]
+
+    html = render_html(guide)
+
+    assert '<a href="https://maps.google.com/?cid=43">Winkel 43</a>' in html
+    assert "<li>Moeders</li>" in html
 
 
 def test_tips_are_plain_bullets_without_a_title():

@@ -37,6 +37,30 @@
       margin-bottom: 0;
     }
     .restaurants { margin-top: 2pt; }
+    a { color: #c0392b; }
+    figure {
+      margin: 4pt 0;
+      break-inside: avoid;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      max-height: 85mm;
+      object-fit: cover;
+    }
+    figcaption {
+      color: #888;
+      font-size: 8pt;
+    }
+    .city-photos {
+      display: flex;
+      gap: 4mm;
+      margin: 0 0 24pt;
+    }
+    .city-photos figure { flex: 1; }
+    .city-photos img { height: 45mm; }
+    .item { break-inside: avoid; }
+    .links { margin-top: 0; }
     .empty {
       color: #888;
       font-style: italic;
@@ -44,10 +68,23 @@
   </style>
 </head>
 <body>
+  {# A Google photo with its photographer's credit, which Google requires. #}
+  {% macro figure(photo, alt) %}
+  <figure>
+    <img src="{{ photo.data_uri }}" alt="{{ alt }}">
+    <figcaption>Photo: {% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %} · Google Maps</figcaption>
+  </figure>
+  {% endmacro %}
+
   <h1>{{ guide.city }}</h1>
   <p class="created">Created on {{ guide.created.day }} {{ guide.created.strftime("%B %Y") }}</p>
   {% if guide.overview %}
   <p class="overview">{{ guide.overview }}</p>
+  {% endif %}
+  {% if guide.photos %}
+  <div class="city-photos">
+    {% for photo in guide.photos %}{{ figure(photo, guide.city) }}{% endfor %}
+  </div>
   {% endif %}
 
   {% for part in guide.sections %}
@@ -64,12 +101,20 @@
     {% for item in part.items %}
     <div class="item">
       <h3>{{ item.title }}</h3>
+      {% if item.photo %}{{ figure(item.photo, item.title) }}{% endif %}
       <p>{{ item.description }}</p>
+      {% if item.maps_url %}
+      <p class="links"><a href="{{ item.maps_url }}">Google Maps</a></p>
+      {% endif %}
       {% if item.restaurants %}
       <p class="where">Where to try it:</p>
       <ol class="restaurants">
         {% for restaurant in item.restaurants %}
+        {% if restaurant.maps_url %}
+        <li><a href="{{ restaurant.maps_url }}">{{ restaurant.title }}</a></li>
+        {% else %}
         <li>{{ restaurant.title }}</li>
+        {% endif %}
         {% endfor %}
       </ol>
       {% endif %}

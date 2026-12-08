@@ -40,6 +40,12 @@ class ExtractedItem(BaseModel):
         "as an LGBT venue or event, such as a gay bar, a queer party or a Pride "
         'event. An "LGBTQ+ friendly" tag alone is not enough.',
     )
+    is_place: bool = Field(
+        default=False,
+        description="True when the item is one spot a traveler can find on a map, "
+        "such as a restaurant, museum, venue, stadium, park, square, landmark or "
+        "neighborhood; false for dishes, drinks, activities, events and tips.",
+    )
 
 
 class PageList(BaseModel):
@@ -64,6 +70,9 @@ Rules:
 - Mark an item as an LGBT venue when it presents itself, or the page presents it,
   as one: a gay bar, a queer party, a Pride event. A mainstream place with an
   "LGBTQ+ friendly" tag alone is not an LGBT venue.
+- Mark an item as a place when it is one spot a traveler can find on a map: a
+  restaurant, café, bar, museum, venue, stadium, park, square, landmark or
+  neighborhood. Dishes, drinks, activities, events and tips are not places.
 - Places outside {city} count when the page recommends them to its visitors.
 - If the page numbers its list, give each item its number as the position, with 1
   for the best (in a countdown list, the last item shown is often number 1). If

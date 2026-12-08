@@ -237,6 +237,56 @@ def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
     assert len(titles) == 15
 
 
+def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
+    # BR-008: the closed-place check runs as the section is researched, after
+    # BR-012's repeats are left out, and fills the section up to its limit.
+    names = [f"Place {n}" for n in range(1, 18)]
+    monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
+    monkeypatch.setattr(research, "search_pages", lambda q: [Page(f"https://{q}", q)])
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [ranked(*names)])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+    monkeypatch.setattr(research, "same_as_shown", lambda t, s, c: ["Place 1"])
+    asked = {}
+
+    def fake_open_places(items, city, limit, with_photos):
+        asked.update(
+            titles=[i.title for i in items], limit=limit, with_photos=with_photos
+        )
+        return items[1:3]  # pretend Place 2 closed
+
+    monkeypatch.setattr(research, "open_places", fake_open_places)
+
+    items = research.research_section(ATTRACTIONS, LONDON, ["Rijksmuseum"])
+
+    assert asked == {"titles": names[1:], "limit": 15, "with_photos": True}
+    assert [i.title for i in items] == ["Place 3", "Place 4"]
+
+
+def test_tips_are_not_checked_on_google(monkeypatch):
+    one_page_listing(monkeypatch, ranked("Mind the bike lanes"))
+
+    def fail(*args):
+        raise AssertionError("tips are not places")
+
+    monkeypatch.setattr(research, "open_places", fail)
+
+    assert research.research_section(TIPS, LONDON)
+
+
+def test_items_carry_their_names_and_whether_they_are_places(services):
+    # places.py searches with these and matches the result's name against them.
+    services["groups"] = {
+        name_key(i): Name("NEMO Science Museum", "NEMO")
+        for i in ranked("NEMO Science Museum")
+    }
+
+    items = research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert items[-1].english_name == "NEMO Science Museum"
+    assert items[-1].local_name == "NEMO"
+    assert items[-1].is_place is False  # the stubbed pages mark no places
+
+
 def test_nothing_shown_makes_no_repeat_check(two_searches, monkeypatch):
     def fail(*args):
         raise AssertionError("same_as_shown should not be called")

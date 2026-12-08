@@ -202,6 +202,7 @@ name = "city-explorer"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "langchain-anthropic" },
     { name = "langchain-tavily" },
@@ -218,6 +219,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.29.0" },
     { name = "jinja2" },
     { name = "langchain-anthropic", specifier = ">=1.9.0" },
     { name = "langchain-tavily", specifier = ">=0.2.18" },
