@@ -149,3 +149,21 @@ def test_a_failed_search_leaves_the_item_without_a_photo(web, capsys):
 
     assert item.photo is None
     assert "photo search failed for Bitterballen" in capsys.readouterr().out
+
+
+def test_an_image_search_is_cached(web, disk_cache):
+    web["images"]["Stroopwafel Amsterdam"] = ["https://img.com/a.jpg"]
+
+    assert photos.image_urls("Stroopwafel Amsterdam") == ["https://img.com/a.jpg"]
+    assert photos.image_urls("Stroopwafel Amsterdam") == ["https://img.com/a.jpg"]
+    assert web["queries"] == ["Stroopwafel Amsterdam"]
+
+
+def test_an_image_search_error_is_not_cached(web, disk_cache):
+    web["images"]["q"] = "error"
+    with pytest.raises(RuntimeError):
+        photos.image_urls("q")
+
+    web["images"]["q"] = ["https://img.com/a.jpg"]
+
+    assert photos.image_urls("q") == ["https://img.com/a.jpg"]

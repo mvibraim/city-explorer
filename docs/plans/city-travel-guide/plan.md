@@ -303,7 +303,10 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: look up each place on Google once per run`
 
 ### S11: Disk cache for web searches and translations
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic twice (this task's extra check) and the evals with EVAL_RUNS=1. The engineer accepted the code and put off these checks until after S17 (2026-12-08).`
+- **Check put off:** S12–S17 build on S11's merged code; they don't need this check first.
+  - Meanwhile, if a later task's food diagnostic or eval run shows a cache problem, find out whether S11 or that task caused it before setting the task to `BLOCKED`.
+  - After S17, together with S09's check, run the food diagnostic twice and the evals with `EVAL_RUNS=1`. Then set S11 to `DONE`.
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s11-cache-searches`
@@ -324,7 +327,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S12: Cache the page reads
 - **Status:** `NOT STARTED`
 - **Covers:** none; cost (Q-002), ADR-0006
-- **Depends on:** S11
+- **Depends on:** S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s12-cache-page-reads`
 - **Scope:**
   - **`extract.py`:** each read is keyed by a hash of its whole prompt plus the reader model and effort, kept with no expiry. The prompt holds the page text, the section's guidance and the city, so a change to any of them, or to the prompt, gives a new key.
@@ -336,7 +339,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S13: Cache Google Places on disk
 - **Status:** `NOT STARTED`
 - **Covers:** BR-008 (closed status up to 7 days old), ADR-0006
-- **Depends on:** S10, S11
+- **Depends on:** S10, S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s13-cache-places`
 - **Scope:**
   - **`places.py`:** S10's Text Search results and photo downloads move to the disk cache, kept 7 days. The expiry is shorter than for searches because Google's "permanently closed" status drives BR-008.

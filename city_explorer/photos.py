@@ -14,10 +14,12 @@ import httpx
 from langchain_core.tools import ToolException
 from langchain_tavily import TavilySearch
 
+from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
 MAX_IMAGE_BYTES = 5_000_000  # a larger image would bloat the PDF
+CACHE_DAYS = 30  # image searches are kept like page searches (ADR-0006)
 
 http = httpx.Client(
     timeout=15,
@@ -27,7 +29,14 @@ http = httpx.Client(
 
 
 def image_urls(query: str) -> list[str]:
-    """The image links Tavily finds for `query`, web links only."""
+    """The image links Tavily finds for `query`, web links only. Cached on disk
+    for 30 days, keyed by the query and the number of results."""
+    return cache.cached(
+        "images", [query, 1], lambda: tavily_images(query), max_age_days=CACHE_DAYS
+    )
+
+
+def tavily_images(query: str) -> list[str]:
     tool = TavilySearch(max_results=1, include_images=True)
     try:
         response = tool.invoke({"query": query})
