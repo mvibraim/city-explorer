@@ -60,6 +60,14 @@ the terminal says so, no PDF is created and the command exits with code 1.
 While it researches, the terminal prints one line per search, such as
 `Museums · Dutch · "beste musea in Amsterdam" · 15 websites read`.
 
+To save time, the overview, the city photos and every section except
+attractions are researched together, 4 at a time (`RESEARCH_WORKERS` in
+`city_explorer/config.py`), and so are each dish's restaurant searches. Lines
+from different sections may therefore interleave; each names its section and
+language. Attractions start once the others are done, because they leave out
+items shown elsewhere. If a call is rate-limited, LangChain retries it; a
+section that still fails shows as `(research failed)`.
+
 The PDF is saved as `guides/<city>-<yyyy-mm-dd>.pdf`, for example
 `guides/amsterdam-2026-12-07.pdf`. The terminal prints where it was saved and
 lists the sections that are empty. If a section's research fails, for example

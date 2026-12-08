@@ -364,7 +364,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Claude's judgments and run task evals from the cache`
 
 ### S15: Research the sections in parallel
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: this task's extra check (one uncached guide with NO_CACHE=1 and EVAL_RUNS=1, no section failing from a rate limit, run time recorded in the README). The engineer put off these checks until after S17, as for S11–S14 (2026-12-08).`
 - **Covers:** none; run time (Q-001), FR-026 (progress lines may interleave)
 - **Depends on:** S14's merged code (the engineer chose to start S15 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s15-parallel-research`

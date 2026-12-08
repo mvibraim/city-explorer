@@ -1,8 +1,10 @@
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
-from city_explorer import cli
+from city_explorer import cli, config
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
@@ -74,7 +76,7 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
     assert "  - Museums\n" not in out  # not listed as empty
 
 
-RESEARCHED_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012)
+OTHER_SECTIONS = {
     "food",
     "museums",
     "sunset_spots",
@@ -82,8 +84,7 @@ RESEARCHED_SECTIONS = [  # attractions last, so it can leave out repeats (BR-012
     "neighborhoods",
     "stadiums",
     "tips",
-    "attractions",
-]
+}
 
 
 def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
@@ -91,9 +92,94 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
 
     assert cli.main(["Amsterdam"]) == 0
 
-    assert [key for key, _ in researched] == RESEARCHED_SECTIONS
+    # the others run together, in any order; attractions last (BR-012)
+    keys = [key for key, _ in researched]
+    assert set(keys[:-1]) == OTHER_SECTIONS and len(keys) == 8
+    assert keys[-1] == "attractions"
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
     assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
+
+
+def test_the_other_sections_are_researched_together(monkeypatch, saved):
+    # S15: two sections that each wait for the other only finish when they run
+    # at the same time; one after the other, the wait times out and they fail.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    both_started = threading.Barrier(2, timeout=5)
+
+    def research_section(section, city, shown=()):
+        if section.key in ("museums", "sunset_spots"):
+            both_started.wait()
+        return [Item(f"{section.key} item", "")]
+
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    failed = [s.section.key for s in saved[0].sections if s.research_failed]
+    assert failed == []
+
+
+def test_the_overview_and_city_photos_run_with_the_sections(monkeypatch, saved):
+    # S15: the overview, the city photos and a section all run at once.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    all_started = threading.Barrier(3, timeout=5)
+
+    def write_overview(city):
+        all_started.wait()
+        return "About Amsterdam."
+
+    def city_photos(city):
+        all_started.wait()
+        return [CITY_PHOTO]
+
+    def research_section(section, city, shown=()):
+        if section.key == "museums":
+            all_started.wait()
+        return []
+
+    monkeypatch.setattr(cli, "write_overview", write_overview)
+    monkeypatch.setattr(cli, "city_photos", city_photos)
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert saved[0].overview == "About Amsterdam."
+    assert saved[0].photos == [CITY_PHOTO]
+    museums = next(s for s in saved[0].sections if s.section.key == "museums")
+    assert not museums.research_failed
+
+
+def test_attractions_start_after_every_other_section_finishes(monkeypatch, saved):
+    # BR-012: attractions need every other section's items.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    events = []
+
+    def research_section(section, city, shown=()):
+        events.append(("start", section.key))
+        if section.key != "attractions":
+            time.sleep(0.05)  # give attractions a chance to start too early
+        events.append(("end", section.key))
+        return []
+
+    def research_food(section, city):
+        events.append(("start", "food"))
+        time.sleep(0.05)
+        events.append(("end", "food"))
+        return []
+
+    monkeypatch.setattr(cli, "research_section", research_section)
+    monkeypatch.setattr(cli, "research_food", research_food)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    attractions_start = events.index(("start", "attractions"))
+    ends = [events.index(("end", key)) for key in OTHER_SECTIONS]
+    assert all(end < attractions_start for end in ends)
+
+
+def test_the_workers_are_set_in_config():
+    # S15: each section already reads 8 pages at a time, so few sections at once.
+    assert config.RESEARCH_WORKERS == 4
 
 
 def test_the_guide_gets_its_overview(monkeypatch, saved):

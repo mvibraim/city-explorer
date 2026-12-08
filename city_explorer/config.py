@@ -19,6 +19,11 @@ READER_EFFORT = "low"
 WRITER_MODEL = "claude-opus-5-5"
 WRITER_EFFORT = "medium"
 
+# Sections, and a dish's restaurant searches, researched at once (S15). Kept low
+# because each section already reads 8 pages at a time; LangChain retries a
+# rate-limited call.
+RESEARCH_WORKERS = 4
+
 
 def reader_model() -> ChatAnthropic:
     return ChatAnthropic(model=READER_MODEL, effort=READER_EFFORT)

@@ -1,12 +1,14 @@
 """Terminal entry point: `city-explorer <city>`."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
 from city_explorer.city import City, find_cities
+from city_explorer.config import RESEARCH_WORKERS
 from city_explorer.food import research_food
-from city_explorer.guide import Guide, empty_guide
+from city_explorer.guide import Guide, GuideSection, empty_guide
 from city_explorer.pdf import write_pdf
 from city_explorer.places import city_photos
 from city_explorer.research import research_section
@@ -37,34 +39,45 @@ def shown_elsewhere(guide: Guide) -> list[str]:
     ]
 
 
+def research_part(part: GuideSection, city: City, shown: list[str]) -> None:
+    """Fill one section. If its research fails, it stays empty and is marked,
+    and the others go ahead (AC-012)."""
+    try:
+        if part.section.key == "food":
+            part.items = research_food(part.section, city)
+        else:
+            part.items = research_section(part.section, city, shown)
+    except Exception as error:  # noqa: BLE001  any failure only empties it
+        print(f"{part.section.heading} · research failed: {error}")
+        part.research_failed = True
+
+
 def build_guide(city: City) -> Guide:
     """Write the overview and research every section, printing progress as it goes.
 
-    Attractions go last, so they can leave out items shown elsewhere (BR-012).
-    A section whose research fails stays empty and is marked, and the others
-    go ahead (AC-012).
+    The overview, the city photos and every section except attractions run
+    together (S15), so their progress lines may interleave. Attractions go last,
+    once the others are done, so they can leave out items shown elsewhere
+    (BR-012).
     """
     guide = empty_guide(city.name, date.today())
+    attractions = next(p for p in guide.sections if p.section.key == "attractions")
+    others = [p for p in guide.sections if p is not attractions]
+    # Leaving the `with` block waits for every job to finish.
+    with ThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
+        overview = pool.submit(write_overview, city)
+        photos = pool.submit(city_photos, city)
+        for part in others:
+            pool.submit(research_part, part, city, [])
     try:
-        guide.overview = write_overview(city)
+        guide.overview = overview.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without it
         print(f"Overview · writing failed: {error}")
     try:
-        guide.photos = city_photos(city)
+        guide.photos = photos.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without them
         print(f"City photos · failed: {error}")
-    # False sorts before True, so attractions move to the end.
-    in_order = sorted(guide.sections, key=lambda p: p.section.key == "attractions")
-    for part in in_order:
-        shown = shown_elsewhere(guide) if part.section.key == "attractions" else []
-        try:
-            if part.section.key == "food":
-                part.items = research_food(part.section, city)
-            else:
-                part.items = research_section(part.section, city, shown)
-        except Exception as error:  # noqa: BLE001  any failure only empties it
-            print(f"{part.section.heading} · research failed: {error}")
-            part.research_failed = True
+    research_part(attractions, city, shown_elsewhere(guide))
     return guide
 
 
