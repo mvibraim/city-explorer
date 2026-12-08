@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-07 at commit `21bacfc585209069917622cf6abbe6393e9d86ff`
+Approved: 2026-12-08 at commit `302538da346f1621c50fcc59e9f78da732d8ccd3`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -12,7 +12,9 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Unit: `uv run pytest tests/unit` (created by S01)
 - Integration: `uv run pytest tests/integration` (created by S01). Runs the CLI end to end with Claude, Tavily and Google stubbed, and prints a real PDF with Chromium; needs no keys or network.
 - Build / lint: `uv run ruff check .` and `uv run ruff format --check .` (created by S01)
-- Evals: `uv run pytest evals` (created by S02), each case passing 3 of 3 runs (`EVAL_RUNS=3`). Calls the real services with the keys in `.env` and spends credits. The Amsterdam guide is built once per run and shared by all Amsterdam cases.
+- Evals: `uv run pytest evals` (created by S02). Calls the real services with the keys in `.env` and spends credits. The Amsterdam guide is built once per run and shared by all Amsterdam cases.
+  - In each task, run it with `EVAL_RUNS=1` (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`): one Amsterdam guide, and the fixed-input cases run once.
+  - At audit, run it with the default `EVAL_RUNS=3`: each case must pass 3 of 3 runs (NFR-003).
 
 ## Requirements
 | ID | Requirement, or Given / When / Then | Basis |
@@ -170,19 +172,25 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 
 ### S06: Food and its top restaurants
 - **Status:** `NOT STARTED`
-- **Covers:** FR-011, FR-012 (names and descriptions), FR-020 (restaurants), BR-012 (dishes and restaurants), AC-002 (food limits), AC-004, AC-003 (food)
+- **Covers:** FR-011, FR-012 (names and descriptions), FR-020 (restaurants), BR-012 (dishes and restaurants), AC-002 (food limits), AC-004, AC-003 (food, after A-026)
 - **Depends on:** S05
 - **Branch:** `feat/city-travel-guide-s06-food-restaurants`
 - **Scope:**
+  - **`sections.py`:** food gets the search "traditional food to try in {city}", limit 10, and guidance to list the dishes and drinks the city is known for, not restaurants (ADR-0005).
   - **`city_explorer/food.py`:**
-    - Researches the food section like the other sections: at most 10 dishes, each with a description.
-    - For each dish, runs its own ranked research for restaurants ("best <dish> in <city>", in both languages), with the same merging and exclusions, and keeps the top 3.
+    - Researches the dishes like the other sections: at most 10 dishes, each with a description.
+    - For each dish, runs its own ranked research for restaurants ("best {dish} in {city}", in English and the local language), with the same merging and exclusions, and keeps the top 3.
     - A restaurant may appear under several dishes.
   - **PDF:** each dish shows its title and description, then its restaurants by name, most relevant first. Restaurants have no description.
   - **Repeats (BR-012):** food is researched before attractions, and its dishes and restaurants count as shown, so attractions leave them out.
   - **Unit tests:** limits, a restaurant under two dishes, restaurant order.
-  - **Evals:** Amsterdam includes Bitterballen, Apple pie, Stroopwafel, Cookies, Cheese and Pancakes. Winkel 43 is first under Apple pie, and Rudi's is first under Stroopwafel.
-- **Extra checks:** none
+  - **Evals:** Amsterdam includes Bitterballen, Apple pie, Stroopwafel and Pancakes. Winkel 43 is first under Apple pie, and Rudi's is first under Stroopwafel.
+  - **Docs:** README updates the eval cost with the figures measured in this task.
+- **Extra checks:** a food diagnostic, run before the evals (A-026).
+  - A throwaway script, kept out of the repo, researches only the food section for Amsterdam.
+  - It prints every dish's rank and the restaurant order under Apple pie and Stroopwafel.
+  - It costs about 22 Tavily credits, under $1 and about 5 minutes.
+  - If a must-include dish ranks near the limit of 10, or a #1 restaurant isn't clearly first, set the task to `BLOCKED` so the engineer can decide whether to amend the spec.
 - **Commit:** `feat: research foods and their top restaurants`
 
 ### S07: Overview and practical tips
@@ -241,13 +249,14 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Instagram links and photos for dishes, activities and events`
 
 ## Risks
-- **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section can't pass 3 of 3 runs within its task, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
+- **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
 - **Cost and run time** (Q-001, Q-002 are still open):
   - A guide reads about 550 pages; the estimate is about $2 of Claude usage and several minutes per guide.
   - A full eval run builds 3 Amsterdam guides: about $6 and 20–30 minutes.
   - A guide uses roughly 50–100 Tavily credits, so running evals in every task will probably need a paid Tavily plan.
   - Google Places needs billing turned on.
   - S05 runs 16 searches for the place sections (ADR-0005). At S05, an eval run costs about $3–5, takes 13–20 minutes and uses 48 Tavily credits.
+  - S06's food adds about 22 searches, for about 38 Tavily credits per guide. A task's eval run (one guide) then costs roughly $2–3.5 and takes 10–15 minutes. The audit's run (three guides) costs roughly $6–10, takes 30–45 minutes and uses about 115 credits. These are estimates; S06 records the measured figures in the README.
 - **Fewer sources:** TripAdvisor, Instagram and other sites block automated reading, so some rankings draw on fewer sources.
 - **LangChain and Claude 5.5:** `langchain-anthropic` must support the Claude 5.5 request rules (structured output via `json_schema`, effort, no `temperature`). S02's live eval checks this first.
 - **Wrong judgments:** the page reader can misjudge traps, closed places or LGBT venues in either direction. The fixed-page evals limit this risk but don't remove it.
