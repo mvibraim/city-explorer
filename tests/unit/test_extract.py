@@ -131,3 +131,77 @@ def test_no_pages_makes_no_call(monkeypatch):
 
     assert extract.read_pages([], MUSEUMS, AMSTERDAM) == []
     assert "prompts" not in seen
+
+
+# Disk cache (ADR-0006)
+ANNE = ExtractedItem(
+    english_name="Anne Frank House",
+    local_name="Anne Frank Huis",
+    position=None,
+    description="History",
+    is_place=True,
+)
+PAGE_A = Page("https://a.com", "text a")
+PAGE_B = Page("https://b.com", "text b")
+PAGE_C = Page("https://c.com", "text c")
+
+
+def test_a_cached_page_is_not_sent_and_lists_stay_in_page_order(
+    monkeypatch, disk_cache
+):
+    stub_reader(monkeypatch, [PageList(items=[ANNE])])
+    extract.read_pages([PAGE_B], MUSEUMS, AMSTERDAM)
+
+    seen = stub_reader(monkeypatch, [PageList(items=[RIJKS]), PageList(items=[])])
+    lists = extract.read_pages([PAGE_A, PAGE_B, PAGE_C], MUSEUMS, AMSTERDAM)
+
+    assert len(seen["prompts"]) == 2
+    assert "text a" in seen["prompts"][0]
+    assert "text c" in seen["prompts"][1]
+    assert lists == [[RIJKS], [ANNE], []]
+
+
+def test_when_every_page_is_cached_no_model_is_made(monkeypatch, disk_cache):
+    stub_reader(monkeypatch, [PageList(items=[RIJKS])])
+    extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM)
+
+    def no_model():
+        raise AssertionError("Haiku was called")
+
+    monkeypatch.setattr(extract, "reader_model", no_model)
+    assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[RIJKS]]
+
+
+def assert_misses(monkeypatch, section=MUSEUMS, city=AMSTERDAM):
+    seen = stub_reader(monkeypatch, [PageList(items=[ANNE])])
+    assert extract.read_pages([PAGE_A], section, city) == [[ANNE]]
+    assert len(seen["prompts"]) == 1
+
+
+def test_a_changed_page_section_city_prompt_or_model_misses_the_cache(
+    monkeypatch, disk_cache
+):
+    stub_reader(monkeypatch, [PageList(items=[RIJKS])])
+    extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM)
+
+    other_section = next(s for s in SECTIONS if s.key != "museums")
+    assert_misses(monkeypatch, section=other_section)
+    assert_misses(monkeypatch, city=AMSTERDAM.model_copy(update={"name": "Utrecht"}))
+    monkeypatch.setattr(extract, "READER_EFFORT", "medium")
+    assert_misses(monkeypatch)
+    monkeypatch.setattr(extract, "READER_MODEL", "another-model")
+    assert_misses(monkeypatch)
+    monkeypatch.setattr(extract, "PROMPT", extract.PROMPT + "New rule.")
+    assert_misses(monkeypatch)
+    seen = stub_reader(monkeypatch, [PageList(items=[ANNE])])
+    extract.read_pages([Page("https://a.com", "new text")], MUSEUMS, AMSTERDAM)
+    assert len(seen["prompts"]) == 1
+
+
+def test_a_failed_read_is_not_saved(monkeypatch, disk_cache):
+    stub_reader(monkeypatch, [RuntimeError("overloaded")])
+    assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[]]
+
+    seen = stub_reader(monkeypatch, [PageList(items=[RIJKS])])
+    assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[RIJKS]]
+    assert len(seen["prompts"]) == 1
