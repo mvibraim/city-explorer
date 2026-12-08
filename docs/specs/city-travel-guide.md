@@ -37,7 +37,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
 | FR-016 | Neighborhoods: at most 6, the city's most important neighborhoods. | A-001 | ASSUMPTION |
 | FR-017 | Soccer stadiums: at most 4, stadiums where travelers can watch a game or take a stadium tour. | `§ Section details` | EXPLICIT |
-| FR-018 | Practical tips: a bullet list of the best tips for travelers. | `§ Section details` | EXPLICIT |
+| FR-018 | Practical tips: a bullet list of at most 10 of the best tips for travelers. | `§ Section details`; A-027 | ASSUMPTION |
 | FR-019 | Tips are plain bullets, with no title, photo or links. | A-012 | ASSUMPTION |
 | FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. | `§ How to search`; `§ Test cases for Amsterdam city` | EXPLICIT |
 | FR-021 | A section with no items, because nothing was found or its research failed, still appears, with a short note that nothing was found. | A-004 | ASSUMPTION |
@@ -87,7 +87,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 **Covers:** FR-008–FR-019  
 **Given** any guide  
 **When** it is reviewed  
-**Then** no section exceeds its limit (attractions 15, food 10 with at most 3 restaurants each, museums 10, sunset spots 5, bars 10, neighborhoods 6, stadiums 4). Every item except tips has a title, a description and a photo, or is listed in the terminal as missing a photo. Tips are plain bullets. A restaurant in the top 3 for two foods appears under both.  
+**Then** no section exceeds its limit (attractions 15, food 10 with at most 3 restaurants each, museums 10, sunset spots 5, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, a description and a photo, or is listed in the terminal as missing a photo. Tips are plain bullets. A restaurant in the top 3 for two foods appears under both.  
 **Source:** `§ Section details`
 
 ### AC-003 — Amsterdam must-include items
@@ -118,16 +118,16 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 
 ### AC-005 — Amsterdam practical tips
 
-**Covers:** FR-018, FR-019, NFR-003  
+**Covers:** FR-018, FR-019  
 **Given** the traveler enters "Amsterdam"  
-**When** any run finishes  
-**Then** the tips cover these points, in similar words:
+**When** a run finishes  
+**Then** the tips section has at most 10 tips, and no tip repeats another. A reviewer judges each tip practical and specific to Amsterdam, not advice that fits any city, and judges that the list covers several kinds of advice, such as getting around, local rules, crowds and events, and sightseeing. The brief's points only show the kind of tip expected; none of them has to appear:
 - watch for bicycles and trams, keep clear of cycle lanes, and park rental bikes in racks or bicycle garages
-- public drinking and cannabis smoking are banned in parts of the centre and can be fined; respect residents and follow the municipality's guidance
-- the city gets crowded; for King's Day, check I amsterdam and the municipality for transport, sailing rules and safety
+- public drinking and cannabis smoking are banned in parts of the centre and can be fined; respect residents
+- the city gets crowded; for King's Day, check I amsterdam and the municipality for transport and safety
 - a canal boat shows the city from the water
 
-**Source:** `§ Test cases for Amsterdam city`
+**Source:** `§ Test cases for Amsterdam city`; A-027
 
 ### AC-006 — Combining source rankings
 
@@ -278,7 +278,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 |---|---|---|---|
 | A-001 | Neighborhoods are limited to 6, not the brief's 5, because the brief's Amsterdam test listed 6; A-025 later dropped two, and Centrum, still required, ranked 6th of 6 in the diagnostic run. | Engineer (brief author), 2026-12-07 | FR-016, AC-003 |
 | A-002 | A tourist trap is an item that more of the searched sources warn against than recommend, because the brief bans traps without defining them. | Engineer (brief author), 2026-12-07 | BR-005, AC-008 |
-| A-003 | The Amsterdam test is strict: every run includes every listed item, with the #1 restaurants as stated, because the brief says "must include". | Engineer (brief author), 2026-12-07 | NFR-003, AC-003–AC-005 |
+| A-003 | The Amsterdam test is strict: every run includes every listed item, with the #1 restaurants as stated, because the brief says "must include". | Engineer (brief author), 2026-12-07 | NFR-003, AC-003, AC-004 |
 | A-004 | When data is missing, empty or failed sections still appear with a note, items without a photo still appear, and the terminal lists what is missing, because the brief doesn't say. | Engineer (brief author), 2026-12-07 | FR-021–FR-023, AC-012, AC-013 |
 | A-005 | The traveler may enter "City" or "City, Country"; an ambiguous name lists candidates to choose from, and an unknown name is explained with no PDF, because the brief gives only the city. | Engineer (brief author), 2026-12-07 | FR-002, AC-010, AC-011 |
 | A-006 | An item ranks by how the different sources rank it; different sources may rank differently, so their rankings must be combined. | Engineer (brief author), 2026-12-07 | BR-001, FR-020, AC-006 |
@@ -302,6 +302,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-024 | In bars, parties, concerts and festivals, places and events presented as LGBT venues are removed; a venue that only carries an "LGBTQ+ friendly" tag stays, and other sections are unaffected. This replaces the brief's "preference" and keeps mainstream venues that carry the tag. | Engineer (brief author), 2026-12-07 | BR-006, AC-009 |
 | A-025 | The Amsterdam test drops LuminAir, Waterhole, The Nine Streets, Oud-Zuid and Museumplein, because sources rank them low, and drops Vondelpark from sunset spots, because it ranks right at the limit, too close to pass every run (NFR-003). In bars, Paradiso and Melkweg, which sources rank 1st and 2nd, replace Waterhole and LuminAir. In one Amsterdam diagnostic run on 2026-12-07: Museumplein ranked 54th in attractions (limit 15); LuminAir 14th in sunset spots (limit 5) and 223rd in bars (limit 10); Waterhole 26th in bars; The Nine Streets 11th and Oud-Zuid 8th in neighborhoods (limit 6); Vondelpark 5th in sunset spots, on 4 of 25 pages. This departs from the brief's test list. | Engineer (brief author), 2026-12-07 | AC-003 |
 | A-026 | The Amsterdam food test drops Cookies and Cheese. They are generic products, not specific Amsterdam dishes, so sources won't rank them reliably as dishes, and the strict test (NFR-003) would fail some runs. Nothing replaces them; must-include foods wait for ranking data from a food diagnostic run. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
+| A-027 | The brief's Amsterdam tips say "must be something like", so they are examples, not a must-include list. AC-005 judges the tips on quality: practical, specific to the city, no repeats, at most 10, and several kinds of advice; the brief's four points are examples only. AC-005 is no longer part of the strict Amsterdam test (A-003, NFR-003). The limit of 10 tips applies to every city, like the other sections' limits. | Engineer (brief author), 2026-12-08 | FR-018, AC-002, AC-005 |
 
 ## Open questions
 
