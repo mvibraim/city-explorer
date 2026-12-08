@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-08 at commit `a8155d339404b3389e542fafc02bfb106347b6fb`
+Approved: 2026-12-08 at commit `b122d581f9be24a4d4fc562c57874a37389c9ade`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -22,7 +22,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0003: Use Tavily for search and Google Places for place data](../../adr/0003-tavily-and-google-places.md)
 - [ADR-0004: Render the PDF from an HTML template with headless Chromium](../../adr/0004-pdf-from-html-with-chromium.md)
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
-- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (proposed; S11–S14)
+- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (S11–S14)
 - [ADR-0007: Read 10 pages per search, and 6 for a dish's restaurants](../../adr/0007-fewer-pages-per-search.md) (S16)
 
 ## Tasks
@@ -351,7 +351,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S14: Cache the other Claude calls and run task evals from the cache
 - **Status:** `NOT STARTED`
 - **Covers:** none; cost (Q-002), ADR-0006
-- **Depends on:** S12, S13
+- **Depends on:** S12's and S13's merged code (their checks are put off until after S17; the engineer chose to start S14 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s14-cache-judgments`
 - **Scope:**
   - **Cached like the page reads** (prompt hash plus model and effort, no expiry): `group_names`, `same_as_shown`, `review_tips`, `write_overview` and `find_cities`. When every earlier step comes from the cache, these prompts are the same and so are their answers.
@@ -366,7 +366,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 ### S15: Research the sections in parallel
 - **Status:** `NOT STARTED`
 - **Covers:** none; run time (Q-001), FR-026 (progress lines may interleave)
-- **Depends on:** S14
+- **Depends on:** S14's merged code (the engineer chose to start S15 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s15-parallel-research`
 - **Scope:**
   - **`cli.build_guide`:** the overview, the city photos and the seven sections other than attractions run together in a `ThreadPoolExecutor`. Attractions still run last, after the others finish (BR-012).
