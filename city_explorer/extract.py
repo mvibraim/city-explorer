@@ -6,13 +6,16 @@ Page text is untrusted (NFR-002): it goes into the prompt as data between
 
 from pydantic import BaseModel, Field
 
+from city_explorer import cache
 from city_explorer.city import City
-from city_explorer.config import reader_model
+from city_explorer.config import READER_EFFORT, READER_MODEL, reader_model
 from city_explorer.search import Page
 from city_explorer.sections import Section
 
 # Pages longer than this are cut, to keep reading fast and inexpensive.
 MAX_PAGE_CHARS = 30_000
+
+CACHE_KIND = "page_reads"
 
 
 class ExtractedItem(BaseModel):
@@ -95,12 +98,31 @@ def make_prompt(page: Page, section: Section, city: City) -> str:
 def read_pages(
     pages: list[Page], section: Section, city: City
 ) -> list[list[ExtractedItem]]:
-    """One list per page, in page order. A page that can't be read gives []."""
-    if not pages:
-        return []
-    model = reader_model().with_structured_output(PageList, method="json_schema")
+    """One list per page, in page order. A page that can't be read gives [].
+
+    Each read is saved on disk with no expiry (ADR-0006), keyed by the whole
+    prompt and the reader model and effort, so a change to the page, section,
+    city, prompt or model reads the page again. A failed read is never saved.
+    """
     prompts = [make_prompt(page, section, city) for page in pages]
+    keys = [[READER_MODEL, READER_EFFORT, prompt] for prompt in prompts]
+    lists = []
+    for key in keys:
+        saved = cache.load(CACHE_KIND, key)
+        lists.append(None if saved is None else [ExtractedItem(**i) for i in saved])
+    missing = [n for n, items in enumerate(lists) if items is None]
+    if not missing:
+        return lists
+    model = reader_model().with_structured_output(PageList, method="json_schema")
     answers = model.batch(
-        prompts, config={"max_concurrency": 8}, return_exceptions=True
+        [prompts[n] for n in missing],
+        config={"max_concurrency": 8},
+        return_exceptions=True,
     )
-    return [[] if isinstance(a, Exception) else a.items for a in answers]
+    for n, answer in zip(missing, answers):
+        if isinstance(answer, Exception):
+            lists[n] = []
+        else:
+            lists[n] = answer.items
+            cache.save(CACHE_KIND, keys[n], [i.model_dump() for i in answer.items])
+    return lists

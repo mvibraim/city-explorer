@@ -325,7 +325,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache web searches and translations on disk`
 
 ### S12: Cache the page reads
-- **Status:** `NOT STARTED`
+- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic twice (this task's extra check) and the evals with EVAL_RUNS=1. The engineer put off these checks until after S17, as for S11 (2026-12-08).`
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s12-cache-page-reads`

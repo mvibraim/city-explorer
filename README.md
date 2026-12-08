@@ -76,6 +76,9 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
   results, are kept 30 days.
 - Translations of the search queries are kept with no expiry, so each run
   searches with the same local-language wording and reuses those searches too.
+- Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
+  page text, the section's guidance and the city) and the reader model and
+  effort. A change to any of them reads the page again.
 
 An error is never saved. To ignore the cache for a run, set `NO_CACHE=1`
 (PowerShell: `$env:NO_CACHE=1`; remove it with `Remove-Item Env:NO_CACHE`).
