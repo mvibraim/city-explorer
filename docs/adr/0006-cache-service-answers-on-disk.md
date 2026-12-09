@@ -20,3 +20,10 @@ Rejected:
 
 ## Consequences
 Rerunning a guide replays every step the change didn't touch, so an eval run in a task costs only the changed step. Saved answers also make experiments free, such as ranking with fewer pages per search. Answers can go out of date within their expiry: a place that closed in the last 7 days could still appear. Cached runs replay the same data, so they can't show run-to-run noise. The audit's 3-of-3 run (NFR-003) uses `NO_CACHE=1`. Revisit if `.cache/` grows too large, or if a guide for a real traveler needs answers fresher than the expiry.
+
+## Amendment (2026-12-09)
+Claude's structured output sends the answer's Pydantic schema with each call, field descriptions included, so the schema is part of what Claude is asked. The Claude keys held only the prompt, the model and the effort. A change to a schema alone therefore replayed the old answers: a task's eval run with the cache on checked the old behavior, and a new field with a default took that default in every cached answer. From S24, each Claude key also holds the answer's schema (`model_json_schema()`). Translations keep their key, the query and language, so the local-language searches keep their wording.
+
+Rejected: a version number per kind, raised by hand after a schema change, because it fails when someone forgets to raise it, which is the problem this fixes.
+
+The first run after S24 asks Claude every question again once, and so does a Pydantic upgrade that writes schemas differently. Both cost about one guide's Claude calls and never replay a stale answer.
