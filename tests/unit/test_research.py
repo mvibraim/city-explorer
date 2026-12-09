@@ -220,7 +220,7 @@ def test_a_page_found_by_two_searches_is_read_and_counted_once(two_searches):
 
 def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
     # BR-012, AC-020: rank everything, drop repeats, then keep the top items.
-    names = [f"Place {n}" for n in range(1, 18)]  # 17 items, limit 15
+    names = [f"Place {n}" for n in range(1, 23)]  # 22 items, limit 20
     monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
     monkeypatch.setattr(
         research, "search_pages", lambda q, max_results: [Page(f"https://{q}", q)]
@@ -240,7 +240,7 @@ def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
     assert asked == {"titles": names, "shown": ["Rijksmuseum"]}
     titles = [i.title for i in items]
     assert titles == [n for n in names if n not in ("Place 1", "Place 3")]
-    assert len(titles) == 15
+    assert len(titles) == 20
 
 
 def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
@@ -266,7 +266,7 @@ def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
 
     items = research.research_section(ATTRACTIONS, LONDON, ["Rijksmuseum"])
 
-    assert asked == {"titles": names[1:], "limit": 15, "with_photos": True}
+    assert asked == {"titles": names[1:], "limit": 20, "with_photos": True}
     assert [i.title for i in items] == ["Place 3", "Place 4"]
 
 

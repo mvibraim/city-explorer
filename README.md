@@ -245,8 +245,8 @@ advice that fits any city; a tip that doesn't make sense on its own; or one that
 repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
 a dropped tip's place. The PDF shows the tips as a numbered list.
 
-Each section keeps its top items, up to its limit: 15 attractions, 10 foods,
-10 museums, 5 sunset spots, 10 bars, parties, concerts and festivals, 6
+Each section keeps its top items, up to its limit: 20 attractions, 10 foods,
+10 museums, 8 sunset spots, 10 bars, parties, concerts and festivals, 6
 neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.
 
@@ -256,7 +256,7 @@ leave out anything already shown in another section except practical tips,
 dishes and their restaurants included:
 Claude Opus checks, under any name or language, which attractions are the same
 as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
-attractions take their places, up to 15.
+attractions take their places, up to 20.
 
 ## Tests
 
@@ -313,6 +313,10 @@ Today an eval run costs about:
   with fewer than 3 photos, and no Google Places search, because the web filled
   every item. An item still short after the web would cost one more Google
   search, plus up to 3 photo downloads at about $7 per 1,000. No Claude calls.
+- raising the limits to 20 attractions and 8 sunset spots (A-039): measured on
+  2026-12-09 on top of a full cache, the Amsterdam guide grew from 11 pages and
+  12.7 MB to 12 pages and 14.9 MB, with one more Opus call to find the
+  attractions shown elsewhere and Google lookups with photos for the new items.
 - reviewing the tips and the overview: one Opus call each per run, plus 5
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between
