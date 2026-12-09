@@ -1,9 +1,11 @@
 """Terminal entry point: `city-explorer <city>`."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+
+from langsmith import get_current_run_tree, trace, traceable
+from langsmith.utils import ContextThreadPoolExecutor
 
 from city_explorer.city import City, find_cities
 from city_explorer.config import RESEARCH_WORKERS
@@ -43,15 +45,19 @@ def research_part(part: GuideSection, city: City, shown: list[str]) -> None:
     """Fill one section. If its research fails, it stays empty and is marked,
     and the others go ahead (AC-012)."""
     try:
-        if part.section.key == "food":
-            part.items = research_food(part.section, city)
-        else:
-            part.items = research_section(part.section, city, shown)
+        # The section's step in the trace. An error shows on it, and then the
+        # `except` marks the section (ADR-0009).
+        with trace(part.section.heading, inputs={"city": city.name}):
+            if part.section.key == "food":
+                part.items = research_food(part.section, city)
+            else:
+                part.items = research_section(part.section, city, shown)
     except Exception as error:  # noqa: BLE001  any failure only empties it
         print(f"{part.section.heading} · research failed: {error}")
         part.research_failed = True
 
 
+@traceable
 def build_guide(city: City) -> Guide:
     """Write the overview and research every section, printing progress as it goes.
 
@@ -63,8 +69,9 @@ def build_guide(city: City) -> Guide:
     guide = empty_guide(city.name, date.today())
     attractions = next(p for p in guide.sections if p.section.key == "attractions")
     others = [p for p in guide.sections if p is not attractions]
-    # Leaving the `with` block waits for every job to finish.
-    with ThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
+    # Leaving the `with` block waits for every job to finish. This pool carries
+    # the trace into its threads, so the sections stay inside the run's trace.
+    with ContextThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
         overview = pool.submit(write_overview, city)
         photos = pool.submit(city_photos, city)
         for part in others:
@@ -81,6 +88,7 @@ def build_guide(city: City) -> Guide:
     return guide
 
 
+@traceable  # the run: the top of the trace
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="city-explorer", description="Write a PDF travel guide for a city."
@@ -100,6 +108,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     city = cities[0] if len(cities) == 1 else choose_city(cities)
     print(f"Guide for {city.label()}")
+    run = get_current_run_tree()  # None when tracing is off
+    if run:
+        run.add_metadata({"city": city.label()})
 
     guide = build_guide(city)
     path = write_pdf(guide, Path("guides"))

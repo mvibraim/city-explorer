@@ -7,6 +7,7 @@ import unicodedata
 from pathlib import Path
 
 from jinja2 import Environment, PackageLoader
+from langsmith import traceable
 from PIL import Image, UnidentifiedImageError
 from playwright.sync_api import sync_playwright
 
@@ -75,6 +76,7 @@ def pdf_path(guide: Guide, folder: Path) -> Path:
     return folder / f"{slugify(guide.city)}-{guide.created.isoformat()}.pdf"
 
 
+@traceable
 def write_pdf(guide: Guide, folder: Path) -> Path:
     """Print the guide to `folder` and return the PDF's path."""
     path = pdf_path(guide, folder)

@@ -21,6 +21,7 @@ import re
 from dataclasses import asdict
 
 import httpx
+from langsmith import traceable
 
 from city_explorer import cache
 from city_explorer.city import City
@@ -196,6 +197,7 @@ def download_photos(photos: list[dict]) -> list[Photo]:
     return [p for p in map(download_photo, photos) if p]
 
 
+@traceable
 def city_photos(city: City) -> list[Photo]:
     """The city's first 3 photos on Google, for the guide's opening (FR-005)."""
     photos = city_place(city.label()).get("photos", [])[:CITY_PHOTOS]

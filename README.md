@@ -112,6 +112,48 @@ An error is never saved. To ignore the cache for a run, set `NO_CACHE=1`
 To clear it, delete the `.cache/` folder. The tests always run with the cache
 off.
 
+## Tracing, logs and metrics
+
+With tracing on, each run shows in [LangSmith](https://smith.langchain.com) as
+one trace, so you can follow what the agent did, step by step (ADR-0009). It is
+off unless `.env` turns it on.
+
+To set it up:
+1. Create a free LangSmith account.
+2. Under Settings > API Keys, create a key.
+3. Add these lines to `.env`:
+
+   ```
+   LANGSMITH_TRACING=true
+   LANGSMITH_API_KEY=<your key>
+   LANGSMITH_PROJECT=city-explorer
+   ```
+
+An account is in the US or the EU. For an EU account, also add
+`LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`.
+
+A run's trace, named `main`, shows:
+- the city lookup (`find_cities`);
+- the guide (`build_guide`), with the overview, the city photos and each of the
+  eight sections, named after their headings;
+- under Food, each dish's restaurants, as `Food · <dish>`;
+- the PDF (`write_pdf`);
+- each Claude call and Tavily search, with its input, output, tokens and time.
+  An answer taken from the cache makes no call, so it doesn't show.
+
+The prompts, the page text and Claude's answers are sent to LangSmith. Photos
+are replaced by `<image>` before anything is sent, and no API key is in a trace.
+If LangSmith can't be reached, the guide is still written, but the terminal
+shows LangSmith's warnings and the command takes about 40 s longer to end.
+
+The tests never trace, whatever `.env` says. The evals do when tracing is on.
+Their traces are tagged `eval` and `run<n>`, with the case's name as
+`eval_case` in the metadata, so a failing case is easy to find. To run them
+without tracing, set `$env:LANGSMITH_TRACING="false"`.
+
+LangSmith's free plan takes 5,000 traces a month and keeps them 14 days. A guide
+is 1 trace.
+
 ## The overview
 
 Under the title and date, the guide opens with an overview of at most 150

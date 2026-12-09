@@ -8,7 +8,8 @@ restaurant may appear under several dishes. The dishes' restaurant searches
 run together (S15).
 """
 
-from concurrent.futures import ThreadPoolExecutor
+from langsmith import trace
+from langsmith.utils import ContextThreadPoolExecutor
 
 from city_explorer.city import City
 from city_explorer.config import RESEARCH_WORKERS
@@ -38,11 +39,13 @@ def research_food(section: Section, city: City) -> list[Item]:
     dishes = research_section(section, city)
 
     def restaurants(dish: Item) -> list[Item]:
-        return research_section(restaurants_section(dish.english_name), city)
+        section = restaurants_section(dish.english_name)
+        with trace(section.heading, inputs={"city": city.name}):  # its own step
+            return research_section(section, city)
 
     # The dishes' restaurant searches run together (S15); `map` keeps the
     # dishes' order, and an error in any of them fails the food section.
-    with ThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
+    with ContextThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
         found_per_dish = list(pool.map(restaurants, dishes))
     for dish, found in zip(dishes, found_per_dish):
         # Restaurants show their names only (FR-012), with their links.

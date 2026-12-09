@@ -2,6 +2,7 @@
 
 import re
 
+from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -72,6 +73,7 @@ List every city the text could mean that a traveler might visit:
 """
 
 
+@traceable
 def find_cities(name: str) -> list[City]:
     """The cities that `name` could mean: none, one, or several to choose from.
     Cached on disk with no expiry, keyed by the prompt, model, effort and

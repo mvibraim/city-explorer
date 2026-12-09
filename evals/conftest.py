@@ -2,6 +2,9 @@
 
 Every case runs EVAL_RUNS times (default 3), as test ids ending in [run1],
 [run2], ...; the case passes only when every run passes.
+
+With tracing on in .env, the runs also go to LangSmith, tagged so a failing case
+can be found there (ADR-0009).
 """
 
 import contextlib
@@ -9,6 +12,7 @@ import io
 import os
 
 import pytest
+from langsmith import tracing_context
 
 from city_explorer import config  # noqa: F401  (loads .env)
 from city_explorer.city import City
@@ -37,6 +41,18 @@ def needs_anthropic_key():
         pytest.fail("ANTHROPIC_API_KEY is not set: copy .env.example to .env")
 
 
+def eval_tags(eval_run):
+    return ["eval", f"run{eval_run}"]
+
+
+@pytest.fixture(autouse=True)
+def tagged_traces(request, eval_run):
+    with tracing_context(
+        tags=eval_tags(eval_run), metadata={"eval_case": request.node.name}
+    ):
+        yield
+
+
 @pytest.fixture
 def amsterdam(eval_run):
     """The Amsterdam guide and its terminal output, built once per eval run and
@@ -45,7 +61,12 @@ def amsterdam(eval_run):
         pytest.fail("TAVILY_API_KEY is not set: add it to .env")
     if eval_run not in _amsterdam_guides:
         output = io.StringIO()
-        with contextlib.redirect_stdout(output):
+        # Every Amsterdam case shares this guide, so its trace isn't named
+        # after the first case that asked for it.
+        shared = tracing_context(
+            tags=eval_tags(eval_run), metadata={"eval_case": "amsterdam guide"}
+        )
+        with shared, contextlib.redirect_stdout(output):
             guide = build_guide(AMSTERDAM)
         _amsterdam_guides[eval_run] = (guide, output.getvalue())
     return _amsterdam_guides[eval_run]
