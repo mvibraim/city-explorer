@@ -126,16 +126,34 @@ off unless `.env` turns it on.
 To set it up:
 1. Create a free LangSmith account.
 2. Under Settings > API Keys, create a key.
-3. Add these lines to `.env`:
+3. Choose "Connect an agent" and create an agent with the ID `city-explorer`.
+4. Add these lines to `.env`:
 
    ```
    LANGSMITH_TRACING=true
    LANGSMITH_API_KEY=<your key>
-   LANGSMITH_PROJECT=city-explorer
+   LANGSMITH_AGENT_ID=city-explorer
+   LANGSMITH_AGENT_ENVIRONMENT=local
    ```
 
 An account is in the US or the EU. For an EU account, also add
 `LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`.
+
+Each trace is filed under the agent, in one environment: `local`,
+`development`, `staging` or `production` (NFR-014, ADR-0013). To use another
+one for a PowerShell session:
+
+```
+$env:LANGSMITH_AGENT_ENVIRONMENT="staging"
+uv run city-explorer Amsterdam
+Remove-Item Env:LANGSMITH_AGENT_ENVIRONMENT
+```
+
+If your `.env` has a `LANGSMITH_PROJECT` line, remove it. Nothing is traced when
+it is set beside the agent lines, when only one of the two agent lines is set, or
+when the environment isn't one of the four. The terminal then shows LangSmith's
+warning, and the guide is still written. Traces from before the agent stay in the
+`city-explorer` project.
 
 A run's trace, named `main`, shows:
 - the city lookup (`find_cities`);
