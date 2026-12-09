@@ -1,6 +1,6 @@
 # ADR-0005: Research each section with a fixed list of searches
 
-Status: Accepted · Date: 2026-12-07 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Superseded by ADR-0010 · Date: 2026-12-07 · Plan: `docs/plans/city-travel-guide/plan.md`
 
 ## Context
 ADR-0001 fixes the research steps, and S03 gave each section one English search plus its translation into the city's language (FR-024, FR-025). In S05, the Amsterdam must-include evals (AC-003, NFR-003) failed 3 of 3 runs for attractions, sunset spots, bars and neighborhoods. The spec was amended (BR-012, A-025). Even so, in one diagnostic run on 2026-12-07 some required items sat at the edge of their section's limit: Dam Square ranked 14th and cycling 12th in attractions (limit 15), and Centrum 6th in neighborhoods (limit 6). Items that close to the limit can drop out of a single run. Each search reads at most 15 websites (FR-024), so reaching more sources needs more searches.
