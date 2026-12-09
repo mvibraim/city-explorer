@@ -11,7 +11,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Evals in CI (ADR-0012). They need keys and cost money, so they stay a local step of each task and of the audit.
 - Windows runners. The engineer runs the tests on Windows before each pull request.
 - A type checker, and a check on pull request titles (engineer's answer, 2026-12-09).
-- Any change to `city_explorer/`, `tests/` or `evals/`.
+- Any change to `city_explorer/`, `tests/` or `evals/`, except one stub in a unit test (S02).
 
 This plan's requirements are kept here, not in the spec, because they serve the engineer, not the traveler. They continue the spec's numbering after the observability plan (NFR-004 to NFR-008, AC-027 to AC-031) and the spec's own AC-032 to AC-036, so the next free IDs are NFR-014 and AC-043. Every requirement here is covered by a task.
 
@@ -79,7 +79,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `ci: check lint, format and build on every pull request`
 
 ### S02: Run the unit and integration tests on every pull request
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Local checks passed on 2026-12-09: all test commands, `actionlint` on the workflow, and all 288 tests on a clean copy with no `.env` and no keys. Before the stub, one of them failed there on Anthropic authentication. Both extra checks on GitHub need the branch pushed and have not run yet, so no job times are recorded and no Playwright cache is added.
 - **Covers:** NFR-009 (Unit tests, Integration tests), NFR-010, AC-037 (all but Dependencies, which S03 adds)
 - **Depends on:** S01
 - **Branch:** `ci/city-travel-guide-ci-s02-tests`
@@ -89,6 +89,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
     - `Integration tests`: `uv sync --frozen`, `uv run playwright install --with-deps chromium`, then `uv run pytest tests/integration`. A comment says `--with-deps` installs the Linux libraries and fonts Chromium needs to print the PDF (ADR-0004).
   - **No secrets and no `env:` with keys.** `tests/conftest.py` turns the cache off and stubs Google and Tavily images, and each test stubs Claude where it's used. Measured on 2026-12-09, all 288 tests pass with the three keys blank.
   - **README "Checks":** adds the two jobs, and that the integration job downloads Chromium (about 150 MB) on each run.
+  - **`tests/unit/test_research.py`:** stub `research.translate_query` in `test_a_namesake_city_reads_only_pages_that_name_its_country`, which otherwise calls Claude (amended 2026-12-09, approved by the engineer).
 - **Extra checks:**
   - The pull request's own run shows all five checks passing. Record each job's time and the run's total in the status (NFR-010).
   - If `Integration tests` takes more than 3 minutes, add `actions/cache` for `~/.cache/ms-playwright`, keyed by the Playwright version in `uv.lock`, and record the time with the cache. Otherwise add no cache.

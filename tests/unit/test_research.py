@@ -572,6 +572,8 @@ def test_a_namesake_city_reads_only_pages_that_name_its_country(monkeypatch, cap
         ),
     )
     monkeypatch.setattr(research, "group_names", lambda *args: {})
+    # Amsterdam below is searched in Dutch too, which would ask Claude.
+    monkeypatch.setattr(research, "translate_query", lambda query, language: query)
 
     research.research_section(MUSEUMS, venezuela)
 
