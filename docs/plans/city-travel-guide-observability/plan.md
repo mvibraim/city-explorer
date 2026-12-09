@@ -218,7 +218,13 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Commit:** `feat: show the run time and service calls at the end of a run`
 
 ### S05: File traces under a LangSmith agent environment
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09:
+  - 338 unit and 8 integration tests pass; ruff, `uv lock --check` and `uv build` pass. Cached evals: 41 of 42, the accepted tips failure.
+  - Extra check 1: a cached Amsterdam run showed 1 trace under `local`. `.cache/` stayed at 1,039 files.
+  - Extra check 2: with `$env:LANGSMITH_AGENT_ENVIRONMENT="staging"`, its trace showed under `staging`.
+  - Extra check 3: the cached eval run sent 24 traces, all under `local`.
+  - Extra check 4: with `LANGSMITH_PROJECT` also set, the PDF was saved, the exit code was 0, and no trace showed under `local`, `staging` or the old project. The terminal showed `LangSmithWarning: The address from LANGSMITH_AGENT_ID and LANGSMITH_AGENT_ENVIRONMENT (...) and a configured project ('city-explorer') are both set in the environment, so calls that name no destination in code are not traced. Unset one of them.`, then `LangSmith is not tracing this call: ...`.
+  - LangSmith caches the project name apart from the other variables, so the unit test also clears `get_tracer_project`'s cache. Without that, it read the project from the engineer's `.env`.
 - **Covers:** NFR-014, AC-043
 - **Depends on:** S04, because both tasks edit the README's "Tracing, logs and metrics".
 - **Branch:** `feat/city-travel-guide-observability-s05-agent-environment`

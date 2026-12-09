@@ -2,12 +2,15 @@
 `tracing_context(enabled="local")`, which builds them without sending them."""
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 from langsmith import get_current_run_tree, trace, traceable, tracing_context
+from langsmith.address import agent_address, resolve_destination
 from langsmith.run_helpers import is_traceable_function
 from langsmith.run_trees import get_cached_client
-from langsmith.utils import get_env_var, tracing_is_enabled
+from langsmith.utils import get_env_var, get_tracer_project, tracing_is_enabled
 
 from city_explorer import (
     cache,
@@ -197,3 +200,31 @@ def test_tracing_stays_off_in_tests_whatever_env_says(monkeypatch):
     finally:
         monkeypatch.undo()
         get_env_var.cache_clear()
+
+
+def test_env_example_files_traces_under_the_agents_local_environment(monkeypatch):
+    # AC-043. `config.py` has loaded the engineer's own .env, so first clear every
+    # variable that can name a destination.
+    for name in (
+        "LANGSMITH_PROJECT",
+        "LANGCHAIN_PROJECT",
+        "LANGSMITH_SESSION",
+        "LANGCHAIN_SESSION",
+        "LANGSMITH_AGENT_ID",
+        "LANGSMITH_AGENT_ENVIRONMENT",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    example = dotenv_values(Path(__file__).parents[2] / ".env.example")
+    for name, value in example.items():
+        if name.startswith("LANGSMITH_"):
+            monkeypatch.setenv(name, value)
+    # LangSmith caches the project apart from the other variables.
+    get_env_var.cache_clear()
+    get_tracer_project.cache_clear()
+    try:
+        # A project beside the agent would trace nothing (ADR-0013).
+        assert resolve_destination() == (None, agent_address("city-explorer", "local"))
+    finally:
+        monkeypatch.undo()
+        get_env_var.cache_clear()
+        get_tracer_project.cache_clear()
