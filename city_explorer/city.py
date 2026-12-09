@@ -22,8 +22,12 @@ class City(BaseModel):
         "as 'Portland, Maine' or 'Valencia, Venezuela'."
     )
     country: str = Field(description="The country's English name.")
+    # FR-025, A-043: one language, the one most local travel pages use, because
+    # the second search of every section reads pages written in it.
     language: str = Field(
-        description="The city's main local language in English, such as 'Dutch'."
+        description="The language most of the city's local travel pages are written "
+        "in, named in English, such as 'Dutch' for Amsterdam. 'English' when that "
+        "is it."
     )
 
     def label(self) -> str:

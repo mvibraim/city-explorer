@@ -142,7 +142,7 @@ This plan covers FR-002, FR-025, BR-009, BR-014, BR-016, BR-017, BR-018, AC-010,
 - **Commit:** `feat: compare names in every script`
 
 ### S04: Search in the language of the city's local pages
-- **Status:** `NOT STARTED`
+- **Status:** `DONE` — 288 unit and integration tests pass, ruff is clean. Before the change, the new eval failed only for Barcelona (Opus answered Catalan); Brussels, Montreal and London already passed. After it, city evals 10 of 10 with `EVAL_RUNS=1` (Amsterdam is still Dutch; Barcelona gives Spanish). All evals with `EVAL_RUNS=1`: 41 of 42; the one failure is the expected `test_amsterdam_tips_are_practical_specific_and_varied[run1]`. The Amsterdam check held: 1012 files in `.cache/` (leaving out `cities/`) before and after the full run. The eval looks the city up by country, because Barcelona and London also list Barcelona, Venezuela and London, Ontario.
 - **Covers:** FR-025, AC-017
 - **Depends on:** S02 (both change `city.py` and `evals/test_city.py`)
 - **Branch:** `feat/city-travel-guide-any-city-s04-local-language`

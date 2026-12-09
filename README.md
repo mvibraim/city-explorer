@@ -202,7 +202,8 @@ The search engine can ignore the region or country, so for a city that shares
 its name with a better-known one, only pages that name its region or country,
 such as "Venezuela", are read, and the overview uses only those. Its sections
 may be shorter or empty when the web has few pages about it. Each search runs in English
-and again in the city's main language (Dutch for Amsterdam), and reads at most
+and again in the city's local language, the one most of its local travel pages
+are written in (Dutch for Amsterdam, Spanish for Barcelona), and reads at most
 10 websites for food, a dish's restaurants, museums, sunset spots, bars and
 practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
 spec allows up to 15). A page found by two searches of a section is read once and counts
