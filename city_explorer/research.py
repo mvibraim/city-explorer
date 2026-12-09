@@ -10,6 +10,7 @@ from city_explorer.city import City
 from city_explorer.config import writer_model
 from city_explorer.extract import read_pages
 from city_explorer.guide import Item
+from city_explorer.log import say
 from city_explorer.names import group_names, same_as_shown
 from city_explorer.photos import add_web_photos
 from city_explorer.places import add_google_photos, open_places
@@ -81,9 +82,7 @@ def research_section(
         # BR-018: only pages that name the namesake city's region or country
         pages = [p for p in new if city.page_is_about(p.text)]
         lists = read_pages(pages, section, city)
-        print(
-            f'{section.heading} · {language} · "{query}" · {len(pages)} websites read'
-        )
+        say(f'{section.heading} · {language} · "{query}" · {len(pages)} websites read')
         sources += [Source(p.url, language, items) for p, items in zip(pages, lists)]
     groups = group_names(sources, section, city)
     rules = {

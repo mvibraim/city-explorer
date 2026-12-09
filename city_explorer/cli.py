@@ -11,6 +11,7 @@ from city_explorer.city import City, find_cities
 from city_explorer.config import RESEARCH_WORKERS
 from city_explorer.food import research_food
 from city_explorer.guide import Guide, GuideSection, empty_guide
+from city_explorer.log import logger, say, start_log, stop_log
 from city_explorer.pdf import write_pdf
 from city_explorer.places import city_photos
 from city_explorer.research import research_section
@@ -19,14 +20,14 @@ from city_explorer.writing import write_overview
 
 def choose_city(cities: list[City]) -> City:
     """Show the matching cities as a numbered list and return the traveler's pick."""
-    print("Several cities match that name:")
+    say("Several cities match that name:")
     for number, city in enumerate(cities, start=1):
-        print(f"  {number}. {city.label()}")
+        say(f"  {number}. {city.label()}")
     while True:
         answer = input(f"Which one? Enter a number from 1 to {len(cities)}: ")
         if answer.strip().isdigit() and 1 <= int(answer) <= len(cities):
             return cities[int(answer) - 1]
-        print("Please enter one of the numbers above.")
+        say("Please enter one of the numbers above.")
 
 
 def shown_elsewhere(guide: Guide) -> list[str]:
@@ -53,7 +54,7 @@ def research_part(part: GuideSection, city: City, shown: list[str]) -> None:
             else:
                 part.items = research_section(part.section, city, shown)
     except Exception as error:  # noqa: BLE001  any failure only empties it
-        print(f"{part.section.heading} · research failed: {error}")
+        say(f"{part.section.heading} · research failed: {error}", error)
         part.research_failed = True
 
 
@@ -79,11 +80,11 @@ def build_guide(city: City) -> Guide:
     try:
         guide.overview = overview.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without it
-        print(f"Overview · writing failed: {error}")
+        say(f"Overview · writing failed: {error}", error)
     try:
         guide.photos = photos.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without them
-        print(f"City photos · failed: {error}")
+        say(f"City photos · failed: {error}", error)
     research_part(attractions, city, shown_elsewhere(guide))
     return guide
 
@@ -99,15 +100,29 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     name = args.city.strip()
 
+    log_path = start_log(name)
+    try:
+        return write_guide_for(name)
+    except Exception:
+        # The terminal shows the crash as usual; this keeps it in the file too.
+        logger.exception("The run failed")
+        raise
+    finally:
+        say(f"Log saved to {log_path.resolve()}")
+        stop_log()
+
+
+def write_guide_for(name: str) -> int:
+    """Find the city, write its guide, and return the exit code."""
     cities = find_cities(name)
     if not cities:
-        print(
+        say(
             f'No city found for "{name}". Check the spelling, or add the country, '
             'for example "Valencia, Spain".'
         )
         return 1
     city = cities[0] if len(cities) == 1 else choose_city(cities)
-    print(f"Guide for {city.label()}")
+    say(f"Guide for {city.label()}")
     run = get_current_run_tree()  # None when tracing is off
     if run:
         run.add_metadata({"city": city.label()})
@@ -115,17 +130,17 @@ def main(argv: list[str] | None = None) -> int:
     guide = build_guide(city)
     path = write_pdf(guide, Path("guides"))
 
-    print(f"Guide saved to {path.resolve()}")
+    say(f"Guide saved to {path.resolve()}")
     empty = guide.empty_sections()
     if empty:
-        print("Empty sections:")
+        say("Empty sections:")
         for heading in empty:
-            print(f"  - {heading}")
+            say(f"  - {heading}")
     missing = guide.items_without_photo()
     if missing:
-        print("Items without a photo:")
-        for name in missing:
-            print(f"  - {name}")
+        say("Items without a photo:")
+        for title in missing:
+            say(f"  - {title}")
     return 0
 
 

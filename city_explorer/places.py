@@ -27,6 +27,7 @@ from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import google_maps_key
 from city_explorer.guide import MAX_PHOTOS, Item, Photo, add_photos
+from city_explorer.log import say
 from city_explorer.rank import normalize
 
 SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
@@ -226,9 +227,9 @@ def open_places(
             try:
                 place = find_place(item, city)
             except httpx.HTTPError as error:  # the item stays, without a link
-                print(f"Google Places · lookup failed for {item.title}: {error}")
+                say(f"Google Places · lookup failed for {item.title}: {error}", error)
         if place and place.get("businessStatus") == "CLOSED_PERMANENTLY":
-            print(f"Google Places · {item.title} is permanently closed, left out")
+            say(f"Google Places · {item.title} is permanently closed, left out")
             continue
         if place:
             item.maps_url = place.get("googleMapsUri", "")
@@ -253,7 +254,7 @@ def add_google_photos(items: list[Item], city: City) -> None:
             query = f"{item.english_name}, {city.search_name}"  # BR-016
             found = text_search(query, PHOTO_FIELDS, area)
         except httpx.HTTPError as error:
-            print(f"Google Places · photo lookup failed for {item.title}: {error}")
+            say(f"Google Places · photo lookup failed for {item.title}: {error}", error)
             continue
         if found and names_equal(found.get("displayName", {}).get("text", ""), item):
             add_photos(item, map(download_photo, found.get("photos", [])))

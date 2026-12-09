@@ -138,7 +138,12 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Commit:** `feat: trace each research step and mark cached answers`
 
 ### S03: Write each run's log to a file
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09:
+  - 317 unit and 8 integration tests pass; ruff, `uv lock --check` and `uv build` pass. Cached evals: 41 of 42, the accepted tips failure.
+  - A cached Amsterdam run took 90 s and wrote a 49-line log, every line with its time and thread. `.cache/` stayed at 1,039 files.
+  - That log holds none of the 4 keys in `.env` and no `data:image`.
+  - A run that crashes also logs its traceback, as "The run failed". One did, when the PDF couldn't be overwritten.
+  - With LangSmith unreachable, its warnings go to the log, masking its key. Those sent after the log closes still show in the terminal.
 - **Covers:** NFR-006 (logs), NFR-007, AC-030
 - **Depends on:** S02
 - **Branch:** `feat/city-travel-guide-observability-s03-log-file`
