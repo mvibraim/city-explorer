@@ -43,5 +43,21 @@ def test_small_cities_travelers_visit_are_found(name, country):
     assert [(c.name, c.country) for c in cities] == [(name, country)]
 
 
+@pytest.mark.parametrize(
+    "name, country, language",
+    [
+        ("Barcelona", "Spain", "Spanish"),
+        ("Brussels", "Belgium", "French"),
+        ("Montreal", "Canada", "French"),
+        ("London", "United Kingdom", "English"),
+    ],
+)
+def test_language_of_local_pages(name, country, language):
+    # AC-017, A-043: the language most of the city's local travel pages use.
+    # Other cities of the name, such as London, Ontario, may be listed too.
+    by_country = {city.country: city for city in find_cities(name)}
+    assert by_country[country].language == language
+
+
 def test_made_up_name_finds_no_city():
     assert find_cities("Zorblaxville") == []
