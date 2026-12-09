@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-09 at commit `b3cca6516f1963f8f275e8d76162a49bf8b54a48`
+Approved: 2026-12-09 at commit `63bccd3ff1f054814723e1fb78101f955a95ea0d`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -596,6 +596,76 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - Then run the evals with `EVAL_RUNS=1` and the cache on, and once more. The second run makes no service call and adds no file to `.cache/`. Record both times and the file counts in the status.
 - **Commit:** `fix: key cached Claude answers by their schema too`
 
+### S25: Lay out the guide as compact two-column cards
+- **Status:** `TODO`
+- **Covers:** FR-005, FR-008, FR-019, FR-020, FR-027, FR-028, FR-030, AC-001, AC-002, AC-023, AC-026. The requirements don't change, only how they look.
+- **Depends on:** S24's merged code (`main` at `63bccd3`)
+- **Branch:** `feat/city-travel-guide-s25-compact-cards`
+- **Scope:** the template only. Research doesn't change, so no service is called. The guide's structure and content stay as they are. The engineer asked (2026-12-09) for a modern design that wastes less space, so the guide stays short. The Amsterdam guide had 28 pages, about 3 items per page. A preview rendered from the cache in this design printed 10 pages. A page-count target was proposed and rejected by the engineer (2026-12-09).
+  - **Page:**
+    - `@page` margins become 12 mm 12 mm 15 mm. The bottom margin keeps room for the page number (FR-030).
+    - Text is `"Segoe UI", "Helvetica Neue", Arial, sans-serif` at 9.5 pt, line height 1.4, color `#1f2933`.
+    - Links stay the guide's red (`#c0392b`), with no underline.
+  - **Cover:** the opening still fills page 1, in this order:
+    - the title at 56 pt;
+    - "Created on …" in red at 11 pt, in normal case (letter spacing breaks the PDF's text), with a thin rule under it;
+    - the overview at 12.5 pt;
+    - the city photos, 62 mm tall;
+    - the index line at the bottom, 8.5 pt, with a thin rule above it (FR-028).
+    
+    FR-008's "small, like the city photos" is read as the same side-by-side row, not the same height (approved by the engineer, 2026-12-09).
+  - **Photos:**
+    - `photo_row(photos, alt)` shows the images in one `<div class="photos">`, each a third of the row's width.
+    - One `<p class="credits">` follows at 6.5 pt, grey, such as `Photos: Philippe (Google Maps), land8.com`. Each credit is linked when it has a `credit_url`, and is followed by ` (Google Maps)` when it has a `source`.
+    - The `figure` macro, `<figure>` and `<figcaption>` go away.
+  - **Cards:**
+    - Each section's items sit in one `<div class="cards">`, a CSS grid with 2 columns, so they read left to right in rank order.
+    - A card (`.item`) has a warm grey background (`#f7f5f2`), rounded corners, `overflow: hidden` and `break-inside: avoid`.
+    - It shows, in order:
+      - the photo row, 24 mm tall and flush with the card's edges;
+      - the credits;
+      - `<h3><span class="rank">1.</span> Rijksmuseum</h3>` at 11 pt, with the rank in red (FR-020);
+      - the description;
+      - the links at 8.5 pt;
+      - for food, "Where to try it:" and the restaurants at 8.5 pt.
+    - An empty section shows its note with no `cards` div (FR-021).
+  - **Headings:** `h2` is 15 pt with a 4 px red bar on its left and `break-after: avoid`, so it stays with its first row of cards. Sections flow on without page breaks. The heading text doesn't change (FR-027).
+  - **Tips:** the same `<ol class="tips">` (FR-019), in 2 columns, with red numbers and `break-inside: avoid` per tip.
+  - **Unit tests** (`tests/unit/test_pdf.py`):
+    - Update the credit tests to the new line: `Photos: Jan (Google Maps)` without a credit link, a linked credit, and a web photo credited to its website.
+    - Update the `<h3>1. Rijksmuseum</h3>` strings to the new `h3`, and the photo-row test, which checks that there is no `<figure>`.
+    - New: a section's items sit in one `cards` div, in rank order; each photo row has one credits line; an empty section has no `cards` div.
+  - **Integration tests** (`tests/integration/test_cli_pdf.py`):
+    - `text.count("Photo: Jan de Vries · Google Maps") == 4` becomes a count of `"Jan de Vries (Google Maps)"`, still 4.
+    - `"Photo: example.com"` becomes `"Photos: example.com"`.
+  - **Docs:** README's "Maps links and photos": items are cards, two per row, with photos 24 mm tall; the cover's photos are 62 mm tall; one line under each row credits its photos.
+- **Extra checks:**
+  - Render the Amsterdam guide from the cache. The number of files in `.cache/` doesn't change.
+  - Look at its pages: no card split across two pages, no heading alone at the bottom of a page, and the page number visible and clear of the cards.
+  - Record in the status the page count (28 before; the preview printed 10) and the PDF's size.
+  - Run the evals with `EVAL_RUNS=1` and the cache on. They make no service calls.
+- **Commit:** `feat: lay out the guide as compact two-column cards`
+
+### S26: Shrink photos before embedding them in the PDF
+- **Status:** `TODO`
+- **Covers:** none; the PDF's file size (see Risks, "Larger PDF")
+- **Depends on:** S25
+- **Branch:** `feat/city-travel-guide-s26-smaller-photos`
+- **Scope:** the PDF embeds every photo at its full size. In the S25 preview of the Amsterdam guide, its 174 photos were 52 MB as files, and the PDF was 89 MB. With each photo shrunk to 600 px wide, the same 10 pages printed at 12.2 MB (measured 2026-12-09). The engineer asked for this after the design change (2026-12-09).
+  - **Dependency:** add `pillow`. It installs on Python 3.15 on Windows; the measurement used it.
+  - **`city_explorer/pdf.py`:**
+    - `PRINT_WIDTH = 600`, in pixels. A photo on the cover is about 61 mm wide, so 600 px gives about 250 dpi.
+    - A Jinja filter, `small`, returns a photo's data URI with the image at most `PRINT_WIDTH` wide, as JPEG at quality 80. A narrower image isn't enlarged. An image Pillow can't read stays as it is, because a failure shrinks the guide, never stops it.
+    - The template uses `{{ photo.data_uri | small }}`.
+  - Resizing happens only when the PDF is rendered. The cache keeps the original images, and BR-014's duplicate check still compares the original bytes.
+  - **Unit tests:** a 2000 px JPEG becomes 600 px wide; a 300 px image keeps its size; a PNG with transparency becomes a JPEG; data Pillow can't read is returned unchanged.
+  - **Docs:** README's "Maps links and photos" says the photos are shrunk to 600 px wide for the PDF.
+- **Extra checks:**
+  - Render the Amsterdam guide from the cache. The number of files in `.cache/` doesn't change. Record the PDF's size in the status, next to S25's.
+  - Look at the cover's photos: they are still sharp.
+  - Run the evals with `EVAL_RUNS=1` and the cache on. They make no service calls.
+- **Commit:** `perf: shrink photos before embedding them in the PDF`
+
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
 - **Cost and run time** (Q-001, Q-002 are still open):
@@ -618,10 +688,12 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Stadium tours** (S17): grouping could merge another venue's tour into a stadium. The fixed-names eval keeps a second stadium apart for that reason.
 - **S09 checked last** (decided by the engineer, 2026-12-08): a bug in S09's Instagram links or photos may be found only after S10, S11 and S13 have changed `places.py` and `photos.py`, so its fix lands on top of those changes.
 - **Rate limits in parallel** (S15): too many calls at once can make a section fail and show empty. Workers start at 4 and LangChain retries.
-- **Larger PDF** (S19, S20): up to 3 images per item instead of 1, each up to 800 px from Google or up to 5 MB from the web, can make the PDF several times larger. S19 and S20 record its size. If it grows too large to share, lower `photos.MAX_IMAGE_BYTES` or Google's `PHOTO_WIDTH` for item photos.
+- **Larger PDF** (S19, S20): up to 3 images per item instead of 1, each up to 800 px from Google or up to 5 MB from the web, can make the PDF several times larger. S19 and S20 record its size. If it grows too large to share, lower `photos.MAX_IMAGE_BYTES` or Google's `PHOTO_WIDTH` for item photos. S26 shrinks every photo to 600 px wide when the PDF is rendered instead.
 - **Weak web photos** (S20): a place's web photos can be a map, a logo or another place nearby. They come after Google's for that reason, and S20's render is checked by eye.
 - **Index links in the PDF** (S18): Chromium normally keeps `#id` links as links inside the PDF. If the integration test finds none, S18 is set to `BLOCKED` and the index ships without links, or the spec changes.
 - **Index entries split in the PDF text** (S23): with the entries on one wrapping line, pypdf could extract an entry split across two lines, breaking the integration test's counts. `white-space: nowrap` keeps each entry whole; if the test still fails, S23 is set to `BLOCKED`.
-- **Footer hidden or overlapping** (S21): Chromium draws the footer in the bottom page margin. If a later change shrinks that margin, the page number is cut off or covers text. S21's render is checked by eye for that reason.
+- **Footer hidden or overlapping** (S21): Chromium draws the footer in the bottom page margin. If a later change shrinks that margin, the page number is cut off or covers text. S21's render is checked by eye for that reason. S25 lowers the bottom margin from 18 mm to 15 mm and checks the footer by eye again.
+- **Cards breaking in print** (S25): Chromium could split a card across two pages, or leave a section's heading alone at the bottom of a page. The preview showed neither. S25's render is checked by eye.
+- **Resized Google photos** (S26): each Google photo is embedded at a smaller size, as Google's own `maxWidthPx` would give it, and keeps its photographer's credit. Its row still fits it to the frame, as since S19.
 - **Schemas in the cache keys** (S24): `model_json_schema()` comes from Pydantic, so a Pydantic upgrade that writes schemas differently makes every Claude answer miss once, about one guide's Claude cost. That is the safe direction: Claude is asked again, and no stale answer replays.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
