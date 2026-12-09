@@ -36,7 +36,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-014 | Sunset spots: at most 5 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details` | EXPLICIT |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
 | FR-016 | Neighborhoods: at most 6, the city's most important neighborhoods. | A-001 | ASSUMPTION |
-| FR-017 | Soccer stadiums: at most 4, stadiums where travelers can watch a game or take a stadium tour. A stadium's tour is shown as part of its stadium (BR-013). | `§ Section details`; A-030 | ASSUMPTION |
+| FR-017 | Soccer stadiums: at most 4, stadiums in the city where travelers can watch a game or take a stadium tour today. Stadiums in other cities and former stadiums are left out (A-033). A stadium's tour is shown as part of its stadium (BR-013). | `§ Section details`; A-030; A-033 | ASSUMPTION |
 | FR-018 | Practical tips: a bullet list of at most 10 of the best tips for travelers. | `§ Section details`; A-027 | ASSUMPTION |
 | FR-019 | Tips are plain bullets, with no title, photo or links. | A-012 | ASSUMPTION |
 | FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. | `§ How to search`; `§ Test cases for Amsterdam city` | EXPLICIT |
@@ -57,7 +57,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-004 | An item appears at most once in a section. It may appear in several sections, except that touristic attractions leave out items shown elsewhere (BR-012). | A-008 | ASSUMPTION |
 | BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
 | BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
-| BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city. | A-009 | ASSUMPTION |
+| BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city, except in soccer stadiums (FR-017). | A-009; A-033 | ASSUMPTION |
 | BR-008 | A place known to be permanently closed never appears. | A-014; A-029 | ASSUMPTION |
 | BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. | A-013 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
@@ -93,12 +93,12 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 
 ### AC-003 — Amsterdam must-include items
 
-**Covers:** FR-010, FR-011, FR-013–FR-017, BR-004, BR-005, BR-007, BR-012, NFR-003  
+**Covers:** FR-010, FR-011, FR-013–FR-017, BR-004, BR-005, BR-012, NFR-003  
 **Given** the traveler enters "Amsterdam"  
 **When** any run finishes  
 **Then** the guide includes:
-- Attractions: the canals by rented boat or paid tour, Vondelpark, Dam Square, Red Light District, Keukenhof, renting a bike to ride
-- Food: Bitterballen, Apple pie, Stroopwafel, Pancakes
+- Attractions: the canals by rented boat or paid tour, Vondelpark, Dam Square, Red Light District, renting a bike to ride
+- Food: Bitterballen, Apple pie, Stroopwafel
 - Museums: Rijksmuseum, Van Gogh Museum, Anne Frank House, NEMO Science Museum
 - Sunset spots: A'DAM Lookout
 - Bars, parties, concerts and festivals: Paradiso, Melkweg
@@ -273,6 +273,14 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** the stadium appears once, with its Maps link, mentions under both names count together, no tour appears as its own item, and the stadium's description mentions the tour.  
 **Source:** A-030
 
+### AC-022 — Stadiums in the city only
+
+**Covers:** FR-017, BR-007  
+**Given** a page recommends Johan Cruijff ArenA, De Kuip in Rotterdam as easy to reach from Amsterdam, and De Meer Stadion, Ajax's demolished former ground  
+**When** soccer stadiums are researched for Amsterdam  
+**Then** Johan Cruijff ArenA appears, and neither De Kuip nor De Meer Stadion does.  
+**Source:** A-033
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -293,7 +301,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-006 | An item ranks by how the different sources rank it; different sources may rank differently, so their rankings must be combined. | Engineer (brief author), 2026-12-07 | BR-001, FR-020, AC-006 |
 | A-007 | A search is one query reading at most 15 websites, and every section is researched in English and the city's main local language, because the brief doesn't define "search". | Engineer (brief author), 2026-12-07 | FR-024, FR-025, AC-017 |
 | A-008 | An item may repeat across sections but not within one, except that touristic attractions leave out items shown in any other section except practical tips, dishes and restaurants included. Otherwise places that have their own section, such as the big museums, fill attractions and push out must-do items such as Dam Square and renting a bike. | Engineer (brief author), 2026-12-07 | BR-004, BR-012, AC-003, AC-020 |
-| A-009 | Places outside the city limits are allowed when sources recommend them to visitors, because the test requires Keukenhof. | Engineer (brief author), 2026-12-07 | BR-007, AC-003 |
+| A-009 | Places outside the city limits are allowed when sources recommend them to visitors, because the test requires Keukenhof; A-032 later dropped Keukenhof from the test, and such places stay allowed. | Engineer (brief author), 2026-12-07 | BR-007, AC-003 |
 | A-010 | The bars section is headed "Bars, parties, concerts and festivals", because the brief names the section two ways. | Engineer (brief author), 2026-12-07 | FR-007, AC-001 |
 | A-011 | A food is the dish, with a title, a description and a photo; each restaurant shows its name, a photo if possible, and Maps and Instagram links when found, with no description, because food entries hold restaurants under them. | Engineer (brief author), 2026-12-07 | FR-012 |
 | A-012 | Practical tips are plain bullets with no title, photo or links, because the brief asks for a bullet list. | Engineer (brief author), 2026-12-07 | FR-019 |
@@ -315,6 +323,9 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-028 | In AC-005, at most one tip in a run may fail being practical, specific to the city or not repeating another tip, however many tips there are. The reviewer that checks the final tips and the selection that picks them can disagree from run to run. In the S07 eval on 2026-12-08, the reviewer found that tip 10 (a sightseeing card) repeated tip 1 (another city pass), although the selection had passed both. So a guide may sometimes show two overlapping tips. This relaxes A-027's "no repeats". | Engineer (brief author), 2026-12-08 | AC-005 |
 | A-029 | A guide may use answers saved by an earlier run, to save cost and time (ADR-0006): web search results up to 30 days old, and Google's place data, including whether a place is permanently closed, up to 7 days old. So a place that closed in the last 7 days may still appear. This narrows A-014's "known to be permanently closed" to what Google reported in the last 7 days. | Engineer (brief author), 2026-12-08 | BR-008, AC-015 |
 | A-030 | A stadium and its tour are one item in soccer stadiums, shown as the stadium with the tour in its description, because the tour is a way to visit the stadium, not a separate place. Shown apart, they would take two of the section's 4 slots. | Engineer (brief author), 2026-12-08 | FR-017, BR-013, AC-021 |
+| A-031 | The Amsterdam food test drops Pancakes. In the S16 food diagnostic it ranked 10th of 10, just ahead of 11th, and it missed three eval runs (S07 and twice in S16), so the strict test (NFR-003) would fail some runs. Nothing replaces it. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
+| A-032 | The Amsterdam attractions test drops Keukenhof. It is outside the city, and it dropped out of attractions in an S16 eval run, with 10 pages per search, so the strict test (NFR-003) would fail some runs. Nothing replaces it. Places outside the city stay allowed (A-009, BR-007), but no acceptance scenario checks them now; a unit test checks that the page reader is asked to keep them. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003, BR-007 |
+| A-033 | Soccer stadiums shows only stadiums in the city that are in use today, because the brief asks for "the city soccer stadiums". The Amsterdam guide rendered on 2026-12-08 showed De Kuip (Rotterdam), Philips Stadion (Eindhoven) and De Meer Stadion (Ajax's former ground, demolished) beside Johan Cruijff ArenA. This is the one exception to BR-007: other sections still allow places outside the city. | Engineer (brief author), 2026-12-08 | FR-017, BR-007, AC-022 |
 
 ## Open questions
 

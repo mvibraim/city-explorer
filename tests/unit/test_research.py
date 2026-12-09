@@ -11,6 +11,7 @@ from city_explorer.sections import SECTIONS
 AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
 LONDON = City(name="London", country="United Kingdom", language="English")
 MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
+ATTRACTIONS = next(s for s in SECTIONS if s.key == "attractions")
 
 
 def ranked(*names):
@@ -476,3 +477,21 @@ def test_each_search_reads_10_pages(monkeypatch):
     research.research_section(MUSEUMS, AMSTERDAM)
 
     assert asked == [10, 10]
+
+
+def test_attractions_searches_read_15_pages(monkeypatch):
+    # ADR-0007, FR-024: attractions read the maximum of 15 pages per search
+    asked = []
+
+    def fake_search(query, max_results):
+        asked.append(max_results)
+        return []
+
+    monkeypatch.setattr(research, "translate_query", lambda q, lang: f"{q} (nl)")
+    monkeypatch.setattr(research, "search_pages", fake_search)
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [])
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+
+    research.research_section(ATTRACTIONS, AMSTERDAM)
+
+    assert asked == [15, 15, 15, 15]  # 2 searches, in English and Dutch

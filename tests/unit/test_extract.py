@@ -198,6 +198,21 @@ def test_a_changed_page_section_city_prompt_or_model_misses_the_cache(
     assert len(seen["prompts"]) == 1
 
 
+def test_pages_with_the_same_text_are_read_once_and_replay_the_same(
+    monkeypatch, disk_cache
+):
+    seen = stub_reader(monkeypatch, [PageList(items=[RIJKS]), PageList(items=[])])
+    copy = Page("https://copy.com", PAGE_A.text)
+    pages = [PAGE_A, PAGE_B, copy]
+
+    lists = extract.read_pages(pages, MUSEUMS, AMSTERDAM)
+
+    assert len(seen["prompts"]) == 2
+    assert lists == [[RIJKS], [], [RIJKS]]
+    monkeypatch.setattr(extract, "reader_model", None)  # a replay makes no call
+    assert extract.read_pages(pages, MUSEUMS, AMSTERDAM) == lists
+
+
 def test_a_failed_read_is_not_saved(monkeypatch, disk_cache):
     stub_reader(monkeypatch, [RuntimeError("overloaded")])
     assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[]]

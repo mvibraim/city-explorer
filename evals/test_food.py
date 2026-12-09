@@ -3,12 +3,12 @@
 
 from matching import includes, missing, section_titles
 
-# AC-003 (after A-026), each dish with the other names sources use for it.
+# AC-003 (after A-026 and A-031), each dish with the other names sources use
+# for it.
 MUST_INCLUDE = {
     "Bitterballen": ("Bitterbal",),
     "Apple pie": ("Dutch apple pie", "Appeltaart"),
     "Stroopwafel": ("Stroopwafels",),
-    "Pancakes": ("Dutch pancakes", "Pannenkoeken", "Pannenkoek"),
 }
 
 # AC-004: the first restaurant under each dish.

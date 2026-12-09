@@ -185,8 +185,8 @@ def test_the_dishes_restaurants_are_researched_together(monkeypatch):
     assert [r.title for r in stroopwafel.restaurants] == ["Stroopwafel shop"]
 
 
-def test_a_dishs_restaurant_searches_read_6_pages(services, monkeypatch):
-    # ADR-0007: the dishes' search reads 10 pages, each restaurant search 6
+def test_a_dishs_restaurant_searches_read_10_pages(services, monkeypatch):
+    # ADR-0007 amendment: the dishes' search and each restaurant search read 10
     pages_asked = {}
     stubbed_search = research.search_pages
 
@@ -199,5 +199,5 @@ def test_a_dishs_restaurant_searches_read_6_pages(services, monkeypatch):
     food.research_food(FOOD, AMSTERDAM)
 
     assert pages_asked["traditional food to try in Amsterdam"] == 10
-    assert pages_asked["best Apple pie in Amsterdam"] == 6
-    assert food.restaurants_section("Apple pie").pages == 6
+    assert pages_asked["best Apple pie in Amsterdam"] == 10
+    assert food.restaurants_section("Apple pie").pages == 10

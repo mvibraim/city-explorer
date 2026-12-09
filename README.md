@@ -150,7 +150,9 @@ Each section has a fixed list of English searches: two for attractions ("top
 things to do" and "famous landmarks") and neighborhoods ("best neighborhoods to
 explore" and "where to stay"), one for the others. Each search runs in English
 and again in the city's main language (Dutch for Amsterdam), and reads at most
-10 websites, or 6 for a dish's restaurants (the spec allows up to 15). A page found by two searches of a section is read once and counts
+10 websites for food, a dish's restaurants, museums, sunset spots, bars and
+practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
+spec allows up to 15). A page found by two searches of a section is read once and counts
 once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
 order, and notes any place the page says has permanently closed.
@@ -176,9 +178,14 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 - In bars, parties, concerts and festivals only, an item is dropped when any
   page presents it as an LGBT venue, such as a gay bar, a queer party or a
   Pride event. A place that only carries an "LGBTQ+ friendly" tag stays.
+- In soccer stadiums only, a stadium's tour is part of the stadium: pages
+  that list "Ajax stadium tour" count for Johan Cruijff ArenA, only the
+  stadium shows, and its description is the highest-ranked one that mentions
+  the tour.
 
 Places outside the city count when pages recommend them to its visitors, such
-as Keukenhof for Amsterdam.
+as Keukenhof for Amsterdam. Soccer stadiums are the exception: only stadiums in
+the city that are in use today, so not De Kuip in Rotterdam for Amsterdam.
 
 Food lists dishes and drinks, not restaurants ("traditional food to try in
 Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
@@ -247,12 +254,16 @@ Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
 - the Amsterdam guide, once per run: 41 Tavily searches (16 for the place
   sections, 22 for food and its restaurants, 2 for practical tips, all half in
-  English and half in Dutch, and 1 English search for the overview), about 520
-  pages read by Haiku, and short Opus calls to translate queries, group names,
-  find the attractions shown elsewhere, review the tips and write the overview.
-  Measured on 2026-12-08: a whole eval run with `EVAL_RUNS=1` took 24 minutes.
-  With the default 3 runs, expect about 72 minutes and 123 Tavily searches. The
-  Claude cost was not measured; check the Anthropic Console after a run.
+  English and half in Dutch, and 1 English search for the overview), about 360
+  pages read by Haiku (at most 407), and short Opus calls to translate queries,
+  group names, find the attractions shown elsewhere, review the tips and write
+  the overview.
+  Measured on 2026-12-08: a whole eval run with an empty cache and
+  `EVAL_RUNS=1` took 10 minutes 23 seconds, with the sections researched in
+  parallel. Replaying that run from the cache took 46 seconds and called no
+  service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
+  and 123 Tavily searches. The Claude cost was not measured; check the
+  Anthropic Console after a run.
 - reviewing the tips and the overview: one Opus call each per run, plus 5
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between

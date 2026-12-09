@@ -18,6 +18,21 @@ def test_section_limits():
     }
 
 
+def test_section_pages():
+    # ADR-0007, FR-024: the websites each search reads, at most 15
+    pages = {key: BY_KEY[key].pages for key in BY_KEY}
+    assert pages == {
+        "attractions": 15,
+        "food": 10,
+        "museums": 10,
+        "sunset_spots": 10,
+        "bars": 10,
+        "neighborhoods": 7,
+        "stadiums": 7,
+        "tips": 10,
+    }
+
+
 def test_every_place_section_has_searches_and_guidance():
     places = ["attractions", "museums", "sunset_spots", "bars", "neighborhoods"]
     for key in [*places, "stadiums"]:
@@ -44,6 +59,27 @@ def test_section_searches():
 def test_only_bars_drops_lgbt_venues():
     # BR-006
     assert [s.key for s in SECTIONS if s.drops_lgbt_venues] == ["bars"]
+
+
+def test_only_stadiums_merge_tours():
+    # BR-013
+    assert [s.key for s in SECTIONS if s.merges_tours] == ["stadiums"]
+
+
+def test_stadiums_guidance_lists_the_tour_as_part_of_the_stadium():
+    # BR-013, AC-021
+    guidance = BY_KEY["stadiums"].guidance.lower()
+    assert "once under its own name" in guidance
+    assert "never its tour as a separate item" in guidance
+    assert "mention a tour of the stadium in its description" in guidance
+
+
+def test_stadiums_guidance_keeps_only_stadiums_in_use_in_the_city():
+    # FR-017, A-033, AC-022
+    guidance = BY_KEY["stadiums"].guidance.lower()
+    assert "in the city itself" in guidance
+    assert "leave out stadiums in other cities" in guidance
+    assert "former or demolished stadiums" in guidance
 
 
 def test_bars_guidance_asks_for_yearly_events_without_dates():

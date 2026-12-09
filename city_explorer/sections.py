@@ -16,6 +16,7 @@ class Section:
     guidance: str = ""  # what the page reader should list
     drops_lgbt_venues: bool = False  # BR-006: only the bars section
     drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
+    merges_tours: bool = False  # BR-013: only the stadiums section
     shows_photos: bool = True  # restaurants under dishes show their names only
     pages: int = 10  # pages each search reads, under FR-024's 15 (ADR-0007)
 
@@ -28,6 +29,10 @@ SECTIONS = [
         limit=15,  # FR-010
         guidance="the things every traveler must do and see: the most famous "
         "places, local activities and outdoor activities",
+        # FR-024's maximum. Keukenhof dropped out with 10 (ADR-0007), and is
+        # no longer tested (A-032); 15 stays for Dam Square and cycling, which
+        # ranked near the limit.
+        pages=15,
     ),
     Section(
         "food",
@@ -72,14 +77,23 @@ SECTIONS = [
         ),
         limit=6,  # FR-016
         guidance="the city's most important neighborhoods for travelers to explore",
+        pages=7,  # ADR-0007
     ),
     Section(
         "stadiums",
         "Soccer stadiums",
         queries=("soccer stadium tours and football matches in {city}",),
         limit=4,  # FR-017
-        guidance="soccer (football) stadiums where travelers can watch a game or "
-        "take a stadium tour",
+        # FR-017 and A-033: only stadiums in the city itself, the one exception
+        # to the prompt's rule that places outside the city count (BR-007).
+        guidance="soccer (football) stadiums in the city itself where travelers "
+        "can watch a game or take a stadium tour today. Leave out stadiums in "
+        "other cities, even when the page says they are easy to reach, and "
+        "former or demolished stadiums. List each stadium once under its own "
+        "name, never its tour as a separate item, and mention a tour of the "
+        "stadium in its description",
+        merges_tours=True,
+        pages=7,  # ADR-0007
     ),
     Section(
         "tips",
