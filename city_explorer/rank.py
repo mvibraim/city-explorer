@@ -50,9 +50,15 @@ def website(url: str) -> str:
 
 
 def normalize(name: str) -> str:
-    """Lowercase, no accents or punctuation: "Musée d'Orsay" -> "musee dorsay"."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    plain = re.sub(r"[^a-z0-9 ]", "", plain.lower())
+    """Lowercase, no accents or punctuation, in any script: "Musée d'Orsay" ->
+    "musee dorsay", and "浅草寺" stays "浅草寺"."""
+    # BR-017: keep the letters and digits of every script. Dropping all but
+    # ASCII turned "浅草寺" into "", so such an item was dropped and never
+    # matched its Google entry. NFKD splits an accent off its letter, and the
+    # accent is the combining mark we drop.
+    split = unicodedata.normalize("NFKD", name)
+    plain = "".join(c for c in split if not unicodedata.combining(c)).casefold()
+    plain = re.sub(r"[^\w\s]|_", "", plain)
     return " ".join(plain.split())
 
 

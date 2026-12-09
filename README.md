@@ -130,7 +130,9 @@ by its search name, see "How a section is ranked"), in ranking
 order until the section is full:
 
 - The top result is used only when its name matches the item's English or
-  local name, ignoring case, one containing the other. Otherwise the item
+  local name, one containing the other. Names are compared ignoring case,
+  accents and punctuation, in any script, so a Google entry named "浅草寺"
+  matches an item whose local name is "浅草寺" (BR-017). Otherwise the item
   shows without a link or photo, because a wrong link misleads more than a
   missing one.
 - A place Google lists as permanently closed is left out, and the next item
@@ -161,7 +163,7 @@ order, and each source adds photos only while the item has fewer than 3:
 3. **Google, other items:** a dish, activity or event that still has fewer
    than 3 photos is searched on Google Places as "<English name>, <city>". Its
    photos are taken only when Google's name is exactly the item's English or
-   local name, ignoring case and accents. A name that only contains it doesn't
+   local name, compared the same way in any script. A name that only contains it doesn't
    count: a shop called "Van Wonderen Stroopwafels" doesn't give the dish
    "Stroopwafel" its photos. The item gets the photos only, not the entry's
    links.
