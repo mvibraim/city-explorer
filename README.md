@@ -342,3 +342,21 @@ Today an eval run costs about:
   finding a repeat under another name, 6 Opus calls, a few cents.
 - merging names and spotting traps and closed places: 3 Opus calls on a fixed
   list of names and 6 short fixed pages read by Haiku, a few cents.
+
+### Checks
+
+GitHub Actions runs these checks on every pull request to `main` and every push
+to `main` (`.github/workflows/checks.yml`, ADR-0012):
+
+| Check | Command |
+|---|---|
+| Lint | `uv run ruff check --output-format=github .` |
+| Format | `uv run ruff format --check .` |
+| Build | `uv lock --check`, then `uv build` |
+
+The checks need no API key, and the tests stub every service, so they cost
+nothing. If Build fails on `uv lock --check`, run `uv lock` and commit
+`uv.lock`.
+
+The evals don't run on GitHub, because they need the keys and cost money. Run
+them on your machine.
