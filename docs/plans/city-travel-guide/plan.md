@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-09 at commit `8c277f40329e5a782d9b301b7af4b4d2a4f7c1f1`
+Approved: 2026-12-09 at commit `f9ca03293e737c41fb3ec2453445386b5ca33125`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -546,6 +546,27 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Extra checks:** render the Amsterdam guide from the cache, with no service calls. Click a restaurant's "Instagram" and "Google Maps" links under Apple pie in a PDF viewer.
 - **Commit:** `feat: show restaurant links after the name`
 
+### S23: Index as one small line without a heading
+- **Status:** `NOT STARTED`
+- **Covers:** FR-028, AC-023, AC-001 (index after the opening); A-037
+- **Depends on:** S22's merged code (`main` at `f9ca032`)
+- **Branch:** `feat/city-travel-guide-s23-compact-index`
+- **Scope:** the template only. Research doesn't change, so no service is called.
+  - **`templates/guide.html`:**
+    - The `<nav class="index">` loses its `<h2>Index</h2>`.
+    - The eight `<a href="#key">Heading (n)</a>` links sit in one `<p class="index">`, separated by " · " (FR-028).
+    - CSS: `.index` is 8 pt and `#888`, like `figcaption`, with a small top margin. `.index a` keeps the guide's red, with no underline and `white-space: nowrap`, so an entry such as "Museums (4)" never splits across lines. The old `.index p` rule goes away.
+  - **Unit test** (`tests/unit/test_pdf.py`, `test_the_index_follows_the_city_photos_and_links_each_section`): also checks that the opening has no "Index" heading and that the links are joined by " · ".
+  - **Integration tests** (`tests/integration/test_cli_pdf.py`):
+    - Line 139 checks that the overview comes before the index's "Touristic attractions (", which comes before the section heading of the same name, instead of looking for "Index".
+    - `test_the_index_links_inside_the_pdf` finds the index's page as the first page with "Touristic attractions (" instead of "Index".
+    - The PDF's text no longer contains "Index".
+  - **Docs:** README's opening paragraph says a small line after the opening lists the sections with their counts, and clicking an entry jumps to that section.
+- **Extra checks:**
+  - Render the Amsterdam guide from the cache, with no service calls. Look at the line under the city photos, and click two entries in a PDF viewer.
+  - Run the evals with `EVAL_RUNS=1` and the cache on; they make no service calls.
+- **Commit:** `feat: show the index as one small line without a heading`
+
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
 - **Cost and run time** (Q-001, Q-002 are still open):
@@ -571,5 +592,6 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Larger PDF** (S19, S20): up to 3 images per item instead of 1, each up to 800 px from Google or up to 5 MB from the web, can make the PDF several times larger. S19 and S20 record its size. If it grows too large to share, lower `photos.MAX_IMAGE_BYTES` or Google's `PHOTO_WIDTH` for item photos.
 - **Weak web photos** (S20): a place's web photos can be a map, a logo or another place nearby. They come after Google's for that reason, and S20's render is checked by eye.
 - **Index links in the PDF** (S18): Chromium normally keeps `#id` links as links inside the PDF. If the integration test finds none, S18 is set to `BLOCKED` and the index ships without links, or the spec changes.
+- **Index entries split in the PDF text** (S23): with the entries on one wrapping line, pypdf could extract an entry split across two lines, breaking the integration test's counts. `white-space: nowrap` keeps each entry whole; if the test still fails, S23 is set to `BLOCKED`.
 - **Footer hidden or overlapping** (S21): Chromium draws the footer in the bottom page margin. If a later change shrinks that margin, the page number is cut off or covers text. S21's render is checked by eye for that reason.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
