@@ -42,10 +42,12 @@ def test_every_place_section_has_searches_and_guidance():
 
 
 def test_section_searches():
-    # ADR-0005, ADR-0010: attractions, neighborhoods and sunset spots have two searches.
+    # ADR-0005, ADR-0010: neighborhoods and sunset spots have two searches,
+    # attractions three.
     assert BY_KEY["attractions"].queries == (
         "top things to do in {city}",
         "famous landmarks in {city}",
+        "unique things {city} is famous for",
     )
     assert BY_KEY["neighborhoods"].queries == (
         "best neighborhoods to explore in {city}",
@@ -58,6 +60,13 @@ def test_section_searches():
     for key in ["food", "museums", "bars", "stadiums"]:
         assert len(BY_KEY[key].queries) == 1, key
     assert BY_KEY["tips"].queries == ("practical tips for visiting {city}",)
+
+
+def test_attractions_guidance_asks_for_what_the_city_is_famous_for():
+    # FR-010, A-038: lists of landmarks rarely name what makes a city distinct.
+    guidance = BY_KEY["attractions"].guidance
+    for phrase in ["famous for", "few other places", "legal there"]:
+        assert phrase in guidance, phrase
 
 
 def test_only_bars_drops_lgbt_venues():
