@@ -198,7 +198,7 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
     assert any(page.images for page in pdf.pages)  # the photos are embedded
     text = "\n".join(page.extract_text() for page in pdf.pages)
     # the 3 city photos and the Rijksmuseum's, each with its credit
-    assert text.count("Photo: Jan de Vries · Google Maps") == 4
+    assert text.count("Jan de Vries (Google Maps)") == 4
 
     out = capsys.readouterr().out
     assert "Items without a photo:" in out
@@ -235,7 +235,7 @@ def test_items_that_are_not_places_get_a_web_photo(tmp_path, monkeypatch, capsys
     text = "\n".join(page.extract_text() for page in pdf.pages)
     body = after_index(text)
     attractions = body[: body.index("Food")]
-    assert "Photo: example.com" in attractions
+    assert "Photos: example.com" in attractions
     assert "  - Touristic attractions · Dam Square" not in capsys.readouterr().out
 
 
