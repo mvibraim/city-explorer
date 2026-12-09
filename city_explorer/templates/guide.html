@@ -4,101 +4,94 @@
   <meta charset="utf-8">
   <title>{{ guide.city }}</title>
   <style>
-    @page { margin: 18mm 16mm; }
+    @page { margin: 12mm 12mm 15mm; }
     body {
-      font-family: Georgia, "Times New Roman", serif;
-      color: #222;
-      line-height: 1.5;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.4;
+      color: #1f2933;
     }
-    h1 {
-      font-size: 44pt;
-      margin: 0;
-    }
+    a { color: #c0392b; text-decoration: none; }
+    p { margin: 0 0 4pt; }
+    h1 { font-size: 56pt; line-height: 1.05; margin: 0; }
+    /* No letter spacing: it breaks the PDF's text. */
     .created {
-      color: #666;
+      color: #c0392b;
       font-size: 11pt;
-      margin: 4pt 0 24pt;
+      margin: 6pt 0 14pt;
+      padding-bottom: 8pt;
+      border-bottom: 1px solid #d9d5d0;
     }
-    .overview {
-      font-size: 13pt;
-      margin: 0 0 24pt;
-    }
+    .overview { font-size: 12.5pt; margin: 0 0 16pt; }
     h2 {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 18pt;
-      border-bottom: 2px solid #c0392b;
-      padding-bottom: 4pt;
-      margin-top: 28pt;
+      font-size: 15pt;
+      margin: 18pt 0 8pt;
+      padding-left: 8pt;
+      border-left: 4px solid #c0392b;
       break-after: avoid;
     }
-    .item h3 { margin-bottom: 2pt; }
-    .where {
-      font-weight: bold;
-      margin-bottom: 0;
-    }
-    .restaurants { margin-top: 2pt; }
-    a { color: #c0392b; }
-    /* Up to 3 small photos side by side, each a third of the width, so a
-       single photo stays small (FR-005, FR-008). */
-    .photos {
-      display: flex;
-      gap: 4mm;
-      margin: 4pt 0;
-      break-inside: avoid;
-    }
-    .photos figure {
-      flex: 0 0 calc((100% - 8mm) / 3);
-      margin: 0;
-    }
+    /* Up to 3 photos side by side, each a third of the row, so a single
+       photo stays small (FR-005, FR-008). */
+    .photos { display: flex; gap: 1mm; }
     .photos img {
-      display: block;
-      width: 100%;
-      height: 45mm;
+      flex: 0 0 calc((100% - 2mm) / 3);
+      width: calc((100% - 2mm) / 3);
+      height: 24mm;
       object-fit: cover;
     }
-    figcaption {
-      color: #888;
-      font-size: 8pt;
+    .credits { color: #888; font-size: 6.5pt; margin: 2pt 0 0; }
+    .credits a { color: #888; }
+    /* Items are cards in 2 columns, read left to right in rank order (FR-020). */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4mm;
     }
-    .item { break-inside: avoid; }
-    .links { margin-top: 0; }
+    .item {
+      background: #f7f5f2;
+      border-radius: 3mm;
+      overflow: hidden;
+      break-inside: avoid;
+    }
+    .item .credits { padding: 0 3mm; }
+    .item .text { padding: 2mm 3mm 3mm; }
+    .item h3 { font-size: 11pt; margin: 0 0 2pt; }
+    .rank { color: #c0392b; }
+    .links, .where, .restaurants { font-size: 8.5pt; }
+    .where { font-weight: bold; margin: 4pt 0 0; }
+    .restaurants { margin: 2pt 0 0; padding-left: 16pt; }
+    .tips { columns: 2; column-gap: 8mm; padding-left: 16pt; }
+    .tips li { break-inside: avoid; margin-bottom: 4pt; }
+    .tips li::marker { color: #c0392b; font-weight: bold; }
     /* The opening fills the first page, with the index at its bottom (FR-028). */
     .opening {
       display: flex;
       flex-direction: column;
-      height: 255mm;
+      height: 267mm;
       break-after: page;
     }
+    .opening .photos img { height: 62mm; }
+    .opening .credits { margin-bottom: 8pt; }
     .index {
       color: #888;
-      font-size: 8pt;
+      font-size: 8.5pt;
       margin: auto 0 0;
+      padding-top: 6pt;
+      border-top: 1px solid #d9d5d0;
     }
-    .index a {
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .empty {
-      color: #888;
-      font-style: italic;
-    }
+    .index a { white-space: nowrap; }
+    .empty { color: #888; font-style: italic; }
   </style>
 </head>
 <body>
-  {# A photo with its credit: a Google photo's photographer, which Google
-     requires, or a web photo's website. #}
-  {% macro figure(photo, alt) %}
-  <figure>
-    <img src="{{ photo.data_uri }}" alt="{{ alt }}">
-    <figcaption>Photo: {% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} · {{ photo.source }}{% endif %}</figcaption>
-  </figure>
-  {% endmacro %}
-
-  {# The city's photos or an item's, in one row (FR-005, FR-008). #}
+  {# The city's photos or an item's, in one row, with one line crediting them:
+     a Google photo's photographer, which Google requires, or a web photo's
+     website (FR-005, FR-008). #}
   {% macro photo_row(photos, alt) %}
   <div class="photos">
-    {% for photo in photos %}{{ figure(photo, alt) }}{% endfor %}
+    {% for photo in photos %}<img src="{{ photo.data_uri }}" alt="{{ alt }}">{% endfor %}
   </div>
+  <p class="credits">Photos: {% for photo in photos %}{% if not loop.first %}, {% endif %}{% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} ({{ photo.source }}){% endif %}{% endfor %}</p>
   {% endmacro %}
 
   {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
@@ -133,10 +126,12 @@
       {% endfor %}
     </ol>
     {% else %}
+    {% if part.items %}<div class="cards">{% endif %}
     {% for item in part.items %}
     <div class="item">
-      <h3>{{ loop.index }}. {{ item.title }}</h3>
       {% if item.photos %}{{ photo_row(item.photos, item.title) }}{% endif %}
+      <div class="text">
+      <h3><span class="rank">{{ loop.index }}.</span> {{ item.title }}</h3>
       <p>{{ item.description }}</p>
       {% if item.maps_url %}
       <p class="links"><a href="{{ item.maps_url }}">Google Maps</a>{{ instagram(item) }}</p>
@@ -151,10 +146,12 @@
         {% endfor %}
       </ol>
       {% endif %}
+      </div>
     </div>
     {% else %}
     <p class="empty">Nothing found for this section.</p>
     {% endfor %}
+    {% if part.items %}</div>{% endif %}
     {% endif %}
   </section>
   {% endfor %}

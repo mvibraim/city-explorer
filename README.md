@@ -168,11 +168,13 @@ activity or event makes one Tavily image search, and up to one more Tavily
 search and one Google Places search when it comes up short. A place makes one
 Tavily image search only when Google gave it fewer than 3 photos.
 
-The opening shows the city's first 3 photos on Google. Each item's photos show
-the same way: up to 3 in a row, 45 mm tall, each a third of the page's width,
-so a single photo stays small. An item with 1 or 2 photos shows those. An item
-without a photo still shows, and the terminal lists it at the end under "Items
-without a photo".
+The opening shows the city's first 3 photos on Google, 62 mm tall, side by
+side. Items are cards, two per row, read left to right in rank order. Each
+card shows up to 3 photos in a row, 24 mm tall and a third of the card's width
+each, so a single photo stays small. One line under each row credits its
+photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
+2 photos shows those. An item without a photo still shows, and the terminal
+lists it at the end under "Items without a photo".
 
 ## How a section is ranked
 

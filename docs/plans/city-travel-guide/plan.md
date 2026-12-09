@@ -597,7 +597,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `fix: key cached Claude answers by their schema too`
 
 ### S25: Lay out the guide as compact two-column cards
-- **Status:** `TODO`
+- **Status:** `READY FOR HUMAN REVIEW` — 263 unit and integration tests and ruff pass. Amsterdam rendered from the cache: .cache/ stays at 708 files, 11 pages (28 before), 84 MB. Evals with `EVAL_RUNS=1` and the cache on: 32 of 33 pass. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails (3 weak tips, at most 1 allowed). The engineer accepted it as outside S25 (2026-12-09), because the template doesn't touch tips research or the judge. Check it at audit with `NO_CACHE=1`.
 - **Covers:** FR-005, FR-008, FR-019, FR-020, FR-027, FR-028, FR-030, AC-001, AC-002, AC-023, AC-026. The requirements don't change, only how they look.
 - **Depends on:** S24's merged code (`main` at `63bccd3`)
 - **Branch:** `feat/city-travel-guide-s25-compact-cards`

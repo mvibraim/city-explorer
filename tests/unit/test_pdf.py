@@ -132,7 +132,7 @@ def test_a_place_shows_its_photo_credit_and_maps_link():
 
     html = render_html(guide)
 
-    item = html[html.index("<h3>1. Rijksmuseum</h3>") :]
+    item = html[html.index('<div class="item">') :]
     assert 'src="data:image/jpeg;base64,anBlZw=="' in item
     assert "Jan de Vries" in item and "Google Maps" in item
     assert '<a href="https://maps.google.com/?cid=1&amp;x=2">' in item
@@ -147,9 +147,10 @@ def test_an_item_shows_its_3_photos_in_one_row_like_the_city():
 
     html = render_html(guide)
 
-    item = html[html.index("<h3>1. Rijksmuseum</h3>") :]
+    item = html[html.index('<div class="item">') :]
     row = item[item.index('<div class="photos">') : item.index("Dutch art.")]
-    assert row.count("<img") == 3
+    assert row.count("<img") == 3 and row.count('class="credits"') == 1
+    assert "<figure" not in html
     opening = html[: html.index("<h2>")]
     assert opening.count('<div class="photos">') == 1 and opening.count("<img") == 3
     assert "85mm" not in html
@@ -162,7 +163,7 @@ def test_a_photo_without_a_credit_link_shows_the_name():
         Item("Rijksmuseum", "", photos=[Photo("data:image/png;base64,", "Jan")])
     ]
 
-    assert "Photo: Jan · Google Maps" in render_html(guide)
+    assert "Photos: Jan (Google Maps)" in render_html(guide)
 
 
 def test_an_item_without_a_photo_or_link_still_shows():
@@ -173,7 +174,7 @@ def test_an_item_without_a_photo_or_link_still_shows():
 
     html = render_html(guide)
 
-    item = html[html.index("<h3>1. Tiny Museum</h3>") :]
+    item = html[html.index('<div class="item">') :]
     assert "<img" not in item and "<a " not in item
 
 
@@ -272,7 +273,7 @@ def test_a_web_photo_credits_its_website():
 
     html = render_html(guide)
 
-    assert 'Photo: <a href="https://example.com/a.jpg">example.com</a></fig' in html
+    assert 'Photos: <a href="https://example.com/a.jpg">example.com</a></p>' in html
     assert "Google Maps" not in html
 
 
@@ -325,9 +326,9 @@ def test_item_titles_start_with_their_rank():
     html = render_html(guide)
 
     positions = [
-        html.index("<h3>1. Rijksmuseum</h3>"),
-        html.index("<h3>2. Van Gogh Museum</h3>"),
-        html.index("<h3>3. NEMO</h3>"),
+        html.index('<h3><span class="rank">1.</span> Rijksmuseum</h3>'),
+        html.index('<h3><span class="rank">2.</span> Van Gogh Museum</h3>'),
+        html.index('<h3><span class="rank">3.</span> NEMO</h3>'),
     ]
     assert positions == sorted(positions)
 
@@ -353,3 +354,26 @@ def test_the_index_follows_the_city_photos_and_links_each_section():
     opening = html[: html.index("<section")]
     assert "Index" not in opening
     assert " · ".join(f'<a href="#{key}">{text}</a>' for key, text in links) in html
+
+
+def test_a_sections_items_sit_in_one_cards_div_in_rank_order():
+    # FR-020: the grid reads left to right, so the HTML order is the rank
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item("Rijksmuseum"), Item("NEMO")]
+
+    html = render_html(guide)
+
+    section = html[html.index('id="museums"') : html.index('id="stadiums"')]
+    assert section.count('<div class="cards">') == 1
+    assert section.index("Rijksmuseum") < section.index("NEMO")
+
+
+def test_an_empty_section_has_a_note_and_no_cards_div():
+    # FR-021
+    guide = make_guide()
+
+    html = render_html(guide)
+
+    assert "Nothing found for this section." in html
+    assert 'class="cards"' not in html
