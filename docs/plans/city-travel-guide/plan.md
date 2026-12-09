@@ -423,7 +423,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show a stadium's tour as part of the stadium`
 
 ### S18: Index, section counts and rank numbers
-- **Status:** `READY FOR HUMAN REVIEW`
+- **Status:** `DONE`
 - **Covers:** FR-018, FR-019, FR-020 (rank numbers), FR-027, FR-028, AC-001 (index), AC-002 (numbers), AC-023
 - **Depends on:** S17's merged code
 - **Branch:** `feat/city-travel-guide-s18-index-and-numbers`
