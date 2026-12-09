@@ -21,7 +21,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | ID | Observable behavior | Source | Basis |
 |---|---|---|---|
 | FR-001 | The traveler starts the agent in a terminal and gives only a city name; nothing else is required. | `brief/city-explorer.txt § AI Agent answer structure` | EXPLICIT |
-| FR-002 | The traveler may add the country ("City, Country"). If the name matches several cities, the terminal lists them and the traveler picks one before research starts. If it matches no city, the terminal explains this and no PDF is created. | A-005 | ASSUMPTION |
+| FR-002 | The traveler may add the country, state or region ("City, Country", "City, State"). Any city or town that travelers visit can be found, however small. If the name matches several cities, the terminal lists them and the traveler picks one before research starts. Each is listed with its country, and with its state or region too when another city of that name is in the same country, such as "Portland, Maine, United States". If it matches no city, the terminal explains this and no PDF is created. | A-005; A-040; A-041 | ASSUMPTION |
 | FR-003 | The agent delivers the guide as one PDF file, written in English. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-004 | The guide shows the date it was created. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-005 | The guide starts with the city name as its title, followed by a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. | `§ AI Agent answer structure` | EXPLICIT |
@@ -44,7 +44,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-022 | An item for which fewer than 3 photos were found still appears, with the photos found, or without a photo when none was found. | A-004; A-034 | ASSUMPTION |
 | FR-023 | While researching, the terminal shows progress. At the end it shows where the PDF was saved and lists what is missing: empty sections, failed research and items without a photo. | A-004, A-018 | ASSUMPTION |
 | FR-024 | Each search reads at most 15 websites. | `§ How to search` | EXPLICIT |
-| FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. | `§ How to search`; A-007 | ASSUMPTION |
+| FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. The main local language is the one most of the city's local travel pages are written in, such as Spanish for Barcelona. | `§ How to search`; A-007; A-043 | ASSUMPTION |
 | FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
 | FR-027 | Each section's heading shows how many items it holds, such as "Food (10)". An empty section shows "(0)". | A-034 | ASSUMPTION |
 | FR-028 | After the opening (title, date, overview and city photos) comes an index: the eight sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. | A-034; A-037 | ASSUMPTION |
@@ -70,6 +70,8 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When any source mentions the tour, the stadium's description mentions it. | A-030 | ASSUMPTION |
 | BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
 | BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
+| BR-016 | Every web search and Google Maps lookup names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040 | ASSUMPTION |
+| BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -333,6 +335,47 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** the description read from that page mentions it.  
 **Source:** A-038
 
+### AC-033 — Same city name in one country
+
+**Covers:** FR-002  
+**Given** the traveler enters "Portland"  
+**When** the agent starts  
+**Then** the terminal lists Portland, Oregon, United States and Portland, Maine, United States, so the traveler can tell them apart, and asks which one.  
+**Source:** A-040
+
+### AC-034 — Searches name the chosen city
+
+**Covers:** FR-002, BR-016  
+**Given** the traveler picks Valencia, Venezuela, or Portland, Maine  
+**When** the sections are researched  
+**Then** every web search and Google Maps lookup names the city as "Valencia, Venezuela" or "Portland, Maine", and the reader is told which city the guide is for.  
+**Given** the traveler enters "Amsterdam", or picks Valencia, Spain  
+**When** the sections are researched  
+**Then** the searches name the city as "Amsterdam" or "Valencia", as before.  
+**Source:** A-040
+
+### AC-035 — Small cities travelers visit
+
+**Covers:** FR-002  
+**Given** the traveler enters "Dubrovnik" or "Hallstatt"  
+**When** the agent starts  
+**Then** the city is found, and research starts with no question.  
+**Given** the traveler enters "Amsterdam"  
+**When** the agent starts  
+**Then** only Amsterdam, Netherlands is found; small places of the same name that travelers rarely visit, such as Amsterdam, New York, are not listed.  
+**Source:** A-041
+
+### AC-036 — Names in another script
+
+**Covers:** BR-009, BR-014, BR-017  
+**Given** a place whose local name is "浅草寺", and a Google Maps entry for it named "浅草寺"  
+**When** the place's links and photos are looked up  
+**Then** the entry is the place's own: it gets its Maps link and photos.  
+**Given** an item whose English name is written only in another script  
+**When** the section is ranked  
+**Then** the item is ranked like any other, not dropped.  
+**Source:** A-042
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -384,6 +427,10 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-037 | The index is one compact line instead of a headed list: its entries sit side by side in small text like the photo credits, with no "Index" heading. | Engineer (brief author), 2026-12-09 | FR-028, AC-023 |
 | A-038 | The Amsterdam guide of 2026-12-09 showed no coffeeshops, and its Red Light District description didn't mention sex work, though both are legal there and special to the city. The cached research showed why: coffeeshops were on 5 of 59 attraction pages and ranked 54th, and the Red Light District's description came from a page whose summary left out its windows. So attractions also cover what the city is famous for that few other places have, found by a search that works for any city (ADR-0010), and an attraction's description says what makes it special. Coffeeshops are not a must-include item, because the engineer doesn't require them in every run. The Red Light District's description is not checked in the Amsterdam guide either, because it depends on which page ranks the item highest; only the fixed-page case checks it (engineer, 2026-12-09). LuminAir stays out of the sunset test (A-025), though sunset spots now also search rooftop bars and sky bars. | Engineer (brief author), 2026-12-09 | FR-010, BR-015, AC-032 |
 | A-039 | Attractions show up to 20 items and sunset spots up to 8, not the brief's 15 and 5, because the engineer wants more of each. Searches and pages per search don't change, so the extra items come from lower in the same ranking. The guide gets about 1–2 pages longer and makes about 8 more Google Places lookups with photos. The Amsterdam must-include lists don't change: LuminAir and Coffeeshops stay out (A-025, A-038). This departs from the brief's limits. | Engineer (brief author), 2026-12-09 | FR-010, FR-014, AC-002 |
+| A-040 | A review of 2026-12-09 found that every search named the city by its name alone. So a guide for Valencia, Venezuela searched "top things to do in Valencia" and read pages about Valencia, Spain. Two cities of one name in one country, such as Portland, Oregon and Portland, Maine, were also listed the same way, "Portland, United States", and the traveler couldn't tell them apart. The city now has a state or region, shown when needed, and a search name (BR-016, ADR-0011). The best-known city of a name keeps its name alone, so Amsterdam's searches and must-include lists don't change. | Engineer (brief author), 2026-12-09 | FR-002, BR-016, AC-033, AC-034 |
+| A-041 | Any city or town that travelers visit can be found, however small, because many famous places have fewer than 100,000 people, such as Dubrovnik, Lucerne, Bath and Hallstatt. The rule of about 100,000 people, which was never in this spec, is dropped. A small place that shares its name with a better-known city is listed only when travelers often visit it, so the list of matches stays short. | Engineer (brief author), 2026-12-09 | FR-002, AC-035 |
+| A-042 | Names were compared only in Latin letters: every other letter was dropped, so "浅草寺" became empty. A place whose local name and Google Maps entry are in Japanese, Greek or Cyrillic could never match on its local name and lost its links and Google photos, and an item whose English name had no Latin letters was dropped. Names are now compared in every script. Latin names compare as before, so Amsterdam's ranking doesn't change. | Engineer (brief author), 2026-12-09 | BR-009, BR-014, BR-017, AC-036 |
+| A-043 | Each city is researched in one local language, as A-007 says: the language most of its local travel pages are written in. For a city with two languages, it is the one with more pages, such as Spanish for Barcelona, French for Brussels and French for Montreal. Searching every local language would add one search per language for every section. | Engineer (brief author), 2026-12-09 | FR-025, AC-017 |
 
 ## Open questions
 
