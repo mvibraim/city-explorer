@@ -1,6 +1,7 @@
+import httpx
 import pytest
 
-from city_explorer import cache, photos
+from city_explorer import cache, photos, places
 
 
 class NoImages:
@@ -16,6 +17,16 @@ class NoImages:
 @pytest.fixture(autouse=True)
 def no_web_photos(monkeypatch):
     monkeypatch.setattr(photos, "TavilySearch", NoImages)
+
+
+@pytest.fixture(autouse=True)
+def no_google(monkeypatch):
+    """Google Places finds nothing, so no test calls Google; test_places.py
+    stubs its own answers. Each test starts with no remembered answers."""
+    nothing = httpx.MockTransport(lambda request: httpx.Response(200, json={}))
+    monkeypatch.setattr(places, "http", httpx.Client(transport=nothing))
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
+    places.forget_answers()
 
 
 @pytest.fixture(autouse=True)

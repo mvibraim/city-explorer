@@ -1,3 +1,5 @@
+import base64
+
 import httpx
 import pytest
 
@@ -92,15 +94,99 @@ def test_two_links_with_the_same_bytes_count_once(web):
     assert [p.credit_url for p in item.photos] == [urls[0], urls[2]]
 
 
-def test_web_photos_returns_at_most_the_number_wanted(web):
+def test_an_item_with_2_photos_takes_1_more(web):
     urls = [f"https://a.com/{n}.jpg" for n in range(1, 4)]
     web["images"]["Stroopwafel Amsterdam"] = urls
     for n, url in enumerate(urls):
         web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
+    item = dish("Stroopwafel")
+    item.photos = [Photo(f"data:image/jpeg;base64,x{n}", "Jan") for n in range(2)]
 
-    found = photos.web_photos(dish("Stroopwafel"), AMSTERDAM, 1)
+    photos.add_web_photos([item], AMSTERDAM)
 
-    assert [p.credit_url for p in found] == urls[:1]
+    assert [p.credit_url for p in item.photos[2:]] == urls[:1]
+    assert web["fetched"] == urls[:1]
+
+
+def a_place(google_photos):
+    """A place with `google_photos` photos from Google, each with its own bytes."""
+    shown = [
+        Photo(
+            f"data:image/jpeg;base64,{base64.b64encode(f'g{n}'.encode()).decode()}",
+            "Jan",
+        )
+        for n in range(google_photos)
+    ]
+    return Item("Rijksmuseum", english_name="Rijksmuseum", is_place=True, photos=shown)
+
+
+def test_a_place_with_1_google_photo_gets_2_web_photos_after_it(web):
+    # AC-024, FR-029: the Google photo first, then the web
+    urls = [f"https://a.com/{n}.jpg" for n in range(1, 4)]
+    web["images"]["Rijksmuseum Amsterdam"] = urls
+    for n, url in enumerate(urls):
+        web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
+    item = a_place(1)
+    google = item.photos[0]
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert item.photos[0] == google
+    assert [p.credit_url for p in item.photos[1:]] == urls[:2]
+
+
+def test_a_web_image_the_item_already_shows_is_skipped(web):
+    # BR-014: the web copy of the Google photo counts once
+    urls = ["https://a.com/copy.jpg", "https://a.com/2.jpg", "https://a.com/3.jpg"]
+    web["images"]["Rijksmuseum Amsterdam"] = urls
+    web["served"][urls[0]] = (200, "image/png", b"g0")  # the Google photo's bytes
+    web["served"][urls[1]] = (200, "image/jpeg", b"two")
+    web["served"][urls[2]] = (200, "image/jpeg", b"three")
+    item = a_place(1)
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert [p.credit_url for p in item.photos[1:]] == urls[1:]
+
+
+def test_the_local_name_is_searched_when_the_english_name_falls_short(web):
+    # ADR-0008: a dish with 1 English result tries its Dutch name next
+    web["images"]["Pea soup Amsterdam"] = ["https://a.com/1.jpg"]
+    web["images"]["Erwtensoep Amsterdam"] = [
+        "https://b.com/1.jpg",
+        "https://b.com/2.jpg",
+    ]
+    web["served"]["https://a.com/1.jpg"] = JPEG
+    web["served"]["https://b.com/1.jpg"] = (200, "image/jpeg", b"b1")
+    web["served"]["https://b.com/2.jpg"] = (200, "image/jpeg", b"b2")
+    item = Item("Pea soup", english_name="Pea soup", local_name="Erwtensoep")
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert web["queries"] == ["Pea soup Amsterdam", "Erwtensoep Amsterdam"]
+    assert [p.credit_url for p in item.photos] == [
+        "https://a.com/1.jpg",
+        "https://b.com/1.jpg",
+        "https://b.com/2.jpg",
+    ]
+
+
+def test_the_local_name_is_not_searched_when_it_is_the_same(web):
+    item = Item("Bitterballen", english_name="Bitterballen", local_name="bitterballen")
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert web["queries"] == ["Bitterballen Amsterdam"]
+
+
+def test_a_place_is_not_searched_by_its_local_name(web):
+    # ADR-0008: a place's second source is the web in English only
+    item = a_place(0)
+    item.local_name = "Rijksmuseum Amsterdam"
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert web["queries"] == ["Rijksmuseum Amsterdam"]
 
 
 def test_the_search_asks_tavily_for_images(web):
@@ -167,16 +253,16 @@ def test_only_web_links_are_downloaded(web):
     assert web["fetched"] == []
 
 
-def test_places_and_items_with_3_photos_are_not_searched(web):
-    # Places get their photos from Google Places (S08).
-    place = Item("Rijksmuseum", english_name="Rijksmuseum", is_place=True)
-    google = [Photo(f"data:image/jpeg;base64,{n}", "Jan") for n in range(3)]
-    shown = Item("Vondelpark", english_name="Vondelpark", photos=list(google))
+def test_items_with_3_photos_are_not_searched(web):
+    place = a_place(3)
+    google = list(place.photos)
+    shown = Item("Vondelpark", english_name="Vondelpark", local_name="Vondelpark NL")
+    shown.photos = list(google)
 
     photos.add_web_photos([place, shown], AMSTERDAM)
 
     assert web["queries"] == []
-    assert place.photos == [] and shown.photos == google
+    assert place.photos == google and shown.photos == google
 
 
 def test_a_failed_search_leaves_the_item_without_a_photo(web, capsys):

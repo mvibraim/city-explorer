@@ -1,5 +1,6 @@
 """Plain data for one guide: the city, its creation date and its sections."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -27,6 +28,26 @@ class Item:
     maps_url: str = ""  # the place's own Google Maps entry, when found (BR-009)
     instagram_url: str = ""  # its own Instagram profile, when found (BR-009)
     photos: list[Photo] = field(default_factory=list)  # up to 3 (FR-008, FR-022)
+
+
+def image_of(photo: Photo) -> str:
+    """The photo's image bytes, base64, whatever its content type."""
+    return photo.data_uri.partition(",")[2]
+
+
+def add_photos(item: Item, found: Iterable[Photo | None]) -> None:
+    """Add the photos `found` to the item until it has 3, skipping a missing one
+    and any image the item already shows (BR-014). `found` is read only while
+    the item has room, so no more photos are downloaded than it needs."""
+    if len(item.photos) >= MAX_PHOTOS:
+        return
+    shown = {image_of(p) for p in item.photos}
+    for photo in found:
+        if photo and image_of(photo) not in shown:
+            item.photos.append(photo)
+            shown.add(image_of(photo))
+            if len(item.photos) >= MAX_PHOTOS:
+                return
 
 
 @dataclass

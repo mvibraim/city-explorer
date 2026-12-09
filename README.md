@@ -7,8 +7,9 @@ creation date, a short overview of the city and the eight sections, all
 researched: touristic attractions, museums, sunset spots, bars, parties,
 concerts and festivals, neighborhoods, soccer stadiums, food and practical tips.
 The opening shows 3 photos of the city. Each item shows up to 3 small photos
-side by side, like the city's: a place its first 3 Google photos, and dishes,
-activities and events up to 3 web images, skipping repeats. Places link to
+side by side, like the city's, from both Google Maps and the web: a place its
+Google photos first, and dishes, activities and events web images first,
+skipping repeats. Places link to
 Google Maps and, when their website names one, to their Instagram profile.
 After the opening, an
 index lists the sections with their item counts, and clicking an entry in the
@@ -142,12 +143,28 @@ order until the section is full:
   twice, such as a restaurant under two dishes, reuses the first answers. A
   failed search is asked again the next time.
 
-Dishes, activities and events aren't places, so they get up to 3 photos from
-the web: Tavily's image results for "<item> <city>", in order, each one that
-downloads as an image of at most 5 MB, credited to its website. A link whose
-image is the same as one already taken is skipped, because sites often reuse
-an image under several links. That is one more Tavily search per item, about
-25 per guide.
+Each item looks for its photos on both Google Maps and the web, in a fixed
+order, and each source adds photos only while the item has fewer than 3:
+
+1. **Google, places:** a place's first 3 Google photos, as above.
+2. **Web, every item:** Tavily's image results for "<English name> <city>", in
+   order, each one that downloads as an image of at most 5 MB, credited to its
+   website. A dish, activity or event that still has fewer than 3 photos also
+   tries "<local name> <city>", when the local name differs. A place doesn't,
+   because its Google photos already came first.
+3. **Google, other items:** a dish, activity or event that still has fewer
+   than 3 photos is searched on Google Places as "<English name>, <city>". Its
+   photos are taken only when Google's name is exactly the item's English or
+   local name, ignoring case and accents. A name that only contains it doesn't
+   count: a shop called "Van Wonderen Stroopwafels" doesn't give the dish
+   "Stroopwafel" its photos. The item gets the photos only, not the entry's
+   links.
+
+An image the item already shows, with the same bytes, is skipped by every
+source, because sites often reuse an image under several links. A dish,
+activity or event makes one Tavily image search, and up to one more Tavily
+search and one Google Places search when it comes up short. A place makes one
+Tavily image search only when Google gave it fewer than 3 photos.
 
 The opening shows the city's first 3 photos on Google. Each item's photos show
 the same way: up to 3 in a row, 45 mm tall, each a third of the page's width,
@@ -275,6 +292,11 @@ Today an eval run costs about:
   service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
   and 123 Tavily searches. The Claude cost was not measured; check the
   Anthropic Console after a run.
+- photos from both sources (S20): measured on 2026-12-09 on top of a full
+  cache, the Amsterdam guide made 7 more Tavily image searches, for the items
+  with fewer than 3 photos, and no Google Places search, because the web filled
+  every item. An item still short after the web would cost one more Google
+  search, plus up to 3 photo downloads at about $7 per 1,000. No Claude calls.
 - reviewing the tips and the overview: one Opus call each per run, plus 5
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between

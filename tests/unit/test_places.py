@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -6,7 +7,7 @@ import pytest
 
 from city_explorer import places
 from city_explorer.city import City
-from city_explorer.guide import Item
+from city_explorer.guide import Item, Photo
 
 AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
 VIEWPORT = {
@@ -51,7 +52,7 @@ def google(monkeypatch):
     its query; a photo downloads as a JPEG unless its name is in `broken`. A
     place's website answers from `sites`, keyed by URL, or with a 404."""
     calls = {"found": {}, "searches": [], "photos": [], "broken": set()}
-    calls |= {"sites": {}, "fetched": []}
+    calls |= {"sites": {}, "fetched": [], "content": {}}
 
     def handler(request):
         if request.url.host != "places.googleapis.com":
@@ -70,10 +71,12 @@ def google(monkeypatch):
             return httpx.Response(200, json={"places": [result]} if result else {})
         name = request.url.path.removeprefix("/v1/").removesuffix("/media")
         calls["photos"].append((name, request.url.params))
-        if name.rsplit("/", 1)[-1] in calls["broken"]:
+        short = name.rsplit("/", 1)[-1]
+        if short in calls["broken"]:
             return httpx.Response(404)
+        content = calls["content"].get(short, b"jpeg")
         return httpx.Response(
-            200, content=b"jpeg", headers={"content-type": "image/jpeg"}
+            200, content=content, headers={"content-type": "image/jpeg"}
         )
 
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
@@ -516,3 +519,110 @@ def test_a_failed_photo_download_is_not_saved(google, disk_cache):
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
 
     assert item.photos != []
+
+
+# Google photos for items that aren't places (FR-029, BR-014, ADR-0008)
+
+
+def a_dish(english, local=None, shown=0):
+    """A dish with `shown` web photos already, each with its own bytes."""
+    web = [
+        Photo(f"data:image/jpeg;base64,d2Vi{n}", "a.com", source="")
+        for n in range(shown)
+    ]
+    return Item(
+        english, "", english_name=english, local_name=local or english, photos=web
+    )
+
+
+def three_photos(google, names=("g1", "g2", "g3")):
+    for n, name in enumerate(names):
+        google["content"][name] = f"google{n}".encode()
+    return names
+
+
+def test_a_dish_gets_google_photos_from_an_exactly_matching_maps_entry(google):
+    # FR-029: the web gave 1 image, Google's exact match fills the other 2
+    names = three_photos(google)
+    google["found"]["Bitterballen, Amsterdam"] = place("Bitterballen", photos=names)
+    item = a_dish("Bitterballen", shown=1)
+
+    places.add_google_photos([item], AMSTERDAM)
+
+    assert len(item.photos) == 3
+    assert item.photos[0].source == ""  # the web photo stays first
+    assert [p.credit_url for p in item.photos[1:]] == [
+        "https://maps.google.com/contrib/g1",
+        "https://maps.google.com/contrib/g2",
+    ]
+    assert len(google["photos"]) == 2  # stops once the item has 3
+    assert item.maps_url == ""  # a dish gets photos only, no link (BR-009)
+
+
+def test_the_dish_search_asks_for_names_and_photos_only(google):
+    places.add_google_photos([a_dish("Bitterballen")], AMSTERDAM)
+
+    [(body, headers)] = [s for s in google["searches"] if "Bitter" in s[0]["textQuery"]]
+    assert body["textQuery"] == "Bitterballen, Amsterdam"
+    assert body["locationBias"] == {"rectangle": VIEWPORT}
+    assert headers["X-Goog-FieldMask"] == "places.displayName,places.photos"
+
+
+def test_a_maps_entry_that_only_contains_the_dish_gives_no_photo(google):
+    # AC-024, BR-014: a shop named after the dish isn't the dish
+    names = three_photos(google)
+    google["found"]["Stroopwafel, Amsterdam"] = place(
+        "Van Wonderen Stroopwafels", photos=names
+    )
+    item = a_dish("Stroopwafel")
+
+    places.add_google_photos([item], AMSTERDAM)
+
+    assert item.photos == []
+    assert google["photos"] == []
+
+
+def test_the_exact_match_ignores_case_accents_and_takes_the_local_name(google):
+    names = three_photos(google)
+    google["found"]["Pea soup, Amsterdam"] = place("ERWTENSOEP", photos=names)
+    item = a_dish("Pea soup", "Erwtensoep")
+
+    places.add_google_photos([item], AMSTERDAM)
+
+    assert len(item.photos) == 3
+
+
+def test_a_google_photo_the_dish_already_shows_is_skipped(google):
+    # BR-014: an item never shows the same image twice
+    names = three_photos(google)
+    google["content"]["g1"] = b"web0"  # the same bytes as the web photo
+    google["found"]["Bitterballen, Amsterdam"] = place("Bitterballen", photos=names)
+    web = Photo("data:image/png;base64," + base64.b64encode(b"web0").decode(), "a.com")
+    item = Item("Bitterballen", english_name="Bitterballen", photos=[web])
+
+    places.add_google_photos([item], AMSTERDAM)
+
+    assert [p.credit_url for p in item.photos[1:]] == [
+        "https://maps.google.com/contrib/g2",
+        "https://maps.google.com/contrib/g3",
+    ]
+
+
+def test_places_and_items_with_3_photos_get_no_google_search(google):
+    place_item = a_place("Rijksmuseum")
+    full = a_dish("Bitterballen", shown=3)
+
+    places.add_google_photos([place_item, full], AMSTERDAM)
+
+    assert google["searches"] == []
+    assert place_item.photos == [] and len(full.photos) == 3
+
+
+def test_a_failed_google_search_leaves_the_dish_as_it_was(google, capsys):
+    google["found"]["Bitterballen, Amsterdam"] = "error"
+    item = a_dish("Bitterballen", shown=1)
+
+    places.add_google_photos([item], AMSTERDAM)
+
+    assert len(item.photos) == 1
+    assert "photo lookup failed for Bitterballen" in capsys.readouterr().out

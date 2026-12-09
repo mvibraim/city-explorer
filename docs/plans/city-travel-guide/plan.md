@@ -484,7 +484,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show up to 3 small photos per item, side by side`
 
 ### S20: Look for photos on both Google Maps and the web
-- **Status:** `NOT STARTED`
+- **Status:** `READY FOR HUMAN REVIEW — the Amsterdam guide, rendered from the cache (2026-12-09): 58 items show photos, all 58 have 3 (S19: 51 with 3, 1 with 2, 6 with none), none has 2, 1 or 0; 28 pages (S19: 26); the PDF is 67.3 MB (S19: 55.6 MB). The evals with EVAL_RUNS=1 and the cache on passed 33/33 in 94 s. The cache gained 7 Tavily image searches and nothing else: no Google search was needed, because the web filled every item. The engineer has still to look at the photos from the new source, such as a map or a logo for a place.`
 - **Covers:** FR-029, BR-014, AC-013, AC-024; ADR-0008
 - **Depends on:** S19
 - **Branch:** `feat/city-travel-guide-s20-photos-from-both-sources`
