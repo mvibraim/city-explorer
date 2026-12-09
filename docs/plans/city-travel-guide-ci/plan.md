@@ -96,7 +96,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `ci: run the unit and integration tests on every pull request`
 
 ### S03: Audit the dependencies and update them weekly
-- **Status:** `DONE`. Local checks passed on 2026-12-09: all test commands, `uv audit` (no known vulnerabilities in 67 packages), `actionlint` on the workflow, and `dependabot.yml` against its schema. On a scratch copy with a stale lock, `uv audit` passed and `uv lock --check` failed, so only Build fails then (AC-039). The three extra checks on GitHub need the branch pushed or merged and have not run yet.
+- **Status:** `DONE`. Local checks passed on 2026-12-09: all test commands, `uv audit` (no known vulnerabilities in 67 packages), `actionlint` on the workflow, and `dependabot.yml` against its schema. On a scratch copy with a stale lock, `uv audit` passed and `uv lock --check` failed, so only Build fails then (AC-039). The three extra checks on GitHub need the branch pushed or merged and have not run yet. No Dependabot pull request had opened when S04 started (2026-12-09).
 - **Covers:** NFR-009 (Dependencies), NFR-012, AC-037, AC-041
 - **Depends on:** S01. It also changes `checks.yml` and the README's "Checks", so if S02 is open, rebase on it after it merges.
 - **Branch:** `ci/city-travel-guide-ci-s03-dependencies`
@@ -117,7 +117,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `ci: audit the dependencies and update them weekly`
 
 ### S04: Require the checks before merging
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. The README lists the settings, under "Advanced Security", GitHub's current name for the "Code security" page. Local checks passed on 2026-12-09: all test commands. The settings and the four extra checks are the engineer's steps on GitHub and have not run yet, so AC-040 and AC-042 are not verified.
 - **Covers:** NFR-011, NFR-013, AC-040, AC-042
 - **Depends on:** S02, S03. GitHub offers a check as required only after it has run on the repository.
 - **Branch:** `docs/city-travel-guide-ci-s04-required-checks`
