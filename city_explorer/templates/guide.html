@@ -62,8 +62,22 @@
     }
     .item { break-inside: avoid; }
     .links { margin-top: 0; }
-    .index p { margin: 2pt 0; }
-    .index a { text-decoration: none; }
+    /* The opening fills the first page, with the index at its bottom (FR-028). */
+    .opening {
+      display: flex;
+      flex-direction: column;
+      height: 255mm;
+      break-after: page;
+    }
+    .index {
+      color: #888;
+      font-size: 8pt;
+      margin: auto 0 0;
+    }
+    .index a {
+      text-decoration: none;
+      white-space: nowrap;
+    }
     .empty {
       color: #888;
       font-style: italic;
@@ -96,6 +110,7 @@
   {# A restaurant's links after its name: "Name - Instagram · Google Maps" (FR-012). #}
   {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} - {% if item.instagram_url %}<a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% if item.instagram_url and item.maps_url %} · {% endif %}{% if item.maps_url %}<a href="{{ item.maps_url }}">Google Maps</a>{% endif %}{% endif %}{% endmacro %}
 
+  <div class="opening">
   <h1>{{ guide.city }}</h1>
   <p class="created">Created on {{ guide.created.day }} {{ guide.created.strftime("%B %Y") }}</p>
   {% if guide.overview %}
@@ -104,12 +119,8 @@
   {% if guide.photos %}{{ photo_row(guide.photos, guide.city) }}{% endif %}
 
   {# The index: each section with its count, linked to it in the PDF (FR-028). #}
-  <nav class="index">
-    <h2>Index</h2>
-    {% for part in guide.sections %}
-    <p><a href="#{{ part.section.key }}">{{ heading(part) }}</a></p>
-    {% endfor %}
-  </nav>
+  <p class="index">{% for part in guide.sections %}{% if not loop.first %} · {% endif %}<a href="#{{ part.section.key }}">{{ heading(part) }}</a>{% endfor %}</p>
+  </div>
 
   {% for part in guide.sections %}
   <section id="{{ part.section.key }}">

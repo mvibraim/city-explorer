@@ -547,7 +547,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show restaurant links after the name`
 
 ### S23: Index as one small line without a heading
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-028, AC-023, AC-001 (index after the opening); A-037
 - **Depends on:** S22's merged code (`main` at `f9ca032`)
 - **Branch:** `feat/city-travel-guide-s23-compact-index`

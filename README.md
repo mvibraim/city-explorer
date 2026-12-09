@@ -11,9 +11,9 @@ side by side, like the city's, from both Google Maps and the web: a place its
 Google photos first, and dishes, activities and events web images first,
 skipping repeats. Places link to
 Google Maps and, when their website names one, to their Instagram profile.
-After the opening, an
-index lists the sections with their item counts, and clicking an entry in the
-PDF jumps to that section. Each section's heading shows its count, such as
+After the opening, a
+small line lists the sections with their item counts, and clicking an entry in
+the PDF jumps to that section. Each section's heading shows its count, such as
 "Food (10)", and every item, tips included, shows its rank number, starting
 at 1.
 
