@@ -1,12 +1,12 @@
 # Plan: city-travel-guide-observability
 
-Approved: 2026-12-09 at commit `2edceeee5895376b44876e48fcc4e84de86454d8` (first approved at `a65e69f`)
-Sources: `docs/specs/city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09. Amended on 2026-12-09, approved by the engineer, for the drift after the local-highlights, section-limits, any-city and CI plans merged.
+Approved: 2026-12-09 at commit `b041d3a` (first approved at `a65e69f`)
+Sources: `docs/specs/city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09. Amended on 2026-12-09, approved by the engineer, for the drift after the local-highlights, section-limits, any-city and CI plans merged. Amended again on 2026-12-09, after S03, to add S05 (agent environments), approved by the engineer. S05 reviewed and amended the same day, approved by the engineer: ADR-0013, a session's environment set with `$env:`, a unit test on `.env.example`, a check for a bad setting, and S05 after S04.
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
-**Goal:** The engineer can see what happens when the agent runs, so problems can be debugged. Each run is one LangSmith trace that follows the pipeline step by step and shows which answers came from the cache. Each run also writes a local log file with full error details, and ends with a summary of its run time and service calls.
-**Out of scope:** any change to research, prompts, ranking or the PDF. Recording eval scores as LangSmith experiments is left to a later plan. Measuring the Claude cost of an uncached guide (Q-002) is left to the engineer; after S04, one traced run shows it. This plan's requirements are kept here, not in the spec, because they serve the engineer, not the traveler. They continue the spec's numbering. The spec's own items continue at AC-032 to AC-036, and the CI plan took NFR-009 to NFR-013 and AC-037 to AC-042, so the next free IDs are NFR-014 and AC-043.
+**Goal:** The engineer can see what happens when the agent runs, so problems can be debugged. Each run is one LangSmith trace that follows the pipeline step by step and shows which answers came from the cache. Each run also writes a local log file with full error details, and ends with a summary of its run time and service calls. Traces are filed under a LangSmith agent environment, such as local or production.
+**Out of scope:** any change to research, prompts, ranking or the PDF. Recording eval scores as LangSmith experiments is left to a later plan. Measuring the Claude cost of an uncached guide (Q-002) is left to the engineer; after S04, one traced run shows it. This plan's requirements are kept here, not in the spec, because they serve the engineer, not the traveler. They continue the spec's numbering. The spec's own items continue at AC-032 to AC-036, and the CI plan took NFR-009 to NFR-013 and AC-037 to AC-042, so S05 takes NFR-014 and AC-043, and the next free IDs are NFR-015 and AC-044.
 
 ## Test commands
 - Unit: `uv run pytest tests/unit`
@@ -33,9 +33,12 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 | AC-029 | NFR-005: Given tracing off, when a guide is built, then nothing is sent to LangSmith and the PDF is written as before. Given tracing on in `.env`, when the unit and integration tests run, then nothing is traced. Given tracing on and LangSmith unreachable, when a guide is built, then the PDF is written and the exit code is 0. | ASSUMPTION (approved 2026-12-09) |
 | AC-030 | NFR-006, NFR-007: Given a section whose research raises, when the run ends, then the terminal shows its one-line "research failed" message as before, and the run's log file holds that line with its time and thread, followed by the full traceback. The log file holds no API key. | ASSUMPTION (approved 2026-12-09) |
 | AC-031 | NFR-008: Given any run, when the PDF is saved, then the terminal shows the run time and, for Claude, Tavily and Google, the answers asked and the answers taken from the cache. The run's trace holds the same figures as metadata. | ASSUMPTION (approved 2026-12-09) |
+| NFR-014 | With tracing on, each run's trace is filed under the `city-explorer` agent in LangSmith, in the environment that `LANGSMITH_AGENT_ENVIRONMENT` names: `local`, `development`, `staging` or `production`. | ASSUMPTION (approved 2026-12-09) |
+| AC-043 | NFR-014: Given tracing on and `.env` set as `.env.example` shows, when `city-explorer Amsterdam` runs, then its trace shows under the agent's `local` environment. Given the same `.env` and `$env:LANGSMITH_AGENT_ENVIRONMENT="staging"`, when it runs again, then its trace shows under `staging`. Given `LANGSMITH_PROJECT` is also set, when it runs, then nothing is traced, the terminal shows LangSmith's warning, the PDF is saved and the exit code is 0. | ASSUMPTION (approved 2026-12-09) |
 
 ## Decisions
 - [ADR-0009: Observe runs with LangSmith traces and a local log file](../../adr/0009-observe-runs-with-langsmith-and-a-log-file.md) (S01–S04)
+- [ADR-0013: File traces under a LangSmith agent environment](../../adr/0013-file-traces-under-a-langsmith-agent-environment.md) (S05)
 - [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md): the trace's steps follow the pipeline's functions.
 - [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md): LangChain sends each Claude call and Tavily search to LangSmith.
 - [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md): `cache.load` marks cached answers (S02) and counts them (S04).
@@ -211,6 +214,37 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
   - Record the summary line in the status, and check that the trace's metadata holds the same figures.
 - **Commit:** `feat: show the run time and service calls at the end of a run`
 
+### S05: File traces under a LangSmith agent environment
+- **Status:** `NOT STARTED`
+- **Covers:** NFR-014, AC-043
+- **Depends on:** S04, because both tasks edit the README's "Tracing, logs and metrics".
+- **Branch:** `feat/city-travel-guide-observability-s05-agent-environment`
+- **Scope:** today every trace goes to one project, `LANGSMITH_PROJECT`, wherever it ran. This task files them under one agent, `city-explorer`, with an environment each (ADR-0013).
+  - `langsmith` 0.16.9 reads `LANGSMITH_AGENT_ID` and `LANGSMITH_AGENT_ENVIRONMENT` itself (`langsmith/address.py`), and LangChain's tracer sends its runs to the same place. So no code in `city_explorer` changes.
+  - `load_dotenv()` never overwrites a variable already set, so `$env:LANGSMITH_AGENT_ENVIRONMENT="staging"` beats the `.env` value for that session.
+  - LangSmith takes one destination. With `LANGSMITH_PROJECT` also set, half an address or an unknown environment, it traces nothing and warns in the terminal; the guide is still written.
+  - **Before editing:** the engineer creates an agent with the ID `city-explorer` in LangSmith ("Connect an agent"). Agent addressing is in beta: if the workspace doesn't offer it, set this task to `BLOCKED`.
+  - **Unit test first** (`tests/unit/test_tracing.py`): `.env.example` addresses the agent's `local` environment.
+    - First `monkeypatch.delenv(..., raising=False)` for `LANGSMITH_PROJECT`, `LANGCHAIN_PROJECT`, `LANGSMITH_SESSION`, `LANGCHAIN_SESSION`, `LANGSMITH_AGENT_ID` and `LANGSMITH_AGENT_ENVIRONMENT`, because `config.py` loads the engineer's own `.env` on import.
+    - Then read `.env.example` with `dotenv.dotenv_values` and `monkeypatch.setenv` each `LANGSMITH_*` value it holds.
+    - Clear LangSmith's cached environment (`langsmith.utils.get_env_var.cache_clear()`) before and after, as S01's test does.
+    - `langsmith.address.resolve_destination()` returns `(None, agent_address("city-explorer", "local"))`.
+    - It fails before the `.env.example` change, where it returns the project `city-explorer`. Afterwards it fails if `LANGSMITH_PROJECT` is added back, which would silently stop the traces.
+  - **`.env.example`:** replace `LANGSMITH_PROJECT=city-explorer` with `LANGSMITH_AGENT_ID=city-explorer` and `LANGSMITH_AGENT_ENVIRONMENT=local`. The comment names the four environments and says not to set `LANGSMITH_PROJECT` too.
+  - **Docs:** README's "Tracing, logs and metrics":
+    - the setup's `.env` lines (today `LANGSMITH_PROJECT=city-explorer`) become the two agent lines, after a step that creates the agent;
+    - an existing `.env` must drop `LANGSMITH_PROJECT`; with a wrong setting nothing is traced, the terminal shows LangSmith's warning, and the guide is still written;
+    - another environment for a session: `$env:LANGSMITH_AGENT_ENVIRONMENT="staging"`, then `Remove-Item Env:LANGSMITH_AGENT_ENVIRONMENT`;
+    - traces from before this change stay in the `city-explorer` project.
+- **Extra checks:** the engineer's `.env` is changed first, by the engineer. All runs are from the cache, so they are free.
+  1. Run `uv run city-explorer Amsterdam`: its trace shows under `local`.
+  2. Run `$env:LANGSMITH_AGENT_ENVIRONMENT="staging"`, then the same command: its trace shows under `staging`. Then `Remove-Item Env:LANGSMITH_AGENT_ENVIRONMENT`.
+  3. Run the cached evals: their traces show under `local`.
+  4. Run `$env:LANGSMITH_PROJECT="city-explorer"`, then the same command: the terminal shows LangSmith's warning, the PDF is saved, the exit code is 0, and no new trace shows. Then `Remove-Item Env:LANGSMITH_PROJECT`.
+  
+  Record in the status what each check showed, with the warning's text.
+- **Commit:** `feat: file traces under a LangSmith agent environment`
+
 ## Risks
 - **Data leaving the machine:** prompts, page text and Claude's answers go to LangSmith, in the US or the EU, as the engineer's account sets. They are public web text and city names, with no API key and no photo data (NFR-006).
 - **Free plan:** 5,000 traces a month, kept for 14 days. A guide is 1 trace, and an eval run with tracing on as many as S01 records. Without a card on file, LangSmith stops taking traces at the limit; the guide is unaffected.
@@ -223,4 +257,7 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Library warnings off the terminal** (S03): once the log file has a handler, warnings that Python printed through its last-resort handler go to the log file only.
 - **Cache expiry during this plan:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A run "from the cache" after 2026-12-16 asks Google again, about $1 per guide. The cached Tavily searches last until 2027-01-07.
 - **LangSmith upgrades:** `configure`, `ContextThreadPoolExecutor`, `create_anonymizer` and the `"local"` tracing mode all exist in 0.16.9, which `uv.lock` pins. Dependabot's weekly `uv` update can raise it, and that pull request runs the unit tests, `test_tracing.py` included, so an API change shows as a failing check. On Python 3.15, LangSmith raises a `DeprecationWarning` (`asyncio.iscoroutinefunction`) that pytest lists in its summary; it doesn't fail a test.
+- **Agent addressing is in beta** (S05, ADR-0013): LangSmith may not offer it in every workspace, and it may change. A Dependabot update that changes it fails S05's unit test. Going back means restoring `LANGSMITH_PROJECT` in `.env`.
+- **A wrong destination traces nothing** (S05): `LANGSMITH_PROJECT` beside the agent variables, only one of the two, or an unknown environment. LangSmith warns in the terminal, and the guide is still written. S05's unit test guards `.env.example`, not the engineer's own `.env`.
+- **Old traces** (S05) stay in the `city-explorer` project.
 - **The cached tips failure** stays in every task's eval run, because the cache replays the same tips. It is checked by the `city-travel-guide` audit with `NO_CACHE=1`.
