@@ -447,7 +447,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add an index, section counts and rank numbers to the guide`
 
 ### S19: Up to 3 small photos per item, side by side
-- **Status:** `NOT STARTED`
+- **Status:** `DONE — the Amsterdam guide, rendered from the cache (2026-12-09), went from 41 pages to 26, and the PDF from 21.1 MB to 55.6 MB. Of its 58 items that show photos, 51 have 3, 1 has 2, none has 1 and 6 have none. The evals with EVAL_RUNS=1 and the cache on passed 33/33; the cache gained 76 Google photo downloads and nothing else.`
 - **Covers:** FR-008, FR-012 (dish photos), FR-022, FR-023 (items without a photo), AC-002 (photos), AC-013
 - **Depends on:** S18 (both change the template)
 - **Branch:** `feat/city-travel-guide-s19-three-photos`

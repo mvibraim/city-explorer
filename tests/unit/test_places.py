@@ -90,9 +90,40 @@ def test_a_matching_place_gets_its_maps_link_and_photo(google):
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
 
     assert item.maps_url == "https://maps.google.com/?cid=11"
-    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
-    assert item.photo.credit == "Jan de Vries"  # Google requires the credit
-    assert item.photo.credit_url == "https://maps.google.com/contrib/p1"
+    [photo] = item.photos
+    assert photo.data_uri == "data:image/jpeg;base64,anBlZw=="
+    assert photo.credit == "Jan de Vries"  # Google requires the credit
+    assert photo.credit_url == "https://maps.google.com/contrib/p1"
+
+
+def test_a_place_with_5_google_photos_shows_its_first_3(google):
+    # FR-008, A-034
+    names = ("p1", "p2", "p3", "p4", "p5")
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum", photos=names)
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert len(item.photos) == 3
+    assert [p.credit_url for p in item.photos] == [
+        f"https://maps.google.com/contrib/p{n}" for n in (1, 2, 3)
+    ]
+    assert [name for name, _ in google["photos"]] == [
+        f"places/abc/photos/p{n}" for n in (1, 2, 3)
+    ]
+
+
+def test_a_photo_that_fails_to_download_leaves_the_others(google):
+    # FR-022: the item shows the photos that downloaded
+    photos = ("p1", "bad", "p3")
+    google["found"]["Rijksmuseum, Amsterdam"] = place("Rijksmuseum", photos=photos)
+    google["broken"].add("bad")
+
+    [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
+
+    assert [p.credit_url for p in item.photos] == [
+        "https://maps.google.com/contrib/p1",
+        "https://maps.google.com/contrib/p3",
+    ]
 
 
 def test_the_search_asks_for_the_place_biased_to_the_city(google):
@@ -149,7 +180,7 @@ def test_a_place_whose_name_does_not_match_gets_no_link_or_photo(google):
 
     assert item.title == "Rijksmuseum"
     assert item.maps_url == ""
-    assert item.photo is None
+    assert item.photos == []
     assert google["photos"] == []
 
 
@@ -207,7 +238,7 @@ def test_without_photos_the_place_gets_its_link_only(google):
     [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3, with_photos=False)
 
     assert item.maps_url
-    assert item.photo is None
+    assert item.photos == []
     assert google["photos"] == []
 
 
@@ -219,7 +250,7 @@ def test_a_photo_that_fails_to_download_leaves_the_item_without_one(google):
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
 
     assert item.maps_url
-    assert item.photo is None
+    assert item.photos == []
 
 
 def test_a_place_with_no_photos_has_none(google):
@@ -228,7 +259,7 @@ def test_a_place_with_no_photos_has_none(google):
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 10)
 
     assert item.maps_url
-    assert item.photo is None
+    assert item.photos == []
 
 
 def test_a_failed_lookup_keeps_the_item_without_a_link(google, capsys):
@@ -391,7 +422,7 @@ def test_a_place_shown_twice_is_looked_up_once(google):
     assert len(google["photos"]) == 1
     assert item.maps_url
     assert item.instagram_url == "https://www.instagram.com/winkel43/"
-    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
+    assert item.photos[0].data_uri == "data:image/jpeg;base64,anBlZw=="
 
 
 def test_a_place_not_found_is_not_searched_again(google):
@@ -434,8 +465,8 @@ def test_a_cached_place_makes_no_google_call_in_the_next_run(google, disk_cache)
     assert google["searches"] == []
     assert google["photos"] == []
     assert item.maps_url == "https://maps.google.com/?cid=11"
-    assert item.photo.data_uri == "data:image/jpeg;base64,anBlZw=="
-    assert item.photo.credit == "Jan de Vries"
+    assert item.photos[0].data_uri == "data:image/jpeg;base64,anBlZw=="
+    assert item.photos[0].credit == "Jan de Vries"
 
 
 def test_a_place_not_found_is_cached_too(google, disk_cache):
@@ -484,4 +515,4 @@ def test_a_failed_photo_download_is_not_saved(google, disk_cache):
 
     [item] = places.open_places([a_place("Rijksmuseum")], AMSTERDAM, 3)
 
-    assert item.photo is not None
+    assert item.photos != []

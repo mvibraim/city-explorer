@@ -5,6 +5,8 @@ from datetime import date
 
 from city_explorer.sections import SECTIONS, Section
 
+MAX_PHOTOS = 3  # the city's photos and each item's (FR-005, FR-008)
+
 
 @dataclass
 class Photo:
@@ -24,7 +26,7 @@ class Item:
     is_place: bool = False  # a spot on the map, looked up on Google Maps (FR-009)
     maps_url: str = ""  # the place's own Google Maps entry, when found (BR-009)
     instagram_url: str = ""  # its own Instagram profile, when found (BR-009)
-    photo: Photo | None = None  # FR-008; None when no photo was found (FR-022)
+    photos: list[Photo] = field(default_factory=list)  # up to 3 (FR-008, FR-022)
 
 
 @dataclass
@@ -53,13 +55,14 @@ class Guide:
 
     def items_without_photo(self) -> list[str]:
         """Every item that should have a photo but has none, as "Section · Item"
-        (FR-022, FR-023). Tips and the restaurants under dishes show no photo."""
+        (FR-022, FR-023). An item with 1 or 2 photos isn't listed (AC-013).
+        Tips and the restaurants under dishes show no photo."""
         return [
             f"{s.section.heading} · {item.title}"
             for s in self.sections
             if s.section.key != "tips"
             for item in s.items
-            if item.photo is None
+            if not item.photos
         ]
 
 
