@@ -47,7 +47,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. | `§ How to search`; A-007 | ASSUMPTION |
 | FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
 | FR-027 | Each section's heading shows how many items it holds, such as "Food (10)". An empty section shows "(0)". | A-034 | ASSUMPTION |
-| FR-028 | After the opening (title, date, overview and city photos) comes an index: the eight sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. | A-034 | ASSUMPTION |
+| FR-028 | After the opening (title, date, overview and city photos) comes an index: the eight sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. | A-034; A-037 | ASSUMPTION |
 | FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035 | ASSUMPTION |
 | FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
 
@@ -294,8 +294,8 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-019, FR-020, FR-027, FR-028  
 **Given** a guide whose museums section holds 10 items and whose soccer stadiums section is empty  
 **When** the PDF is created  
-**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos and lists the eight sections in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
-**Source:** A-034
+**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos, with no heading, and lists the eight sections side by side in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
+**Source:** A-034; A-037
 
 ### AC-024 — Photos from the other source
 
@@ -372,6 +372,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-034 | The guide got long, because each item showed one large photo. Each item now shows up to 3 small photos side by side, like the city photos, instead. Each section's heading shows its item count, every item shows its rank number, and an index after the opening links to each section. Tips are numbered too, replacing A-012's bullets, because they are ranked like the other sections. The index has no page numbers: Chromium learns which page a section starts on only when it prints the PDF, so the index would need the PDF printed twice. | Engineer (brief author), 2026-12-09 | FR-008, FR-012, FR-018–FR-020, FR-022, FR-027, FR-028, AC-001, AC-002, AC-013, AC-023 |
 | A-035 | To find more photos, each item looks on both Google Maps and the web. Its first source depends on what it is (FR-029). An item that isn't a place takes Google photos only on an exact name match (BR-014), because "one name contains the other", which BR-009 uses for places, would give a dish its shop's photos. This costs more: up to 2 more Google photo downloads per place, one Google search for each item that isn't a place and lacks photos, and more web image searches. | Engineer (brief author), 2026-12-09 | FR-029, BR-014, AC-024 |
 | A-036 | Every page shows its number at the bottom, so the traveler can find their way in a long guide. A restaurant shows its links after its name, "Name - Instagram · Google Maps", instead of a linked name, so it's clear which link opens what. Restaurants list Instagram first, as the engineer asked; other items keep "Google Maps · Instagram". | Engineer (brief author), 2026-12-09 | FR-012, FR-030, AC-025, AC-026 |
+| A-037 | The index is one compact line instead of a headed list: its entries sit side by side in small text like the photo credits, with no "Index" heading. | Engineer (brief author), 2026-12-09 | FR-028, AC-023 |
 
 ## Open questions
 
