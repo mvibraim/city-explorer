@@ -4,13 +4,13 @@ BY_KEY = {s.key: s for s in SECTIONS}
 
 
 def test_section_limits():
-    # FR-010, FR-011, FR-013 to FR-017
+    # FR-010, FR-011, FR-013 to FR-017, A-039
     limits = {key: BY_KEY[key].limit for key in BY_KEY}
     assert limits == {
-        "attractions": 15,
+        "attractions": 20,
         "food": 10,
         "museums": 10,
-        "sunset_spots": 5,
+        "sunset_spots": 8,
         "bars": 10,
         "neighborhoods": 6,
         "stadiums": 4,

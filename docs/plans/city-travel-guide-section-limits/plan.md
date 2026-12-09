@@ -32,7 +32,7 @@ This plan covers FR-010, FR-014 and AC-002, and checks AC-003 again. No requirem
 
 ## Tasks
 ### S01: Show up to 20 attractions and 8 sunset spots
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09 from the cache. Evals with `EVAL_RUNS=1`: 33 passed, and only `test_amsterdam_tips_are_practical_specific_and_varied[run1]` failed, as expected. The Amsterdam guide has 20 attractions and 8 sunset spots. The PDF went from 11 pages and 12,699,532 bytes to 12 pages and 14,936,002 bytes. LuminAir is 1st in sunset spots and Coffeeshops is 15th in attractions, as ordinary ranked items (A-025 and A-038 only say they are not must-includes). The new attractions are 16 Hortus Botanicus, 17 Oude Kerk, 18 NDSM Wharf, 19 STRAAT Museum and 20 Amsterdamse Bos; the new sunset spots are 6 W Lounge, 7 GAPP and 8 Skinny Bridge. Weak: Coffeeshops and Foodhallen have thin descriptions, and Skinny Bridge is a bridge more than a sunset venue, but all can be done or seen.
 - **Covers:** FR-010, FR-014, AC-002, AC-003 (checked again); A-039
 - **Depends on:** none (`main` at `d337174`, with local-highlights S03 merged)
 - **Branch:** `feat/city-travel-guide-section-limits-s01-raise-limits`

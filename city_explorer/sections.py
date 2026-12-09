@@ -32,7 +32,7 @@ SECTIONS = [
             "famous landmarks in {city}",
             "unique things {city} is famous for",
         ),
-        limit=15,  # FR-010
+        limit=20,  # FR-010, A-039
         # "Can do or see" keeps out traits a traveler can't visit, such as a
         # city's tolerance. "When the page says so" keeps the reader from adding
         # facts of its own (BR-015). No item is named, so it works for any city.
@@ -71,7 +71,7 @@ SECTIONS = [
             "best places to watch the sunset in {city}",
             "best rooftop bars and sky bars to watch the sunset in {city}",
         ),
-        limit=5,  # FR-014
+        limit=8,  # FR-014, A-039
         guidance="places to watch the sunset and have a drink with friends during "
         "golden hour, such as high-up bars, viewpoints over the city and "
         "seafront spots",
