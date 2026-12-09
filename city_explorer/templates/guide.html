@@ -89,7 +89,7 @@
      website (FR-005, FR-008). #}
   {% macro photo_row(photos, alt) %}
   <div class="photos">
-    {% for photo in photos %}<img src="{{ photo.data_uri }}" alt="{{ alt }}">{% endfor %}
+    {% for photo in photos %}<img src="{{ photo.data_uri | small }}" alt="{{ alt }}">{% endfor %}
   </div>
   <p class="credits">Photos: {% for photo in photos %}{% if not loop.first %}, {% endif %}{% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} ({{ photo.source }}){% endif %}{% endfor %}</p>
   {% endmacro %}

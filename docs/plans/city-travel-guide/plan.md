@@ -597,7 +597,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `fix: key cached Claude answers by their schema too`
 
 ### S25: Lay out the guide as compact two-column cards
-- **Status:** `READY FOR HUMAN REVIEW` — 263 unit and integration tests and ruff pass. Amsterdam rendered from the cache: .cache/ stays at 708 files, 11 pages (28 before), 84 MB. Evals with `EVAL_RUNS=1` and the cache on: 32 of 33 pass. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails (3 weak tips, at most 1 allowed). The engineer accepted it as outside S25 (2026-12-09), because the template doesn't touch tips research or the judge. Check it at audit with `NO_CACHE=1`.
+- **Status:** `DONE` — 263 unit and integration tests and ruff pass. Amsterdam rendered from the cache: .cache/ stays at 708 files, 11 pages (28 before), 84 MB. Evals with `EVAL_RUNS=1` and the cache on: 32 of 33 pass. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails (3 weak tips, at most 1 allowed). The engineer accepted it as outside S25 (2026-12-09), because the template doesn't touch tips research or the judge. Check it at audit with `NO_CACHE=1`.
 - **Covers:** FR-005, FR-008, FR-019, FR-020, FR-027, FR-028, FR-030, AC-001, AC-002, AC-023, AC-026. The requirements don't change, only how they look.
 - **Depends on:** S24's merged code (`main` at `63bccd3`)
 - **Branch:** `feat/city-travel-guide-s25-compact-cards`
@@ -647,7 +647,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: lay out the guide as compact two-column cards`
 
 ### S26: Shrink photos before embedding them in the PDF
-- **Status:** `TODO`
+- **Status:** `DONE` — 268 unit and integration tests and ruff pass. Amsterdam rendered from the cache: .cache/ stays at 708 files, the PDF is 12.6 MB (S25: 84 MB), and the cover's photos are still sharp. Evals with `EVAL_RUNS=1` and the cache on: 32 of 33 pass, with no service call. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails, the same cached-tips failure the engineer accepted as outside S25 (2026-12-09); S26 changes only the PDF step. Check it at audit with `NO_CACHE=1`.
 - **Covers:** none; the PDF's file size (see Risks, "Larger PDF")
 - **Depends on:** S25
 - **Branch:** `feat/city-travel-guide-s26-smaller-photos`

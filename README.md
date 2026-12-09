@@ -176,6 +176,11 @@ photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
 2 photos shows those. An item without a photo still shows, and the terminal
 lists it at the end under "Items without a photo".
 
+The photos are kept at full size in the cache. For the PDF they are shrunk to
+at most 600 px wide (about 250 dpi on the page) and saved as JPEG, which keeps
+the PDF small: 12.6 MB instead of 84 MB for Amsterdam. A photo that can't be read
+is embedded as it is.
+
 ## How a section is ranked
 
 Each section has a fixed list of English searches: two for attractions ("top
