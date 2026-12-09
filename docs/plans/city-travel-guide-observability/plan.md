@@ -1,22 +1,24 @@
 # Plan: city-travel-guide-observability
 
-Approved: 2026-12-09 at commit `a65e69fc71cf0478a179cb53c003189fa7d06d9d`
-Sources: `docs/specs/city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09
+Approved: 2026-12-09 at commit `2edceeee5895376b44876e48fcc4e84de86454d8` (first approved at `a65e69f`)
+Sources: `docs/specs/city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09. Amended on 2026-12-09, approved by the engineer, for the drift after the local-highlights, section-limits, any-city and CI plans merged.
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
 **Goal:** The engineer can see what happens when the agent runs, so problems can be debugged. Each run is one LangSmith trace that follows the pipeline step by step and shows which answers came from the cache. Each run also writes a local log file with full error details, and ends with a summary of its run time and service calls.
-**Out of scope:** any change to research, prompts, ranking or the PDF. Recording eval scores as LangSmith experiments is left to a later plan. Measuring the Claude cost of an uncached guide (Q-002) is left to the engineer; after S04, one traced run shows it. This plan's requirements are kept here, not in the spec, because they serve the engineer, not the traveler. They continue the spec's numbering, so the spec's next free IDs are NFR-009 and AC-032.
+**Out of scope:** any change to research, prompts, ranking or the PDF. Recording eval scores as LangSmith experiments is left to a later plan. Measuring the Claude cost of an uncached guide (Q-002) is left to the engineer; after S04, one traced run shows it. This plan's requirements are kept here, not in the spec, because they serve the engineer, not the traveler. They continue the spec's numbering. The spec's own items continue at AC-032 to AC-036, and the CI plan took NFR-009 to NFR-013 and AC-037 to AC-042, so the next free IDs are NFR-014 and AC-043.
 
 ## Test commands
 - Unit: `uv run pytest tests/unit`
 - Integration: `uv run pytest tests/integration`. Runs the CLI end to end with Claude, Tavily and Google stubbed, and prints a real PDF with Chromium.
-- Build / lint: `uv run ruff check .` and `uv run ruff format --check .`
+- Build / lint: `uv run ruff check .`, `uv run ruff format --check .`, `uv lock --check` and `uv build`
 - Evals: `uv run pytest evals`, each case passing 1 of 1 runs with the cache on (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`).
   - This plan changes no prompt, so the run replays from the cache: no Claude, Tavily or Google call, free, about 1–2 minutes.
-  - Expect 32 of 33. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. Any other failure sets the task to `BLOCKED`.
+  - Expect 41 of 42. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. Any other failure sets the task to `BLOCKED`.
   - At audit, run the same cached command. The uncached 3-of-3 run (NFR-003) belongs to the `city-travel-guide` audit, because this plan doesn't change what the AI does.
-  - With tracing on, an eval run also sends about 40 traces to LangSmith: one per Amsterdam guide, and one per Claude step in the fixed-input cases.
+  - With tracing on, an eval run also sends traces to LangSmith: one per Amsterdam guide, plus one per top-level traced step or Claude call in the fixed-input cases. S01 records the number.
+
+Each task's pull request also passes the seven required checks on GitHub: Lint, Format, Unit tests, Integration tests, Build, Dependencies and CodeQL. They run with no keys and no `.env` (ADR-0012).
 
 ## Requirements
 | ID | Requirement, or Given / When / Then | Basis |
@@ -37,15 +39,16 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md): the trace's steps follow the pipeline's functions.
 - [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md): LangChain sends each Claude call and Tavily search to LangSmith.
 - [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md): `cache.load` marks cached answers (S02) and counts them (S04).
+- [ADR-0012: Check every pull request with GitHub Actions, without keys or paid services](../../adr/0012-check-pull-requests-without-keys.md): the checks run the tests with no `.env`, and Build fails on a stale `uv.lock`.
 
 ## Tasks
 ### S01: Trace each run as one LangSmith trace
 - **Status:** `NOT STARTED`
 - **Covers:** NFR-004 (the run, city lookup, sections, overview, city photos, PDF), NFR-005, NFR-006 (traces), AC-027 (all but the steps inside a section, which S02 adds), AC-029
-- **Depends on:** none (`main` at `a65e69f`)
+- **Depends on:** none (`main` at `2edceee`)
 - **Branch:** `feat/city-travel-guide-observability-s01-langsmith-traces`
 - **Scope:** LangChain already sends each Claude call and Tavily search to LangSmith when `.env` turns tracing on. This task adds the steps around them, so one run is one trace (ADR-0009). `langsmith` 0.16.9 is already installed as a dependency of LangChain.
-  - **`pyproject.toml`:** add `langsmith>=0.16`, because the code now imports it.
+  - **`pyproject.toml`:** add `langsmith>=0.16`, because the code now imports it. Then run `uv lock` and commit `uv.lock`, or the Build check fails (AC-039).
   - **`.env.example`:** a LangSmith block with:
     - `LANGSMITH_TRACING=false`;
     - `LANGSMITH_API_KEY=`, with where to create a key;
@@ -55,6 +58,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
     - It applies to every run, LangChain's included, because LangChain's tracer uses the same global client.
     - Photos travel as base64 data URIs (`guide.Photo.data_uri`), about 52 MB per guide, so they must never leave the machine.
     - API keys aren't in any traced input: LangChain keeps its keys secret, and the Google key is read inside `places.py`. Extra check 3 confirms this.
+    - The client is built when `config.py` is imported, so it must work with no LangSmith key: CI runs the tests with no `.env` (ADR-0012). Extra check 5 confirms this.
   - **Steps** (`@traceable`):
     - `cli.main`: the run, the top of the trace. After the city is chosen, it adds the city's label as metadata (`get_current_run_tree()`, which is None when tracing is off). The run's time includes the traveler's choice when the name is ambiguous.
     - `city.find_cities`.
@@ -77,12 +81,15 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
     - README gets a new section, "Tracing, logs and metrics": creating a LangSmith account and key, the `.env` lines, US or EU, what a trace shows, and that tests never trace.
     - It also covers that evals are tagged `eval`, `run<n>` and `eval_case`, and the free plan's limits: 5,000 traces a month, kept 14 days, with a guide as 1 trace.
 - **Extra checks:**
-  1. With tracing on, run `$env:NO_CACHE=1; $env:EVAL_RUNS=1; uv run pytest evals/test_city.py`, then `Remove-Item Env:NO_CACHE`. That is about 9 Opus calls, a few cents. In LangSmith, each Opus call shows its tokens and time, tagged `eval` and `run1`.
+  1. With tracing on, run `$env:NO_CACHE=1; $env:EVAL_RUNS=1; uv run pytest evals/test_city.py`, then `Remove-Item Env:NO_CACHE`. That is about 10 Opus calls, a few cents. In LangSmith, each Opus call shows its tokens and time, tagged `eval` and `run1`.
   2. With tracing on, run `uv run city-explorer Amsterdam` from the cache.
      - One trace holds the city lookup, the guide, the eight sections, one `Food · <dish>` step per dish under Food, the overview, the city photos and the PDF. No section has a trace of its own.
      - The number of files in `.cache/` doesn't change.
   3. A throwaway script, kept out of the repo, reads that trace's runs with `langsmith.Client().list_runs(trace_id=...)`. It checks that no input, output or error contains `data:image` or any of the three keys in `.env`. Reading from LangSmith is free.
   4. Run from the cache with `$env:LANGSMITH_ENDPOINT="http://127.0.0.1:9"`, an address where nothing listens. The PDF is saved and the exit code is 0. Record in the status how long the end of the run waits. Then `Remove-Item Env:LANGSMITH_ENDPOINT`.
+  5. Before pushing, run `uv run pytest tests/unit tests/integration` with `LANGSMITH_API_KEY` blank and no `.env`, as CI does: every test passes and nothing is traced.
+  
+  Record in the status the number of traces the eval run sent with tracing on.
 - **Commit:** `feat: trace each guide in LangSmith`
 
 ### S02: Trace the steps inside a section and mark cached answers
@@ -130,7 +137,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
     - `start_log(name) -> Path` adds a file handler to the root logger.
       - The file is `logs/<yyyy-mm-dd>-<hhmmss>-<slug>.log`, using `pdf.slugify` on the name as typed, because the city isn't known yet.
       - It uses UTF-8, level INFO, and the format `%(asctime)s %(threadName)s %(levelname)s %(name)s: %(message)s`.
-      - `httpx` and `httpcore` stay at WARNING. `httpx` logs every request's URL at INFO, and the Google photo URL carries the API key (`places.py:176`) (NFR-006).
+      - `httpx` and `httpcore` stay at WARNING. `httpx` logs every request's URL at INFO, and the Google photo URL carries the API key (`places.py:177`) (NFR-006).
       - The libraries' own messages also reach the file, such as Anthropic's retries and rate limits, and LangSmith's warnings.
     - `stop_log()` removes and closes the handler and restores the levels.
   - **`cli.main`:**
@@ -189,7 +196,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 
 ## Risks
 - **Data leaving the machine:** prompts, page text and Claude's answers go to LangSmith, in the US or the EU, as the engineer's account sets. They are public web text and city names, with no API key and no photo data (NFR-006).
-- **Free plan:** 5,000 traces a month, kept for 14 days. A guide is 1 trace, and an eval run with tracing on about 40. Without a card on file, LangSmith stops taking traces at the limit; the guide is unaffected.
+- **Free plan:** 5,000 traces a month, kept for 14 days. A guide is 1 trace, and an eval run with tracing on as many as S01 records. Without a card on file, LangSmith stops taking traces at the limit; the guide is unaffected.
 - **Trace size:** an uncached guide makes about 1,000 runs in one trace, and Tavily's results carry whole pages.
   - If LangSmith rejects a large run, its warning goes to the log (S03) and the guide is unaffected.
   - The fix would then be a `process_outputs` on `search_pages` that trims the page text.
@@ -198,5 +205,5 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Split traces:** a thread pool added later without `ContextThreadPoolExecutor` puts its work in separate traces. ADR-0009 says so.
 - **Library warnings off the terminal** (S03): once the log file has a handler, warnings that Python printed through its last-resort handler go to the log file only.
 - **Cache expiry during this plan:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A run "from the cache" after 2026-12-16 asks Google again, about $1 per guide. The cached Tavily searches last until 2027-01-07.
-- **LangSmith upgrades:** `configure`, `ContextThreadPoolExecutor`, `create_anonymizer` and the `"local"` tracing mode all exist in 0.16.9, which `uv.lock` pins. On Python 3.15, LangSmith raises a `DeprecationWarning` (`asyncio.iscoroutinefunction`) that pytest lists in its summary; it doesn't fail a test.
+- **LangSmith upgrades:** `configure`, `ContextThreadPoolExecutor`, `create_anonymizer` and the `"local"` tracing mode all exist in 0.16.9, which `uv.lock` pins. Dependabot's weekly `uv` update can raise it, and that pull request runs the unit tests, `test_tracing.py` included, so an API change shows as a failing check. On Python 3.15, LangSmith raises a `DeprecationWarning` (`asyncio.iscoroutinefunction`) that pytest lists in its summary; it doesn't fail a test.
 - **The cached tips failure** stays in every task's eval run, because the cache replays the same tips. It is checked by the `city-travel-guide` audit with `NO_CACHE=1`.
