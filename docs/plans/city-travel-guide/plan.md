@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-08 at commit `b122d581f9be24a4d4fc562c57874a37389c9ade`
+Approved: 2026-12-09 at commit `8c277f40329e5a782d9b301b7af4b4d2a4f7c1f1`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
