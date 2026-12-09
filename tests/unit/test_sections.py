@@ -69,6 +69,13 @@ def test_attractions_guidance_asks_for_what_the_city_is_famous_for():
         assert phrase in guidance, phrase
 
 
+def test_attractions_guidance_asks_what_makes_an_item_special():
+    # BR-015, AC-032: the reader's summary dropped the Red Light District's sex work.
+    guidance = BY_KEY["attractions"].guidance
+    for phrase in ["what makes the item special to the city", "when the page says so"]:
+        assert phrase in guidance, phrase
+
+
 def test_only_bars_drops_lgbt_venues():
     # BR-006
     assert [s.key for s in SECTIONS if s.drops_lgbt_venues] == ["bars"]

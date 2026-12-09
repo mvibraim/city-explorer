@@ -34,12 +34,14 @@ SECTIONS = [
         ),
         limit=15,  # FR-010
         # "Can do or see" keeps out traits a traveler can't visit, such as a
-        # city's tolerance. No item is named, so it works for any city.
+        # city's tolerance. "When the page says so" keeps the reader from adding
+        # facts of its own (BR-015). No item is named, so it works for any city.
         guidance="the things every traveler must do and see: the most famous "
         "places, local activities, outdoor activities, and what the city is "
         "famous for that travelers can do or see in few other places, such as a "
         "local custom or an activity that is legal there and banned in most "
-        "places",
+        "places. In each description, say what makes the item special to the "
+        "city when the page says so, such as a local custom or law",
         # FR-024's maximum. Keukenhof dropped out with 10 (ADR-0007), and is
         # no longer tested (A-032); 15 stays for Dam Square and cycling, which
         # ranked near the limit.
