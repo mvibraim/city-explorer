@@ -27,25 +27,29 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-005 | The guide starts with the city name as its title, followed by a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
-| FR-008 | Every item in every section except practical tips has a title, a description and a photo (see FR-022 when no photo is found). | `§ Section details` | EXPLICIT |
+| FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found. | `§ Section details`; A-034 | ASSUMPTION |
 | FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
 | FR-010 | Touristic attractions: at most 15 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. | `§ Section details` | EXPLICIT |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
-| FR-012 | Each food shows a title, a description and a photo of the dish. Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. | A-011 | ASSUMPTION |
+| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. The links follow the name, Instagram first, as in "Winkel 43 - Instagram · Google Maps", and the name itself isn't a link. A link that isn't found is left out, and the dash too when neither is found. | A-011; A-034; A-036 | ASSUMPTION |
 | FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
 | FR-014 | Sunset spots: at most 5 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details` | EXPLICIT |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
 | FR-016 | Neighborhoods: at most 6, the city's most important neighborhoods. | A-001 | ASSUMPTION |
 | FR-017 | Soccer stadiums: at most 4, stadiums in the city where travelers can watch a game or take a stadium tour today. Stadiums in other cities and former stadiums are left out (A-033). A stadium's tour is shown as part of its stadium (BR-013). | `§ Section details`; A-030; A-033 | ASSUMPTION |
-| FR-018 | Practical tips: a bullet list of at most 10 of the best tips for travelers. | `§ Section details`; A-027 | ASSUMPTION |
-| FR-019 | Tips are plain bullets, with no title, photo or links. | A-012 | ASSUMPTION |
-| FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. | `§ How to search`; `§ Test cases for Amsterdam city` | EXPLICIT |
+| FR-018 | Practical tips: a list of at most 10 of the best tips for travelers. | `§ Section details`; A-027 | ASSUMPTION |
+| FR-019 | Tips are a numbered list of plain advice, with no title, photo or links. | A-012; A-034 | ASSUMPTION |
+| FR-020 | Within each section, items appear most relevant first, and the section holds the top items up to its limit. Restaurants under each food follow the same order. Each item, tips included, shows its rank in its section as a number starting at 1. | `§ How to search`; `§ Test cases for Amsterdam city`; A-034 | ASSUMPTION |
 | FR-021 | A section with no items, because nothing was found or its research failed, still appears, with a short note that nothing was found. | A-004 | ASSUMPTION |
-| FR-022 | An item for which no photo was found still appears, without a photo. | A-004 | ASSUMPTION |
+| FR-022 | An item for which fewer than 3 photos were found still appears, with the photos found, or without a photo when none was found. | A-004; A-034 | ASSUMPTION |
 | FR-023 | While researching, the terminal shows progress. At the end it shows where the PDF was saved and lists what is missing: empty sections, failed research and items without a photo. | A-004, A-018 | ASSUMPTION |
 | FR-024 | Each search reads at most 15 websites. | `§ How to search` | EXPLICIT |
 | FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. | `§ How to search`; A-007 | ASSUMPTION |
 | FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
+| FR-027 | Each section's heading shows how many items it holds, such as "Food (10)". An empty section shows "(0)". | A-034 | ASSUMPTION |
+| FR-028 | After the opening (title, date, overview and city photos) comes an index: the eight sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. | A-034 | ASSUMPTION |
+| FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035 | ASSUMPTION |
+| FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
 
 ## Business rules and invariants
 
@@ -64,6 +68,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
 | BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008 | ASSUMPTION |
 | BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When any source mentions the tour, the stadium's description mentions it. | A-030 | ASSUMPTION |
+| BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -77,18 +82,18 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 
 ### AC-001 — Guide structure
 
-**Covers:** FR-001, FR-003–FR-007, FR-023  
+**Covers:** FR-001, FR-003–FR-007, FR-023, FR-028  
 **Given** the traveler enters "Amsterdam" in the terminal  
 **When** the agent finishes  
-**Then** a PDF in English exists. It starts with the title "Amsterdam" and shows its creation date, a concise overview and 3 city photos, then the eight sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The terminal shows where the PDF was saved.  
+**Then** a PDF in English exists. It starts with the title "Amsterdam" and shows its creation date, a concise overview and 3 city photos, then the index, then the eight sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The terminal shows where the PDF was saved.  
 **Source:** `§ AI Agent answer structure`
 
 ### AC-002 — Section limits and item content
 
-**Covers:** FR-008–FR-019  
+**Covers:** FR-008–FR-020  
 **Given** any guide  
 **When** it is reviewed  
-**Then** no section exceeds its limit (attractions 15, food 10 with at most 3 restaurants each, museums 10, sunset spots 5, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, a description and a photo, or is listed in the terminal as missing a photo. Tips are plain bullets. A restaurant in the top 3 for two foods appears under both.  
+**Then** no section exceeds its limit (attractions 15, food 10 with at most 3 restaurants each, museums 10, sunset spots 5, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, a description and 1 to 3 photos side by side, or is listed in the terminal as missing a photo. Every item, tips included, shows its rank number. Tips are a numbered list with no title, photo or links. A restaurant in the top 3 for two foods appears under both.  
 **Source:** `§ Section details`
 
 ### AC-003 — Amsterdam must-include items
@@ -198,9 +203,12 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 ### AC-013 — Item without a photo
 
 **Covers:** FR-022, FR-023  
-**Given** an item for which no photo is found  
+**Given** an item for which no photo is found on Google Maps or the web  
 **When** the guide is created  
 **Then** the item appears without a photo, and the terminal lists it.  
+**Given** an item for which only 1 or 2 photos are found  
+**When** the guide is created  
+**Then** the item appears with those photos, and the terminal doesn't list it.  
 **Source:** A-004
 
 ### AC-014 — Missing or uncertain links
@@ -281,6 +289,41 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** Johan Cruijff ArenA appears, and neither De Kuip nor De Meer Stadion does.  
 **Source:** A-033
 
+### AC-023 — Index, counts and rank numbers
+
+**Covers:** FR-019, FR-020, FR-027, FR-028  
+**Given** a guide whose museums section holds 10 items and whose soccer stadiums section is empty  
+**When** the PDF is created  
+**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos and lists the eight sections in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
+**Source:** A-034
+
+### AC-024 — Photos from the other source
+
+**Covers:** FR-029, BR-014  
+**Given** a place whose Google Maps entry has 1 photo, and a web image search for it that finds 2 more  
+**When** the guide is created  
+**Then** the place shows 3 photos: the Google photo first, then the 2 web photos.  
+**Given** a dish for which the web gives no image, and whose top Google Maps result is a shop whose name only contains the dish's name  
+**When** the guide is created  
+**Then** the dish shows no photo, and the terminal lists it.  
+**Source:** A-035
+
+### AC-025 — Restaurant links
+
+**Covers:** FR-012, FR-009  
+**Given** Winkel 43 under Apple pie with both links found, Moeders with only an Instagram link, and Café Papeneiland with neither  
+**When** the PDF is created  
+**Then** they read "Winkel 43 - Instagram · Google Maps", "Moeders - Instagram" and "Café Papeneiland". "Instagram" opens the restaurant's Instagram profile, "Google Maps" opens its Google Maps entry, and clicking a restaurant's name opens nothing.  
+**Source:** A-036
+
+### AC-026 — Page numbers
+
+**Covers:** FR-030  
+**Given** a guide that prints on 12 pages  
+**When** the traveler reads the PDF  
+**Then** each page shows its number at the bottom, from "1 / 12" to "12 / 12".  
+**Source:** A-036
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -326,6 +369,9 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-031 | The Amsterdam food test drops Pancakes. In the S16 food diagnostic it ranked 10th of 10, just ahead of 11th, and it missed three eval runs (S07 and twice in S16), so the strict test (NFR-003) would fail some runs. Nothing replaces it. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003 |
 | A-032 | The Amsterdam attractions test drops Keukenhof. It is outside the city, and it dropped out of attractions in an S16 eval run, with 10 pages per search, so the strict test (NFR-003) would fail some runs. Nothing replaces it. Places outside the city stay allowed (A-009, BR-007), but no acceptance scenario checks them now; a unit test checks that the page reader is asked to keep them. This departs from the brief's test list. | Engineer (brief author), 2026-12-08 | AC-003, BR-007 |
 | A-033 | Soccer stadiums shows only stadiums in the city that are in use today, because the brief asks for "the city soccer stadiums". The Amsterdam guide rendered on 2026-12-08 showed De Kuip (Rotterdam), Philips Stadion (Eindhoven) and De Meer Stadion (Ajax's former ground, demolished) beside Johan Cruijff ArenA. This is the one exception to BR-007: other sections still allow places outside the city. | Engineer (brief author), 2026-12-08 | FR-017, BR-007, AC-022 |
+| A-034 | The guide got long, because each item showed one large photo. Each item now shows up to 3 small photos side by side, like the city photos, instead. Each section's heading shows its item count, every item shows its rank number, and an index after the opening links to each section. Tips are numbered too, replacing A-012's bullets, because they are ranked like the other sections. The index has no page numbers: Chromium learns which page a section starts on only when it prints the PDF, so the index would need the PDF printed twice. | Engineer (brief author), 2026-12-09 | FR-008, FR-012, FR-018–FR-020, FR-022, FR-027, FR-028, AC-001, AC-002, AC-013, AC-023 |
+| A-035 | To find more photos, each item looks on both Google Maps and the web. Its first source depends on what it is (FR-029). An item that isn't a place takes Google photos only on an exact name match (BR-014), because "one name contains the other", which BR-009 uses for places, would give a dish its shop's photos. This costs more: up to 2 more Google photo downloads per place, one Google search for each item that isn't a place and lacks photos, and more web image searches. | Engineer (brief author), 2026-12-09 | FR-029, BR-014, AC-024 |
+| A-036 | Every page shows its number at the bottom, so the traveler can find their way in a long guide. A restaurant shows its links after its name, "Name - Instagram · Google Maps", instead of a linked name, so it's clear which link opens what. Restaurants list Instagram first, as the engineer asked; other items keep "Google Maps · Instagram". | Engineer (brief author), 2026-12-09 | FR-012, FR-030, AC-025, AC-026 |
 
 ## Open questions
 
