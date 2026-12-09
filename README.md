@@ -61,7 +61,7 @@ uv run city-explorer "Valencia, Spain"
 uv run city-explorer "Portland, Maine"
 ```
 
-You can add the country, state or region after a comma. If the name matches
+You can enter any city or town that travelers visit, however small. You can add the country, state or region after a comma. If the name matches
 several cities, the terminal lists them and asks you to pick one by number. When
 two cities of one name are in the same country, the list shows the state or
 region, such as "Portland, Maine, United States". If it matches no city,

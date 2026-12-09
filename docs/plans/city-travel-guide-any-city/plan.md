@@ -101,7 +101,7 @@ This plan covers FR-002, FR-025, BR-009, BR-014, BR-016, BR-017, BR-018, AC-010,
 - **Commit:** `feat: name the city so searches can't mean another`
 
 ### S02: Find small cities travelers visit
-- **Status:** `NOT STARTED`
+- **Status:** `DONE` — 282 unit and integration tests pass, ruff is clean. City evals 6 of 6 with `EVAL_RUNS=1` (Dubrovnik and Hallstatt each give one city; Amsterdam, Valencia, Portland and the made-up name are unchanged). All evals with `EVAL_RUNS=1`: 37 of 38; the one failure is the expected `test_amsterdam_tips_are_practical_specific_and_varied[run1]`. The Amsterdam check held: 1012 files in `.cache/` (leaving out `cities/`) before and after the full run. The new evals were written with the prompt change, not run against the old prompt first.
 - **Covers:** FR-002, AC-010, AC-011, AC-035
 - **Depends on:** S01 (both change `city.py` and `evals/test_city.py`)
 - **Branch:** `feat/city-travel-guide-any-city-s02-small-cities`
