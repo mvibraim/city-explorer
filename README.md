@@ -373,3 +373,31 @@ GitHub Actions, and both run the same checks.
 
 The evals don't run on GitHub, because they need the keys and cost money. Run
 them on your machine.
+
+#### Repository settings
+
+These settings live on GitHub, not in the code. They are listed here so you can
+check them, or set them again.
+
+Under **Settings > Advanced Security**:
+- CodeQL analysis: **default setup**, with Python and GitHub Actions. It scans
+  the code and the workflows, and adds a `CodeQL` check to pull requests
+  (NFR-013).
+- Secret scanning (Secret Protection), with push protection. GitHub refuses a
+  push that contains a key it recognizes (NFR-013).
+- Dependabot alerts and Dependabot security updates.
+
+Under **Settings > Rules > Rulesets**, a branch ruleset named `main`, so a pull
+request merges only when every check passes, and nobody pushes to `main`
+directly (NFR-011):
+- Enforcement status: Active. Target: the default branch. Empty bypass list.
+- Require a pull request before merging, with 0 approvals, because one person
+  works on the project.
+- Require status checks to pass: `Lint`, `Format`, `Unit tests`,
+  `Integration tests`, `Build`, `Dependencies` and `CodeQL`.
+- Block force pushes.
+- Restrict deletions.
+
+The ruleset requires each check by its name. If you rename a job in
+`checks.yml`, rename it in the ruleset too. Otherwise every pull request waits
+for a check that never runs (ADR-0012).
