@@ -24,6 +24,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
 - [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (S11–S14)
 - [ADR-0007: Read 10 pages per search, and 6 for a dish's restaurants](../../adr/0007-fewer-pages-per-search.md) (S16)
+- [ADR-0008: Look for each item's photos on both Google Maps and the web](../../adr/0008-photos-from-google-and-the-web.md) (S20)
 
 ## Tasks
 ### S01: Guide skeleton from the terminal
@@ -421,6 +422,130 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Covers (amendment):** FR-017, BR-007, AC-022
 - **Commit:** `feat: show a stadium's tour as part of the stadium`
 
+### S18: Index, section counts and rank numbers
+- **Status:** `NOT STARTED`
+- **Covers:** FR-018, FR-019, FR-020 (rank numbers), FR-027, FR-028, AC-001 (index), AC-002 (numbers), AC-023
+- **Depends on:** S17's merged code
+- **Branch:** `feat/city-travel-guide-s18-index-and-numbers`
+- **Scope:** the template only. Research doesn't change, so no service is called.
+  - **`templates/guide.html`:**
+    - Each `<section>` gets `id="{{ part.section.key }}"`, and its heading shows the count: `Food (10)`, and `Soccer stadiums (0)` when empty (FR-027).
+    - After the city photos comes the index: a heading "Index" and one line per section, `<a href="#food">Food (10)</a>`, in FR-006 order (FR-028). Chromium keeps these as links inside the PDF.
+    - Each item's title starts with its rank: `1. Rijksmuseum`, from Jinja's `loop.index` (FR-020). Restaurants already show as a numbered list, so they don't change.
+    - Tips change from `<ul>` to `<ol>`, so they read 1 to 10 (FR-019).
+  - **Unit tests** (`tests/unit/test_pdf.py`):
+    - A heading shows its count, and an empty section shows "(0)".
+    - The index comes after the city photos and before the first section. It lists the eight sections in order, and each link's `#key` matches a section's `id`.
+    - Item titles start with 1, 2, 3 in order, and tips are an `<ol>`.
+  - **Integration test** (`tests/integration/test_cli_pdf.py`):
+    - The PDF's text has "Index" before the first section, and "Museums (1)".
+    - The index's first page has a link annotation that points inside the document.
+  - **Docs:** README's opening paragraph mentions the index, the section counts and the rank numbers.
+- **Extra checks:**
+  - Render the Amsterdam guide from the cache, with no service calls. Click two index entries in a PDF viewer, and look at the numbers and counts.
+  - Run the evals with `EVAL_RUNS=1` and the cache on; they should make no service calls.
+- **Commit:** `feat: add an index, section counts and rank numbers to the guide`
+
+### S19: Up to 3 small photos per item, side by side
+- **Status:** `NOT STARTED`
+- **Covers:** FR-008, FR-012 (dish photos), FR-022, FR-023 (items without a photo), AC-002 (photos), AC-013
+- **Depends on:** S18 (both change the template)
+- **Branch:** `feat/city-travel-guide-s19-three-photos`
+- **Scope:** each source gives up to 3 photos. Each kind of item keeps its one source here; S20 adds the second.
+  - **`guide.py`:**
+    - `Item.photo` becomes `Item.photos: list[Photo]`, empty when none was found.
+    - `MAX_PHOTOS = 3` (FR-005, FR-008); `places.CITY_PHOTOS` uses it.
+    - `items_without_photo` lists the items whose `photos` is empty. An item with 1 or 2 photos isn't listed (AC-013).
+  - **`places.py`:** `open_places` downloads the first 3 photos of a place, not only the first.
+  - **`photos.py`:**
+    - `web_photos(item, city, wanted)` returns up to `wanted` photos. It tries the image links of the same Tavily search in order and skips one that doesn't download.
+    - It also skips an image whose bytes match one it already took, because sites often reuse an image under several links (BR-014).
+    - `add_web_photos` fills each non-place item up to 3.
+  - **`templates/guide.html`:**
+    - One macro, `photo_row(photos, alt)`, shows the city photos and each item's photos the same way, 45 mm tall, side by side.
+    - Each photo takes a third of the width, so a single photo stays small and doesn't stretch across the page.
+    - The big 85 mm item photo goes away.
+  - **Unit tests:** update the tests that use `item.photo`. New cases:
+    - A place with 5 Google photos shows 3.
+    - A web search whose 2nd link fails to download still gives 3 from the links after it.
+    - Two links with the same bytes count once.
+    - An item with 1 photo isn't listed as missing.
+    - The template shows an item's 3 photos in one row, like the city's.
+  - **Evals** (`evals/test_photos_and_links.py`): each item shows at most 3 photos, none repeated within the item; an item with none is listed as missing (AC-002).
+  - **Docs:** README's opening paragraph and "Maps links and photos" say each item shows up to 3 photos: a place its first 3 Google photos, other items up to 3 web images, skipping repeats.
+- **Extra checks:**
+  - Run the evals with `EVAL_RUNS=1` and the cache on.
+    - Research and web image searches come from the cache. A web image search is cached with all its links, so taking 3 instead of 1 needs no new search.
+    - The 2nd and 3rd photo of each place are new Google photo downloads: about 90 at roughly $7 per 1,000, so well under $1.
+  - Render the Amsterdam guide and look at its pages. Record in the status:
+    - the page count before and after;
+    - the PDF's size;
+    - how many items have 3, 2, 1 and 0 photos.
+- **Commit:** `feat: show up to 3 small photos per item, side by side`
+
+### S20: Look for photos on both Google Maps and the web
+- **Status:** `NOT STARTED`
+- **Covers:** FR-029, BR-014, AC-013, AC-024; ADR-0008
+- **Depends on:** S19
+- **Branch:** `feat/city-travel-guide-s20-photos-from-both-sources`
+- **Scope:** after each item's first source, a second source fills it up to 3 photos (ADR-0008).
+  - **`photos.py`:**
+    - `add_web_photos` fills every item with fewer than 3 photos, places included, from "<English name> <city>".
+    - An item that isn't a place and still has fewer than 3 photos also tries "<local name> <city>", when the local name differs.
+  - **`places.py`:** `add_google_photos(items, city)` handles each item that isn't a place and still has fewer than 3 photos.
+    - It runs one Text Search for "<English name>, <city>", biased to the city, with a field mask of the display name and photos only.
+    - It takes the photos only when `names_equal` holds: Google's name is the item's English or local name after `normalize`, not merely containing it (BR-014).
+    - `names_match` doesn't change, so places keep their links (BR-009).
+  - **`research.py`:** for sections that show photos, the order is `open_places` (Google, places), then `add_web_photos` (web, every item), then `add_google_photos` (Google, other items). Every source skips an image the item already shows.
+  - **Unit tests** with HTTP stubbed:
+    - A place with 1 Google photo gets 2 web photos after it.
+    - A dish whose web searches give 1 image gets 2 from an exactly matching Maps entry.
+    - A dish whose Maps result is "Van Wonderen Stroopwafels" gets no Google photo (AC-024).
+    - An item that already has 3 photos makes no further search.
+    - The local-name search runs only when the local name differs.
+  - **Evals:** no new case. `evals/test_photos_and_links.py` from S19 covers the guide. The cases above are deterministic once HTTP is stubbed.
+  - **Docs:** README's "Maps links and photos" explains both sources, their order and the exact-name match for items that aren't places (BR-014). The eval cost lists the extra Tavily and Google searches measured in this task.
+- **Extra checks:**
+  - Before the eval run, count from the S19 render how many items have fewer than 3 photos.
+    - That count is how many new searches this task makes: each such place gets one Tavily image search (cached for 30 days), and each other item up to one more Tavily search and one Google Places search.
+    - Estimate: about 50 Tavily credits and roughly $1 of Google at most. No Claude calls.
+  - Run the evals with `EVAL_RUNS=1` and the cache on.
+  - Render the Amsterdam guide and look at every photo that comes from the new source. Record in the status the counts of items with 3, 2, 1 and 0 photos next to S19's, and the PDF's size. A web photo that shows the wrong thing for a place, such as a map or a logo, is listed in the status.
+- **Commit:** `feat: look for each item's photos on both Google Maps and the web`
+
+### S21: Page numbers
+- **Status:** `NOT STARTED`
+- **Covers:** FR-030, AC-026
+- **Depends on:** S17's merged code. It changes only `pdf.py`, so it can be done before, between or after S18–S20.
+- **Branch:** `feat/city-travel-guide-s21-page-numbers`
+- **Scope:**
+  - **`pdf.py`:** `page.pdf(...)` gets `display_header_footer=True` and two templates (ADR-0004). Chromium fills `<span class="pageNumber">` and `<span class="totalPages">` on each page.
+    - `FOOTER`: `<span class="pageNumber"></span> / <span class="totalPages"></span>`, centered, 9 pt, grey. The footer template doesn't see the page's CSS, so its style is inline. Without a font size, Chromium draws it too small to read.
+    - `HEADER`: an empty `<span></span>`. Without it, Chromium prints its default header, the date and the page title, on every page.
+  - The footer sits in the bottom page margin. The template's `@page { margin: 18mm 16mm }` already leaves room, so the layout doesn't change.
+  - The title page shows "1 / N" too; Chromium uses one footer for every page.
+  - **Integration test** (`tests/integration/test_cli_pdf.py`): each page's text, read with pypdf, holds "n / N", with its own number and the PDF's page count.
+- **Extra checks:** render the Amsterdam guide from the cache, with no service calls, and look at the footer on the first, a middle and the last page.
+- **Commit:** `feat: number the guide's pages`
+
+### S22: Restaurant links after the name
+- **Status:** `NOT STARTED`
+- **Covers:** FR-012 (restaurant links), FR-009, AC-025
+- **Depends on:** S17's merged code. It changes only the restaurant list in the template, so it can be done in any order with S18–S21.
+- **Branch:** `feat/city-travel-guide-s22-restaurant-links`
+- **Scope:**
+  - **`templates/guide.html`:** each restaurant reads `Winkel 43 - Instagram · Google Maps`.
+    - The name is plain text, no longer the Maps link.
+    - " - " follows the name only when at least one link was found.
+    - Instagram comes first, then " · " when both exist, then "Google Maps".
+    - A missing link is left out: "Moeders - Instagram", "Rudi's - Google Maps", "Café Papeneiland".
+  - Other items keep their own line, "Google Maps · Instagram" (A-036).
+  - **Unit tests** (`tests/unit/test_pdf.py`):
+    - Rewrite `test_restaurants_link_to_google_maps` and the restaurant part of `test_places_and_restaurants_link_to_instagram` for the new format, with all four cases: both links, Instagram only, Maps only, neither.
+    - No `<a>` wraps a restaurant's name.
+- **Extra checks:** render the Amsterdam guide from the cache, with no service calls. Click a restaurant's "Instagram" and "Google Maps" links under Apple pie in a PDF viewer.
+- **Commit:** `feat: show restaurant links after the name`
+
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
 - **Cost and run time** (Q-001, Q-002 are still open):
@@ -443,4 +568,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Stadium tours** (S17): grouping could merge another venue's tour into a stadium. The fixed-names eval keeps a second stadium apart for that reason.
 - **S09 checked last** (decided by the engineer, 2026-12-08): a bug in S09's Instagram links or photos may be found only after S10, S11 and S13 have changed `places.py` and `photos.py`, so its fix lands on top of those changes.
 - **Rate limits in parallel** (S15): too many calls at once can make a section fail and show empty. Workers start at 4 and LangChain retries.
+- **Larger PDF** (S19, S20): up to 3 images per item instead of 1, each up to 800 px from Google or up to 5 MB from the web, can make the PDF several times larger. S19 and S20 record its size. If it grows too large to share, lower `photos.MAX_IMAGE_BYTES` or Google's `PHOTO_WIDTH` for item photos.
+- **Weak web photos** (S20): a place's web photos can be a map, a logo or another place nearby. They come after Google's for that reason, and S20's render is checked by eye.
+- **Index links in the PDF** (S18): Chromium normally keeps `#id` links as links inside the PDF. If the integration test finds none, S18 is set to `BLOCKED` and the index ships without links, or the spec changes.
+- **Footer hidden or overlapping** (S21): Chromium draws the footer in the bottom page margin. If a later change shrinks that margin, the page number is cut off or covers text. S21's render is checked by eye for that reason.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
