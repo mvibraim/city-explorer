@@ -183,8 +183,9 @@ is embedded as it is.
 
 ## How a section is ranked
 
-Each section has a fixed list of English searches: two for attractions ("top
-things to do" and "famous landmarks"), neighborhoods ("best neighborhoods to
+Each section has a fixed list of English searches: three for attractions ("top
+things to do", "famous landmarks" and "unique things the city is famous for"),
+two for neighborhoods ("best neighborhoods to
 explore" and "where to stay") and sunset spots ("best places to watch the
 sunset" and "best rooftop bars and sky bars to watch the sunset"), one for the
 others. Each search runs in English
@@ -194,7 +195,9 @@ practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
 spec allows up to 15). A page found by two searches of a section is read once and counts
 once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
-order, and notes any place the page says has permanently closed.
+order, and notes any place the page says has permanently closed. Attractions
+also cover what the city is famous for that few other places have, such as
+Amsterdam's coffeeshops.
 
 Pages name the same item differently, such as "The Nine Streets" and "De Negen
 Straatjes". Claude Opus groups these names, once per section, so their mentions
@@ -291,17 +294,17 @@ The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 43 Tavily searches (18 for the place
+- the Amsterdam guide, once per run: 45 Tavily searches (20 for the place
   sections, 22 for food and its restaurants, 2 for practical tips, all half in
-  English and half in Dutch, and 1 English search for the overview), about 360
-  pages read by Haiku (at most 407), and short Opus calls to translate queries,
+  English and half in Dutch, and 1 English search for the overview), about 390
+  pages read by Haiku (at most 437), and short Opus calls to translate queries,
   group names, find the attractions shown elsewhere, review the tips and write
   the overview.
   Measured on 2026-12-08: a whole eval run with an empty cache and
   `EVAL_RUNS=1` took 10 minutes 23 seconds, with the sections researched in
   parallel. Replaying that run from the cache took 46 seconds and called no
   service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
-  and 129 Tavily searches. The Claude cost was not measured; check the
+  and 135 Tavily searches. The Claude cost was not measured; check the
   Anthropic Console after a run.
 - photos from both sources (S20): measured on 2026-12-09 on top of a full
   cache, the Amsterdam guide made 7 more Tavily image searches, for the items

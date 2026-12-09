@@ -62,7 +62,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
 - **Commit:** `feat: search rooftop bars and sky bars for sunset spots`
 
 ### S02: Search for what the city is famous for in attractions
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Coffeeshops is not among the 15 attractions shown; the engineer confirmed on 2026-12-09 that it isn't required (A-038). Evals (2026-12-09, `EVAL_RUNS=1`, cache on): 32 passed, 1 failed, the tips case the plan expects to fail. Attractions now read 89 pages (before 59). The guide's 15: Canal cruise, Vondelpark, Red Light District, Royal Palace, Cycling, Dam Square, Nine Streets, Albert Cuyp Market, Heineken Experience, Begijnhof, Keukenhof, Canals, Flower Market, Artis, NDSM Wharf. Replay from the cache: Coffee shops ranks 29th of 529 (before 54th of 425), above the 15th item shown, Flower Market's rank is 20th. About five of the 28 items ahead of it are removed as shown in other sections, so it would need to rank near 20th. No shown attraction is a trait a traveler can't visit.
 - **Covers:** FR-010 (amended by A-038), FR-025, AC-003 (attractions), AC-017; ADR-0010
 - **Depends on:** S01 (both change `sections.py` and `test_section_searches`)
 - **Branch:** `feat/city-travel-guide-local-highlights-s02-famous-for-search`
@@ -92,7 +92,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
      - Record the 15 attractions in the status, and whether Coffeeshops is among them.
      - If it isn't, find its rank with a throwaway script that replays attractions from the cache, and record it. Before: 54th of 425, on 5 of 59 pages.
      - Also list any attraction a traveler can't do or see, such as a city trait.
-  3. If Coffeeshops isn't among the 15 attractions, or AC-003 fails, set the task to `BLOCKED`, so the engineer can choose another wording. This is checked only in this run; no eval checks Coffeeshops in every run (A-038).
+  3. If AC-003 fails, set the task to `BLOCKED`. Coffeeshops missing from the 15 doesn't block: the engineer confirmed it isn't required (A-038, 2026-12-09), and no eval checks it.
 - **Commit:** `feat: search for what the city is famous for in attractions`
 
 ### S03: Say what makes each attraction special to the city

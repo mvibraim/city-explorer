@@ -25,10 +25,21 @@ SECTIONS = [
     Section(
         "attractions",
         "Touristic attractions",
-        queries=("top things to do in {city}", "famous landmarks in {city}"),
+        # The third search finds what makes the city distinct, which landmark
+        # lists rarely name (FR-010, A-038, ADR-0010).
+        queries=(
+            "top things to do in {city}",
+            "famous landmarks in {city}",
+            "unique things {city} is famous for",
+        ),
         limit=15,  # FR-010
+        # "Can do or see" keeps out traits a traveler can't visit, such as a
+        # city's tolerance. No item is named, so it works for any city.
         guidance="the things every traveler must do and see: the most famous "
-        "places, local activities and outdoor activities",
+        "places, local activities, outdoor activities, and what the city is "
+        "famous for that travelers can do or see in few other places, such as a "
+        "local custom or an activity that is legal there and banned in most "
+        "places",
         # FR-024's maximum. Keukenhof dropped out with 10 (ADR-0007), and is
         # no longer tested (A-032); 15 stays for Dam Square and cycling, which
         # ranked near the limit.

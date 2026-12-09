@@ -518,4 +518,4 @@ def test_attractions_searches_read_15_pages(monkeypatch):
 
     research.research_section(ATTRACTIONS, AMSTERDAM)
 
-    assert asked == [15, 15, 15, 15]  # 2 searches, in English and Dutch
+    assert asked == [15] * 6  # 3 searches (ADR-0010), in English and Dutch
