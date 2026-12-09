@@ -1,6 +1,6 @@
 # Plan: city-travel-guide-any-city
 
-Approved: pending
+Approved: 2026-12-09 at commit `d7ce58a9c7f6344e6bed0a0108b92e6a2bcfae31`
 Sources: `docs/specs/city-travel-guide.md` (FR-002 and FR-025 amended; BR-016, BR-017, AC-033 to AC-036 and A-040 to A-043 added by this plan), the review of 2026-12-09 that checked whether the agent works for any city, and the engineer's request of 2026-12-09
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
