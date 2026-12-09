@@ -514,7 +514,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: look for each item's photos on both Google Maps and the web`
 
 ### S21: Page numbers
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-030, AC-026
 - **Depends on:** S17's merged code. It changes only `pdf.py`, so it can be done before, between or after S18–S20.
 - **Branch:** `feat/city-travel-guide-s21-page-numbers`
