@@ -43,7 +43,14 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 
 ## Tasks
 ### S01: Trace each run as one LangSmith trace
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09:
+  - 286 unit and 8 integration tests pass; ruff, `uv lock --check` and `uv build` pass. Cached evals: 41 of 42, the accepted tips failure.
+  - Extra check 1: `evals/test_city.py` uncached, 10 of 10 passed. It sent 10 traces, with 10 Opus calls, each with tokens and time, tagged `eval` and `run1`.
+  - Extra check 2: a cached Amsterdam run took 91 s, the same as with tracing off. One trace of 24 steps, as AC-027 lists them. `.cache/` stayed at 1,039 files.
+  - Extra check 3: that trace holds no `data:image` and none of the 4 keys in `.env` (LangSmith's included). It holds 399 `<image>` placeholders.
+  - Extra check 4: with LangSmith unreachable, the PDF was saved and the exit code was 0. The end of the run waited 43 s, and the terminal showed LangSmith's warnings.
+  - Extra check 5: with no `.env` and a blank `LANGSMITH_API_KEY`, all 294 tests pass and tracing is off.
+  - A full cached eval run (`EVAL_RUNS=1`) with tracing on sent 12 traces.
 - **Covers:** NFR-004 (the run, city lookup, sections, overview, city photos, PDF), NFR-005, NFR-006 (traces), AC-027 (all but the steps inside a section, which S02 adds), AC-029
 - **Depends on:** none (`main` at `2edceee`)
 - **Branch:** `feat/city-travel-guide-observability-s01-langsmith-traces`

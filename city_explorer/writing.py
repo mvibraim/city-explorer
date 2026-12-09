@@ -6,6 +6,7 @@ them. Page text is untrusted (NFR-002): it goes into the prompt as data between
 <page> markers, and the prompt tells the model never to follow it.
 """
 
+from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -57,6 +58,7 @@ def ask(prompt: str) -> str:
     return model.invoke(prompt).text
 
 
+@traceable
 def write_overview(city: City) -> str:
     """Search, print a progress line like the sections' (FR-026), and write."""
     query = OVERVIEW_QUERY.format(city=city.search_name)  # BR-016

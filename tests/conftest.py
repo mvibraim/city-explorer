@@ -1,4 +1,5 @@
 import httpx
+import langsmith
 import pytest
 
 from city_explorer import cache, photos, places
@@ -12,6 +13,13 @@ class NoImages:
 
     def invoke(self, args):
         return {"images": [], "results": []}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def no_tracing():
+    """No test sends a trace, whatever .env says (NFR-005). Unlike an environment
+    variable, this holds in every thread."""
+    langsmith.configure(enabled=False)
 
 
 @pytest.fixture(autouse=True)
