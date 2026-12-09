@@ -52,7 +52,12 @@ SECTIONS = [
     Section(
         "sunset_spots",
         "Sunset spots",
-        queries=("best places to watch the sunset in {city}",),
+        # A second search for rooftop and sky bars, which the first one barely
+        # finds (FR-014, ADR-0010).
+        queries=(
+            "best places to watch the sunset in {city}",
+            "best rooftop bars and sky bars to watch the sunset in {city}",
+        ),
         limit=5,  # FR-014
         guidance="places to watch the sunset and have a drink with friends during "
         "golden hour, such as high-up bars, viewpoints over the city and "
