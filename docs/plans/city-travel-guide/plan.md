@@ -1,6 +1,6 @@
 # Plan: city-travel-guide
 
-Approved: 2026-12-09 at commit `f9ca03293e737c41fb3ec2453445386b5ca33125`
+Approved: 2026-12-09 at commit `b3cca6516f1963f8f275e8d76162a49bf8b54a48`
 Sources: `docs/specs/city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -22,7 +22,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - [ADR-0003: Use Tavily for search and Google Places for place data](../../adr/0003-tavily-and-google-places.md)
 - [ADR-0004: Render the PDF from an HTML template with headless Chromium](../../adr/0004-pdf-from-html-with-chromium.md)
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md)
-- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (S11–S14)
+- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md) (S11–S14, amended by S24)
 - [ADR-0007: Read 10 pages per search, and 6 for a dish's restaurants](../../adr/0007-fewer-pages-per-search.md) (S16)
 - [ADR-0008: Look for each item's photos on both Google Maps and the web](../../adr/0008-photos-from-google-and-the-web.md) (S20)
 
@@ -567,6 +567,35 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - Run the evals with `EVAL_RUNS=1` and the cache on; they make no service calls.
 - **Commit:** `feat: show the index as one small line without a heading`
 
+### S24: Key cached Claude answers by their schema too
+- **Status:** `NOT STARTED`
+- **Covers:** none; ADR-0006 (amendment of 2026-12-09)
+- **Depends on:** S23's merged code (`main` at `b3cca65`)
+- **Branch:** `feat/city-travel-guide-s24-schema-in-cache-key`
+- **Scope:**
+  - **The problem:** Claude's structured output sends the answer's Pydantic schema with each call, field descriptions included, so the schema is part of what Claude is asked. The cache keys hold only the prompt, the model and the effort (S12, S14). So:
+    - A changed field description, such as what `is_place` means, replays the old answers. A task's eval run with the cache on then checks the old behavior.
+    - A new field with a default, such as a new flag in `ExtractedItem`, takes its default in every cached answer, with no error.
+  - **The fix:** each Claude key also holds the answer's schema, `<Model>.model_json_schema()`, in five places:
+    - `extract.py`: `PageList`, in `read_pages`'s keys.
+    - `city.py`: `CityMatches`.
+    - `names.py`: the `schema` that `ask` already gets (`NameGroups`, `Repeats`).
+    - `tips.py`: `TipsReview`.
+    - `writing.py`: `Overview`.
+  - Translations keep their key, the query and language, so the local-language searches keep their wording and still hit the Tavily cache (ADR-0006).
+  - **Unit tests:**
+    - `tests/unit/test_judgment_cache.py`: next to `test_the_key_holds_the_model_and_effort`, a changed schema misses the cache. The test swaps `city.CityMatches` for a subclass with another field description, and `find_cities` calls Opus again.
+    - `tests/unit/test_extract.py`: `test_a_changed_page_section_city_prompt_or_model_misses_the_cache` also swaps `extract.PageList` for a subclass with another field description.
+  - **Docs:**
+    - README's "The cache": page reads and Opus's other answers are also keyed by the fields Claude fills in and their descriptions.
+    - `CLAUDE.md`: the note that a schema change needs `NO_CACHE=1` goes away, because the key now holds the schema.
+- **Extra checks:**
+  - Every cached Claude answer misses once after this change. Today's cache holds about 375 Haiku page reads and about 35 Opus answers, so the first eval run with the cache on asks them all again. ADR-0002 estimates about $2 of Claude per guide; the run takes up to about 10 minutes. Tavily and Google come from the cache while it is fresh (30 and 7 days, last filled on 2026-12-08 and 2026-12-09). Translations keep their key, so the searches don't change.
+  - Before that run, delete the six Claude folders in `.cache/` (`page_reads`, `cities`, `name_groups`, `same_as_shown`, `tips_review`, `overview`), so the old answers don't stay on disk unused. Keep `search`, `images`, `translation`, `places` and `place-photos`.
+  - First, a cheap check: run `evals/test_city.py` with `EVAL_RUNS=1` twice, a few cents. The second run adds no file to `.cache/cities/`, which shows the new keys are the same from run to run.
+  - Then run the evals with `EVAL_RUNS=1` and the cache on, and once more. The second run makes no service call and adds no file to `.cache/`. Record both times and the file counts in the status.
+- **Commit:** `fix: key cached Claude answers by their schema too`
+
 ## Risks
 - **The strict Amsterdam test may not pass every run** (NFR-003). Search results change from day to day, so a must-include item or a #1 restaurant can drop out of one run. If a section fails its task's eval run, or the audit's 3 of 3, the task is set to `BLOCKED` and the plan is amended, for example to tune queries.
 - **Cost and run time** (Q-001, Q-002 are still open):
@@ -584,7 +613,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Wrong same-item matches** (BR-012): `same_as_shown` may drop an attraction that only resembles an item in another section, or keep a repeat. The fixed-names eval limits this risk but doesn't remove it.
 - **Sites with several lists:** a website whose different pages answer two searches of a section counts as two sources (ADR-0005).
 - **Overfitting to Amsterdam:** tuning against Amsterdam alone may make other cities worse (Q-003).
-- **Cached answers** (S11–S14): a cached answer can be out of date within its expiry, and a bug in the cache key could replay a stale answer after a prompt change. Keys hash the whole prompt for that reason, and the audit runs with `NO_CACHE=1`.
+- **Cached answers** (S11–S14): a cached answer can be out of date within its expiry, and a bug in the cache key could replay a stale answer after a prompt change. Keys hash the whole prompt for that reason, and, from S24, the answer's schema too. The audit runs with `NO_CACHE=1`.
 - **Fewer pages** (S16): rankings draw on fewer sources, so items near their section's limit, and the #1 restaurants, can drop out of a run (ADR-0007).
 - **Stadium tours** (S17): grouping could merge another venue's tour into a stadium. The fixed-names eval keeps a second stadium apart for that reason.
 - **S09 checked last** (decided by the engineer, 2026-12-08): a bug in S09's Instagram links or photos may be found only after S10, S11 and S13 have changed `places.py` and `photos.py`, so its fix lands on top of those changes.
@@ -594,4 +623,5 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Index links in the PDF** (S18): Chromium normally keeps `#id` links as links inside the PDF. If the integration test finds none, S18 is set to `BLOCKED` and the index ships without links, or the spec changes.
 - **Index entries split in the PDF text** (S23): with the entries on one wrapping line, pypdf could extract an entry split across two lines, breaking the integration test's counts. `white-space: nowrap` keeps each entry whole; if the test still fails, S23 is set to `BLOCKED`.
 - **Footer hidden or overlapping** (S21): Chromium draws the footer in the bottom page margin. If a later change shrinks that margin, the page number is cut off or covers text. S21's render is checked by eye for that reason.
+- **Schemas in the cache keys** (S24): `model_json_schema()` comes from Pydantic, so a Pydantic upgrade that writes schemas differently makes every Claude answer miss once, about one guide's Claude cost. That is the safe direction: Claude is asked again, and no stale answer replays.
 - **Python 3.15** is two months old. All planned dependencies publish Windows wheels for it today, but a new dependency might not; uv must be updated before it can install 3.15.
