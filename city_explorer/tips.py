@@ -9,6 +9,7 @@ and keep the top 10. The AC-005 eval uses the same reviewer, so the filter and
 the eval can't drift apart.
 """
 
+from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -85,6 +86,7 @@ def is_weak(verdict: TipVerdict) -> bool:
     return repeats_earlier or not passes
 
 
+@traceable
 def review_tips(tips: list[str], city: City) -> TipsReview:
     """One verdict per tip, numbered from 1, and the kinds of advice. Cached on
     disk with no expiry, keyed by the prompt, model, effort and schema

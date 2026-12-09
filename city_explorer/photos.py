@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 import httpx
 from langchain_core.tools import ToolException
 from langchain_tavily import TavilySearch
+from langsmith import traceable
 
 from city_explorer import cache
 from city_explorer.city import City
@@ -32,6 +33,7 @@ http = httpx.Client(
 )
 
 
+@traceable
 def image_urls(query: str) -> list[str]:
     """The image links Tavily finds for `query`, web links only. Cached on disk
     for 30 days, keyed by the query and the number of results."""
@@ -88,6 +90,7 @@ def search_names(item: Item) -> list[str]:
     return names
 
 
+@traceable
 def add_web_photos(items: list[Item], city: City) -> None:
     """Fill each item up to 3 photos from the web, after the photos it already
     has. A failed search leaves the item with the photos it had."""

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from langchain_core.tools import ToolException
 from langchain_tavily import TavilySearch
+from langsmith import traceable
 
 from city_explorer import cache
 
@@ -18,6 +19,7 @@ class Page:
     text: str
 
 
+@traceable
 def search_pages(query: str, max_results: int = MAX_RESULTS) -> list[Page]:
     """The pages Tavily finds for `query`, each with its URL and text."""
     found = cache.cached(

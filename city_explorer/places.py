@@ -66,6 +66,7 @@ def forget_answers() -> None:
     downloads.clear()
 
 
+@traceable
 def text_search(query: str, fields: str, area: dict | None = None) -> dict | None:
     """The top result of a Google Places Text Search, or None."""
     key = (query, fields)
@@ -156,6 +157,7 @@ def find_instagram_url(website: str) -> str:
     return f"https://www.instagram.com/{profiles.pop()}/"
 
 
+@traceable
 def download_photo(photo: dict) -> Photo | None:
     """One Google photo, downloaded to embed in the PDF, with its photographer's
     credit. None when it can't be downloaded; a failed download isn't saved."""
@@ -204,6 +206,7 @@ def city_photos(city: City) -> list[Photo]:
     return download_photos(photos)
 
 
+@traceable
 def open_places(
     items: list[Item], city: City, limit: int, with_photos: bool = True
 ) -> list[Item]:
@@ -236,6 +239,7 @@ def open_places(
     return kept
 
 
+@traceable
 def add_google_photos(items: list[Item], city: City) -> None:
     """Fill each item that isn't a place up to 3 photos from the Google Maps
     entry with exactly its name, after the web photos it already has (FR-029,

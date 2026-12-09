@@ -13,6 +13,8 @@ import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from langsmith import get_current_run_tree
+
 CACHE_DIR = Path(".cache")
 
 
@@ -44,10 +46,20 @@ def load(kind, key, max_age_days=None):
         saved = json.loads(file_for(kind, key).read_text("utf-8"))
         age = datetime.now(UTC) - datetime.fromisoformat(saved["saved"])
         if max_age_days is None or age <= timedelta(days=max_age_days):
-            return saved["answer"]
+            answer = saved["answer"]
+            mark_cached()
+            return answer
     except OSError, ValueError, KeyError:
         pass  # missing or unreadable: ask the service
     return None
+
+
+def mark_cached() -> None:
+    """Adds 1 to `cached` on the current trace step. An answer from the cache
+    makes no call, so without the mark its step would look empty (NFR-004)."""
+    run = get_current_run_tree()  # None when tracing is off
+    if run:
+        run.metadata["cached"] = run.metadata.get("cached", 0) + 1
 
 
 def save(kind, key, answer) -> None:
