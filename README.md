@@ -92,11 +92,13 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
 - Translations of the search queries are kept with no expiry, so each run
   searches with the same local-language wording and reuses those searches too.
 - Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
-  page text, the section's guidance and the city) and the reader model and
-  effort. A change to any of them reads the page again.
+  page text, the section's guidance and the city), the reader model and
+  effort, and the fields Claude fills in with their descriptions. A change to
+  any of them reads the page again.
 - Opus's other answers are kept the same way, with no expiry: finding the city,
   grouping names, finding the attractions shown elsewhere, reviewing the tips
-  and writing the overview. When every earlier step comes from the cache, their
+  and writing the overview. They are also keyed by the fields Claude fills in
+  and their descriptions. When every earlier step comes from the cache, their
   prompts are the same, so their answers come from the cache too.
 - Google Places searches and photo downloads are kept 7 days, because Google's
   "permanently closed" status decides whether a place is left out. A place that

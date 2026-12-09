@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from city_explorer import extract
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem, PageList
@@ -192,6 +194,12 @@ def test_a_changed_page_section_city_prompt_or_model_misses_the_cache(
     monkeypatch.setattr(extract, "READER_MODEL", "another-model")
     assert_misses(monkeypatch)
     monkeypatch.setattr(extract, "PROMPT", extract.PROMPT + "New rule.")
+    assert_misses(monkeypatch)
+
+    class Described(PageList):
+        items: list[ExtractedItem] = Field(description="Another description.")
+
+    monkeypatch.setattr(extract, "PageList", Described)
     assert_misses(monkeypatch)
     seen = stub_reader(monkeypatch, [PageList(items=[ANNE])])
     extract.read_pages([Page("https://a.com", "new text")], MUSEUMS, AMSTERDAM)

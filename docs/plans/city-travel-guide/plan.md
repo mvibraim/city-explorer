@@ -568,7 +568,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show the index as one small line without a heading`
 
 ### S24: Key cached Claude answers by their schema too
-- **Status:** `NOT STARTED`
+- **Status:** `DONE — unit 261 passed (unit and integration together), ruff clean. After deleting the six Claude cache folders, evals/test_city.py ran twice with EVAL_RUNS=1 and the second run added no file to .cache/cities/ (3 before and after). The first full eval run with the cache on (EVAL_RUNS=1) took 9 min 54 s, passed 32/33 and filled the cache from 283 to 708 files. The one failure, test_amsterdam_tips_are_practical_specific_and_varied[run1] (more than one weak tip, A-028), was accepted by the engineer on 2026-12-09 as tips-reviewer noise (see Risks); its cause was not diagnosed. The second run replayed the same result in 76 s with 708 files before and after, so no service was called. CLAUDE.md's note on schema changes (line 76) is still to be removed by the engineer.`
 - **Covers:** none; ADR-0006 (amendment of 2026-12-09)
 - **Depends on:** S23's merged code (`main` at `b3cca65`)
 - **Branch:** `feat/city-travel-guide-s24-schema-in-cache-key`

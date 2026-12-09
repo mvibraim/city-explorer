@@ -87,15 +87,16 @@ def is_weak(verdict: TipVerdict) -> bool:
 
 def review_tips(tips: list[str], city: City) -> TipsReview:
     """One verdict per tip, numbered from 1, and the kinds of advice. Cached on
-    disk with no expiry, keyed by the prompt, model and effort (ADR-0006)."""
+    disk with no expiry, keyed by the prompt, model, effort and schema
+    (ADR-0006)."""
     prompt = PROMPT.format(
         city=city.name,
         country=city.country,
         tips="\n".join(f"{n}. {tip}" for n, tip in enumerate(tips, start=1)),
     )
-    answer = cache.cached(
-        "tips_review", [WRITER_MODEL, WRITER_EFFORT, prompt], lambda: ask(prompt)
-    )
+    # The schema goes to Claude too, so a changed field description must miss.
+    key = [WRITER_MODEL, WRITER_EFFORT, prompt, TipsReview.model_json_schema()]
+    answer = cache.cached("tips_review", key, lambda: ask(prompt))
     return TipsReview.model_validate(answer)
 
 

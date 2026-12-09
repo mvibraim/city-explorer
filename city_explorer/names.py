@@ -147,4 +147,6 @@ def ask(kind: str, prompt: str, schema: type[BaseModel]) -> dict:
         model = writer_model().with_structured_output(schema, method="json_schema")
         return model.invoke(prompt).model_dump()
 
-    return cache.cached(kind, [WRITER_MODEL, WRITER_EFFORT, prompt], call)
+    # The schema goes to Claude too, so a changed field description must miss.
+    key = [WRITER_MODEL, WRITER_EFFORT, prompt, schema.model_json_schema()]
+    return cache.cached(kind, key, call)

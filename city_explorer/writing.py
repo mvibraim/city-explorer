@@ -42,15 +42,15 @@ def page_block(page: Page) -> str:
 
 def overview_from_pages(pages: list[Page], city: City) -> str:
     """One Opus call that writes the overview from the pages. Cached on disk
-    with no expiry, keyed by the prompt, model and effort (ADR-0006)."""
+    with no expiry, keyed by the prompt, model, effort and schema (ADR-0006)."""
     prompt = PROMPT.format(
         city=city.name,
         country=city.country,
         pages="\n\n".join(page_block(page) for page in pages),
     )
-    return cache.cached(
-        "overview", [WRITER_MODEL, WRITER_EFFORT, prompt], lambda: ask(prompt)
-    )
+    # The schema goes to Claude too, so a changed field description must miss.
+    key = [WRITER_MODEL, WRITER_EFFORT, prompt, Overview.model_json_schema()]
+    return cache.cached("overview", key, lambda: ask(prompt))
 
 
 def ask(prompt: str) -> str:

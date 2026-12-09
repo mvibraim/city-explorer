@@ -101,11 +101,13 @@ def read_pages(
     """One list per page, in page order. A page that can't be read gives [].
 
     Each read is saved on disk with no expiry (ADR-0006), keyed by the whole
-    prompt and the reader model and effort, so a change to the page, section,
-    city, prompt or model reads the page again. A failed read is never saved.
+    prompt, the reader model and effort, and the answer's schema, so a change to
+    the page, section, city, prompt, model or a field description reads the
+    page again. A failed read is never saved.
     """
     prompts = [make_prompt(page, section, city) for page in pages]
-    keys = [[READER_MODEL, READER_EFFORT, prompt] for prompt in prompts]
+    schema = PageList.model_json_schema()
+    keys = [[READER_MODEL, READER_EFFORT, prompt, schema] for prompt in prompts]
     lists = []
     for key in keys:
         saved = cache.load(CACHE_KIND, key)

@@ -38,12 +38,12 @@ List every city the text could mean that a traveler might visit:
 
 def find_cities(name: str) -> list[City]:
     """The cities that `name` could mean: none, one, or several to choose from.
-    Cached on disk with no expiry, keyed by the prompt, model and effort
-    (ADR-0006)."""
+    Cached on disk with no expiry, keyed by the prompt, model, effort and
+    schema (ADR-0006)."""
     prompt = PROMPT.format(name=name)
-    answer = cache.cached(
-        "cities", [WRITER_MODEL, WRITER_EFFORT, prompt], lambda: ask(prompt)
-    )
+    # The schema goes to Claude too, so a changed field description must miss.
+    key = [WRITER_MODEL, WRITER_EFFORT, prompt, CityMatches.model_json_schema()]
+    answer = cache.cached("cities", key, lambda: ask(prompt))
     return CityMatches.model_validate(answer).cities
 
 
