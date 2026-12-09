@@ -5,7 +5,9 @@ A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the item's names, so an
 uncertain link or photo is left out. The Instagram link comes from the place's
 own website, only when the site links to exactly one profile. A place shows
-its first 3 Google photos.
+its first 3 Google photos, and the web fills the rest (photos.py). An item
+that isn't a place, such as a dish, takes Google photos only after the web, and
+only from an entry whose name is exactly the item's (FR-029, BR-014).
 
 Each answer is remembered for the rest of the run, so a place shown twice, such
 as a restaurant under two dishes, costs one search, one website fetch and one
@@ -23,7 +25,7 @@ import httpx
 from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import google_maps_key
-from city_explorer.guide import MAX_PHOTOS, Item, Photo
+from city_explorer.guide import MAX_PHOTOS, Item, Photo, add_photos
 from city_explorer.rank import normalize
 
 SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
@@ -33,6 +35,7 @@ PLACE_FIELDS = (
     "places.businessStatus,places.websiteUri"
 )
 CITY_FIELDS = "places.viewport,places.photos"
+PHOTO_FIELDS = "places.displayName,places.photos"  # items that aren't places
 PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
 CITY_PHOTOS = MAX_PHOTOS  # FR-005
 CACHE_DAYS = 7  # A-029: a place's Google status may be up to 7 days old
@@ -101,6 +104,14 @@ def names_match(found: str, item: Item) -> bool:
     found = normalize(found)
     names = [normalize(item.english_name), normalize(item.local_name)]
     return any(found and name and (name in found or found in name) for name in names)
+
+
+def names_equal(found: str, item: Item) -> bool:
+    """True when Google's name is the item's English or local name, ignoring
+    case and accents; a name that only contains it doesn't count (BR-014)."""
+    found = normalize(found)
+    names = {normalize(item.english_name), normalize(item.local_name)}
+    return bool(found) and found in names
 
 
 def find_place(item: Item, city: City) -> dict | None:
@@ -220,3 +231,22 @@ def open_places(
                 item.photos = download_photos(place.get("photos", [])[:MAX_PHOTOS])
         kept.append(item)
     return kept
+
+
+def add_google_photos(items: list[Item], city: City) -> None:
+    """Fill each item that isn't a place up to 3 photos from the Google Maps
+    entry with exactly its name, after the web photos it already has (FR-029,
+    BR-014). The item gets photos only, never the entry's links (BR-009). A
+    failed search leaves the item with the photos it had."""
+    for item in items:
+        if item.is_place or len(item.photos) >= MAX_PHOTOS:
+            continue
+        try:
+            area = city_place(city.label()).get("viewport")
+            query = f"{item.english_name}, {city.name}"
+            found = text_search(query, PHOTO_FIELDS, area)
+        except httpx.HTTPError as error:
+            print(f"Google Places · photo lookup failed for {item.title}: {error}")
+            continue
+        if found and names_equal(found.get("displayName", {}).get("text", ""), item):
+            add_photos(item, map(download_photo, found.get("photos", [])))

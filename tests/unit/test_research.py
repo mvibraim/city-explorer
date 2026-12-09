@@ -278,6 +278,7 @@ def test_tips_are_not_checked_on_google(monkeypatch):
 
     monkeypatch.setattr(research, "open_places", fail)
     monkeypatch.setattr(research, "add_web_photos", fail)  # FR-019: no photos
+    monkeypatch.setattr(research, "add_google_photos", fail)
 
     assert research.research_section(TIPS, LONDON)
 
@@ -299,6 +300,28 @@ def test_the_kept_items_get_web_photos_after_google(services, monkeypatch):
     assert asked == [items] and len(items) == 2
 
 
+def test_photos_come_from_google_then_the_web_then_google(services, monkeypatch):
+    # FR-029, ADR-0008: places on Google first, every item on the web, then
+    # other items on Google
+    order = []
+
+    def fake_open_places(items, city, limit, with_photos):
+        order.append("open_places")
+        return items[:2]
+
+    monkeypatch.setattr(research, "open_places", fake_open_places)
+    monkeypatch.setattr(
+        research, "add_web_photos", lambda items, city: order.append("web")
+    )
+    monkeypatch.setattr(
+        research, "add_google_photos", lambda items, city: order.append("google")
+    )
+
+    research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert order == ["open_places", "web", "google"]
+
+
 def test_restaurants_under_dishes_get_no_web_photos(monkeypatch):
     # FR-012: restaurants show their names and links only
     one_page_listing(monkeypatch, ranked("Winkel 43"))
@@ -307,6 +330,7 @@ def test_restaurants_under_dishes_get_no_web_photos(monkeypatch):
         raise AssertionError("restaurants show no photo")
 
     monkeypatch.setattr(research, "add_web_photos", fail)
+    monkeypatch.setattr(research, "add_google_photos", fail)
 
     assert research.research_section(restaurants_section("Apple pie"), LONDON)
 
