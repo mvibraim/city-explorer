@@ -634,6 +634,45 @@ def test_a_failed_google_search_leaves_the_dish_as_it_was(google, capsys):
     assert "photo lookup failed for Bitterballen" in capsys.readouterr().out
 
 
+def test_a_google_entry_in_another_script_matches_the_local_name(google):
+    # AC-036, BR-017: "浅草寺" used to normalize to "" and never match
+    tokyo = City(
+        name="Tokyo",
+        region="",
+        search_name="Tokyo",
+        country="Japan",
+        language="Japanese",
+    )
+    google["found"]["Senso-ji, Tokyo"] = place("浅草寺")
+
+    [item] = places.open_places([a_place("Senso-ji", "浅草寺")], tokyo, 10)
+
+    assert item.maps_url
+
+
+def test_a_dish_takes_photos_only_from_an_entry_with_exactly_its_name_in_any_script(
+    google,
+):
+    # BR-014, BR-017
+    tokyo = City(
+        name="Tokyo",
+        region="",
+        search_name="Tokyo",
+        country="Japan",
+        language="Japanese",
+    )
+    names = three_photos(google)
+    google["found"]["Ramen, Tokyo"] = place("ラーメン", photos=names)
+    exact = a_dish("Ramen", "ラーメン")
+    google["found"]["Tonkotsu, Tokyo"] = place("一蘭 ラーメン", photos=names)
+    contains = a_dish("Tonkotsu", "ラーメン")
+
+    places.add_google_photos([exact, contains], tokyo)
+
+    assert len(exact.photos) == 3
+    assert contains.photos == []
+
+
 def test_google_lookups_use_the_search_name(google):
     # BR-016: both the link lookup and the photo lookup
     venezuela = City(

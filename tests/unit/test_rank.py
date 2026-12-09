@@ -1,5 +1,5 @@
 from city_explorer.extract import ExtractedItem
-from city_explorer.rank import Name, Source, name_key, rank_items
+from city_explorer.rank import Name, Source, name_key, normalize, rank_items
 
 
 def item(name, position=None, description="", **flags):
@@ -118,6 +118,34 @@ def test_names_match_ignoring_case_accents_and_punctuation():
     result = rank_items(sources, limit=10)
 
     assert titles(result) == ["Musée d'Orsay", "B"]
+
+
+def test_normalize_keeps_letters_of_every_script():
+    # BR-017: a non-Latin name must not turn into an empty key
+    assert normalize("浅草寺") == "浅草寺"
+    assert normalize("ΑΘΗΝΑ") == "αθηνα"  # Greek is lowercased
+    assert normalize("Παρθενών") == "παρθενων"  # and loses its accent
+    assert normalize("МОСКВА") == "москва"  # Cyrillic is lowercased
+    assert normalize("浅草寺 (Senso-ji)!") == "浅草寺 sensoji"
+
+
+def test_normalize_still_ignores_case_accents_and_punctuation_in_latin():
+    assert normalize("Musée d'Orsay") == "musee dorsay"
+    assert normalize("Straße") == "strasse"
+
+
+def test_an_item_whose_english_name_is_not_latin_is_ranked_not_dropped():
+    # AC-036: it used to get an empty key and vanish without a message
+    sources = [source("https://s1.com/a", ranked("浅草寺", "Tokyo Skytree"))]
+
+    result = rank_items(sources, limit=10)
+
+    assert titles(result) == ["浅草寺", "Tokyo Skytree"]
+
+
+def test_the_title_shows_both_names_when_they_differ_in_script():
+    assert Name("Senso-ji", "浅草寺").title() == "Senso-ji (浅草寺)"
+    assert Name("浅草寺", "浅草寺").title() == "浅草寺"
 
 
 def test_an_item_counts_once_per_source():

@@ -118,7 +118,7 @@ This plan covers FR-002, FR-025, BR-009, BR-014, BR-016, BR-017, BR-018, AC-010,
 - **Commit:** `feat: find small cities travelers visit`
 
 ### S03: Compare names in every script
-- **Status:** `NOT STARTED`
+- **Status:** `DONE` — 288 unit and integration tests pass, ruff is clean. Google diagnostic (check 1, before the change): 0 of 6 display names were in a local script. Google answered with Latin names for the Tokyo, Athens and Seoul places ("AFURI Ebisu", "Bar Benfiddich", "Krasopoulio tou Kokkora", "six d.o.g.s", "Mingles", "ZEST SEOUL"), so the Maps part of A-042 matters little with `languageCode: en`; the fix for dropped items stands. City evals 6 of 6 and all evals with `EVAL_RUNS=1`: 37 of 38; the one failure is the expected `test_amsterdam_tips_are_practical_specific_and_varied[run1]`. The Amsterdam check held: 1012 files in `.cache/` (leaving out `cities/`) before and after the full run, so no new `name_groups` file.
 - **Covers:** BR-009, BR-014, BR-017, AC-036
 - **Depends on:** none (it changes `rank.py` and tests that S01 and S02 don't touch, apart from the `City(...)` lines S01 changes; if both are open, rebase this one on S01)
 - **Branch:** `feat/city-travel-guide-any-city-s03-names-in-any-script`
