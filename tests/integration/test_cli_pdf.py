@@ -47,7 +47,13 @@ PAGE_LISTS = {
 
 def stub_services(monkeypatch):
     """Stub Claude and Tavily; ranking and the PDF run for real."""
-    amsterdam = City(name="Amsterdam", country="Netherlands", language="Dutch")
+    amsterdam = City(
+        name="Amsterdam",
+        region="",
+        search_name="Amsterdam",
+        country="Netherlands",
+        language="Dutch",
+    )
     monkeypatch.setattr(cli, "find_cities", lambda name: [amsterdam])
     monkeypatch.setattr(
         research,

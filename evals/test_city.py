@@ -8,15 +8,28 @@ from city_explorer.city import find_cities
 
 
 def test_valencia_lists_spain_and_venezuela():
-    countries = {city.country for city in find_cities("Valencia")}
-    assert {"Spain", "Venezuela"} <= countries
+    # AC-010, AC-034
+    by_country = {city.country: city for city in find_cities("Valencia")}
+    assert {"Spain", "Venezuela"} <= by_country.keys()
+    assert by_country["Spain"].search_name == "Valencia"
+    venezuela = by_country["Venezuela"].search_name
+    assert venezuela.startswith("Valencia,") and venezuela != "Valencia"
+
+
+def test_portland_lists_oregon_and_maine():
+    # AC-033
+    cities = [c for c in find_cities("Portland") if c.country == "United States"]
+    by_region = {city.region: city for city in cities}
+    assert {"Oregon", "Maine"} <= by_region.keys()
+    assert len({city.label() for city in cities}) == len(cities)
+    assert by_region["Maine"].search_name == "Portland, Maine"
 
 
 def test_amsterdam_is_one_dutch_city():
     cities = find_cities("Amsterdam")
-    assert [(c.name, c.country, c.language) for c in cities] == [
-        ("Amsterdam", "Netherlands", "Dutch")
-    ]
+    assert [
+        (c.name, c.region, c.search_name, c.country, c.language) for c in cities
+    ] == [("Amsterdam", "", "Amsterdam", "Netherlands", "Dutch")]
 
 
 def test_made_up_name_finds_no_city():

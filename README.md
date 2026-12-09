@@ -58,10 +58,13 @@ Without the Google key, the place sections fail and the terminal says so.
 ```
 uv run city-explorer Amsterdam
 uv run city-explorer "Valencia, Spain"
+uv run city-explorer "Portland, Maine"
 ```
 
-You can add the country after a comma. If the name matches several cities, the
-terminal lists them and asks you to pick one by number. If it matches no city,
+You can add the country, state or region after a comma. If the name matches
+several cities, the terminal lists them and asks you to pick one by number. When
+two cities of one name are in the same country, the list shows the state or
+region, such as "Portland, Maine, United States". If it matches no city,
 the terminal says so, no PDF is created and the command exits with code 1.
 
 While it researches, the terminal prints one line per search, such as
@@ -122,7 +125,8 @@ without it.
 Claude Haiku also notes which items are places: restaurants, museums, venues,
 stadiums, parks, squares, landmarks and neighborhoods, but not dishes,
 activities, events or tips. After a section is ranked, each place is searched
-on Google Places as "<name>, <city>", within the city's area, in ranking
+on Google Places as "<name>, <city>", within the city's area (the city is named
+by its search name, see "How a section is ranked"), in ranking
 order until the section is full:
 
 - The top result is used only when its name matches the item's English or
@@ -188,7 +192,14 @@ things to do", "famous landmarks" and "unique things the city is famous for"),
 two for neighborhoods ("best neighborhoods to
 explore" and "where to stay") and sunset spots ("best places to watch the
 sunset" and "best rooftop bars and sky bars to watch the sunset"), one for the
-others. Each search runs in English
+others. Each search names the city by its search name, such as "Valencia, Venezuela",
+so it can't mean another city of the same name; the city's name alone is used
+when it is the best-known city of that name, such as "Amsterdam" or "Valencia"
+for Valencia, Spain. Web photo searches and Google lookups do the same.
+The search engine can ignore the region or country, so for a city that shares
+its name with a better-known one, only pages that name its region or country,
+such as "Venezuela", are read, and the overview uses only those. Its sections
+may be shorter or empty when the web has few pages about it. Each search runs in English
 and again in the city's main language (Dutch for Amsterdam), and reads at most
 10 websites for food, a dish's restaurants, museums, sunset spots, bars and
 practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the

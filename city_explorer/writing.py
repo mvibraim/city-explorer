@@ -22,7 +22,7 @@ class Overview(BaseModel):
     text: str = Field(description="The overview, at most 150 words, in English.")
 
 
-PROMPT = """Write the opening overview of a travel guide to {city}, {country}.
+PROMPT = """Write the opening overview of a travel guide to {label}.
 
 In at most 150 words of English prose, tell the city's story in brief and what
 travelers love to do there. Make it concise and compelling, so the reader wants
@@ -44,8 +44,7 @@ def overview_from_pages(pages: list[Page], city: City) -> str:
     """One Opus call that writes the overview from the pages. Cached on disk
     with no expiry, keyed by the prompt, model, effort and schema (ADR-0006)."""
     prompt = PROMPT.format(
-        city=city.name,
-        country=city.country,
+        label=city.label(),
         pages="\n\n".join(page_block(page) for page in pages),
     )
     # The schema goes to Claude too, so a changed field description must miss.
@@ -60,7 +59,12 @@ def ask(prompt: str) -> str:
 
 def write_overview(city: City) -> str:
     """Search, print a progress line like the sections' (FR-026), and write."""
-    query = OVERVIEW_QUERY.format(city=city.name)
-    pages = search_pages(query, max_results=OVERVIEW_PAGES)
+    query = OVERVIEW_QUERY.format(city=city.search_name)  # BR-016
+    found = search_pages(query, max_results=OVERVIEW_PAGES)
+    # BR-018: search ignores ", Venezuela", so pages about the other city are
+    # dropped here, before Opus sees them
+    pages = [p for p in found if city.page_is_about(p.text)]
+    if not pages:
+        raise ValueError(f"no pages about {city.label()}")
     print(f'Overview · English · "{query}" · {len(pages)} websites read')
     return overview_from_pages(pages, city)

@@ -8,7 +8,13 @@ from city_explorer.extract import ExtractedItem
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 FOOD = next(s for s in SECTIONS if s.key == "food")
 
 DISHES = [f"Dish {n}" for n in range(1, 13)]  # 12 dishes, more than the limit

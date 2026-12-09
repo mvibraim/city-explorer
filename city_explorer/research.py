@@ -49,7 +49,8 @@ def searches(section: Section, city: City) -> list[tuple[str, str]]:
     the city's language unless that is English (ADR-0005)."""
     found = []
     for query in section.queries:
-        english_query = query.format(city=city.name)
+        # BR-016: the search name can't mean another city of the same name
+        english_query = query.format(city=city.search_name)
         found.append(("English", english_query))
         if city.language != "English":
             local_query = translate_query(english_query, city.language)
@@ -73,8 +74,10 @@ def research_section(
     seen_urls = set()  # a page found by two searches is read and counted once
     for language, query in searches(section, city):
         found = search_pages(query, max_results=section.pages)  # ADR-0007
-        pages = [p for p in found if p.url not in seen_urls]
-        seen_urls.update(p.url for p in pages)
+        new = [p for p in found if p.url not in seen_urls]
+        seen_urls.update(p.url for p in new)
+        # BR-018: only pages that name the namesake city's region or country
+        pages = [p for p in new if city.page_is_about(p.text)]
         lists = read_pages(pages, section, city)
         print(
             f'{section.heading} · {language} · "{query}" · {len(pages)} websites read'

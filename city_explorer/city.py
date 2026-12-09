@@ -1,5 +1,7 @@
 """Find which city the traveler means, with one Claude call (FR-002)."""
 
+import re
+
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -8,13 +10,42 @@ from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
 
 class City(BaseModel):
     name: str = Field(description="The city's usual English name, such as 'Amsterdam'.")
+    region: str = Field(
+        description="The state, province or region, only when another city of this "
+        "name is in the same country, such as 'Maine' for Portland, Maine; "
+        "otherwise empty."
+    )
+    search_name: str = Field(
+        description="The name to search the web with: the city's name alone when it "
+        "is the best-known city of that name, such as 'Amsterdam', or 'Valencia' "
+        "for Valencia, Spain; otherwise the name with its region or country, such "
+        "as 'Portland, Maine' or 'Valencia, Venezuela'."
+    )
     country: str = Field(description="The country's English name.")
     language: str = Field(
         description="The city's main local language in English, such as 'Dutch'."
     )
 
     def label(self) -> str:
-        return f"{self.name}, {self.country}"
+        """Name, region and country, so two cities of one name read differently."""
+        parts = [self.name, self.region, self.country]
+        return ", ".join(part for part in parts if part)
+
+    def has_namesake(self) -> bool:
+        """True when another city of this name is better known, so the search
+        name carries a region or country (BR-016). The readers then skip pages
+        about that other city, because search ignores the suffix (BR-018)."""
+        return self.search_name != self.name
+
+    def page_is_about(self, text: str) -> bool:
+        """True when the page may be about this city (BR-018). A city with a
+        namesake needs the text to name what its search name adds after the
+        name, such as "Venezuela", as a whole word, ignoring case. The best-known
+        city of its name accepts every page (BR-016)."""
+        if not self.has_namesake():
+            return True
+        added = self.search_name.removeprefix(self.name).lstrip(", ")
+        return re.search(rf"\b{re.escape(added)}\b", text, re.IGNORECASE) is not None
 
 
 class CityMatches(BaseModel):

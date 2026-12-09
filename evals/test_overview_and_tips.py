@@ -8,7 +8,13 @@ from judge import judge_overview
 from city_explorer.city import City
 from city_explorer.tips import is_weak, review_tips, weak_tips
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 
 # Fixed tips, most relevant first: 1 fits any city, 2 makes no sense without
 # its name, 4 repeats 3 in other words. 3 and 5 are good Amsterdam tips.

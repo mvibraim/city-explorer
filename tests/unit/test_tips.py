@@ -1,7 +1,13 @@
 from city_explorer import tips
 from city_explorer.city import City
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 
 
 def verdict(number, practical=True, specific=True, clear=True, repeats=None):

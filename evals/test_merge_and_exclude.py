@@ -8,7 +8,13 @@ from city_explorer.rank import Source, normalize, rank_items
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS, Section
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 NEIGHBORHOODS = next(s for s in SECTIONS if s.key == "neighborhoods")
 RESTAURANTS = Section("restaurants", "Restaurants", guidance="restaurants and cafés")
 
@@ -85,3 +91,37 @@ def test_a_place_said_to_be_permanently_closed_is_read_as_closed():
 
     assert find(items, "Van Zuylen").permanently_closed
     assert not find(items, "Lot Sixty One").permanently_closed
+
+
+VALENCIA_VENEZUELA = City(
+    name="Valencia",
+    region="",
+    search_name="Valencia, Venezuela",
+    country="Venezuela",
+    language="Spanish",
+)
+MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
+SPAIN_PAGE = """Museums in Valencia, Spain
+
+The IVAM, the Valencian Institute of Modern Art, shows modern art in the heart
+of the city. The City of Arts and Sciences has a science museum and an
+aquarium on the old Turia riverbed. Both are an easy metro ride from the beach.
+"""
+VENEZUELA_PAGE = """Museums in Valencia, Venezuela
+
+Casa Páez is a historic house museum in the centre of Valencia, in the state of
+Carabobo. The Casa de los Celis, a colonial house, shows how the city's
+families lived in the 18th century.
+"""
+
+
+def test_a_page_about_another_valencia_gives_nothing():
+    # AC-034, BR-018
+    pages = [Page("https://a.com", SPAIN_PAGE), Page("https://b.com", VENEZUELA_PAGE)]
+
+    spain, venezuela = read_pages(pages, MUSEUMS, VALENCIA_VENEZUELA)
+
+    assert spain == [], [i.english_name for i in spain]
+    names = " ".join(normalize(i.english_name) for i in venezuela)
+    assert normalize("Casa Páez") in names
+    assert normalize("Casa de los Celis") in names

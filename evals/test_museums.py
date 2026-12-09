@@ -10,7 +10,13 @@ from city_explorer.food import restaurants_section
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
 PAGES = {s.heading: s.pages for s in SECTIONS}  # websites per search (ADR-0007)
 RESTAURANT_PAGES = restaurants_section("any dish").pages
