@@ -46,7 +46,7 @@ Each task also checks its pull request's own run on GitHub, as its extra checks 
 
 Choices shared by every job in `.github/workflows/checks.yml`:
 - `actions/checkout`, then `astral-sh/setup-uv` with `version: ">=0.13,<0.14"` (matching `uv_build>=0.13,<0.14`) and `enable-cache: true`.
-- Each action uses its latest major tag at implementation, such as `@v5`, checked on its releases page. Dependabot keeps them current (S03).
+- Each action uses its latest major tag at implementation, such as `@v5`, checked on its releases page. `astral-sh/setup-uv` publishes none after `v7`, so it is pinned to its latest release's commit SHA, with the version in a comment (amended 2026-12-09, approved by the engineer). Dependabot keeps them current (S03).
 - The jobs that run code use `uv sync --frozen`, which installs from `uv.lock` without checking it, so only Build fails on a stale lock (AC-039). `uv sync` installs Python 3.15 from `.python-version`.
 - `permissions: contents: read` at the top of the workflow.
 - `timeout-minutes: 10` on each job.
@@ -55,7 +55,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 
 ## Tasks
 ### S01: Check lint, format and build on every pull request
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Local checks passed on 2026-12-09: all test commands, `actionlint` on the workflow, and both extra-check cases rehearsed on scratch copies (AC-038: Lint and Format fail, with the error's file and line; AC-039: `uv lock --check` fails, Lint and Format pass). Both extra checks on GitHub need the branch pushed and have not run yet.
 - **Covers:** NFR-009 (Lint, Format, Build), NFR-010, AC-038, AC-039; ADR-0012
 - **Depends on:** none (`main` at `15eaef7`)
 - **Branch:** `ci/city-travel-guide-ci-s01-lint-format-build`

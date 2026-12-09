@@ -1,0 +1,64 @@
+# Free checks on every pull request, with no keys or paid services (ADR-0012).
+# Each job is its own check, so a pull request shows which one failed.
+# A job's name is its check's name: renaming one changes what GitHub reports.
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# The checks only read the code, so the workflow's token can do nothing else.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run, which no longer matters.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no major tag such as v10, so it is pinned to a commit.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ">=0.13,<0.14" # the same series as uv_build in pyproject.toml
+          enable-cache: true
+      # --frozen installs from uv.lock without checking it: that is Build's job.
+      - run: uv sync --frozen
+      # The github format shows each error on its line in the pull request.
+      - run: uv run ruff check --output-format=github .
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ">=0.13,<0.14"
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ">=0.13,<0.14"
+          enable-cache: true
+      # Only this job checks that uv.lock matches pyproject.toml, so a stale
+      # lock fails one check and the others still run.
+      - run: uv lock --check
+      - run: uv build
