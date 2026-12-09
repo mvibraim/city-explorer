@@ -29,7 +29,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
 | FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found. | `§ Section details`; A-034 | ASSUMPTION |
 | FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
-| FR-010 | Touristic attractions: at most 15 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. | `§ Section details` | EXPLICIT |
+| FR-010 | Touristic attractions: at most 15 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038 | ASSUMPTION |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
 | FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. The links follow the name, Instagram first, as in "Winkel 43 - Instagram · Google Maps", and the name itself isn't a link. A link that isn't found is left out, and the dash too when neither is found. | A-011; A-034; A-036 | ASSUMPTION |
 | FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
@@ -69,6 +69,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008 | ASSUMPTION |
 | BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When any source mentions the tour, the stadium's description mentions it. | A-030 | ASSUMPTION |
 | BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
+| BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -324,6 +325,17 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** each page shows its number at the bottom, from "1 / 12" to "12 / 12".  
 **Source:** A-036
 
+### AC-032 — What makes an attraction special
+
+**Covers:** FR-010, BR-015  
+**Given** the traveler enters "Amsterdam"  
+**When** any run finishes  
+**Then** the Red Light District appears in attractions, and its description mentions its sex work: prostitution, sex work or sex workers, or its windows.  
+**Given** a page whose paragraph on the Red Light District says sex work is legal there and done from the windows  
+**When** attractions are researched  
+**Then** the description read from that page mentions it.  
+**Source:** A-038
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -373,6 +385,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-035 | To find more photos, each item looks on both Google Maps and the web. Its first source depends on what it is (FR-029). An item that isn't a place takes Google photos only on an exact name match (BR-014), because "one name contains the other", which BR-009 uses for places, would give a dish its shop's photos. This costs more: up to 2 more Google photo downloads per place, one Google search for each item that isn't a place and lacks photos, and more web image searches. | Engineer (brief author), 2026-12-09 | FR-029, BR-014, AC-024 |
 | A-036 | Every page shows its number at the bottom, so the traveler can find their way in a long guide. A restaurant shows its links after its name, "Name - Instagram · Google Maps", instead of a linked name, so it's clear which link opens what. Restaurants list Instagram first, as the engineer asked; other items keep "Google Maps · Instagram". | Engineer (brief author), 2026-12-09 | FR-012, FR-030, AC-025, AC-026 |
 | A-037 | The index is one compact line instead of a headed list: its entries sit side by side in small text like the photo credits, with no "Index" heading. | Engineer (brief author), 2026-12-09 | FR-028, AC-023 |
+| A-038 | The Amsterdam guide of 2026-12-09 showed no coffeeshops, and its Red Light District description didn't mention sex work, though both are legal there and special to the city. The cached research showed why: coffeeshops were on 5 of 59 attraction pages and ranked 54th, and the Red Light District's description came from a page whose summary left out its windows. So attractions also cover what the city is famous for that few other places have, found by a search that works for any city (ADR-0010), and an attraction's description says what makes it special. Coffeeshops are not a must-include item, because the engineer doesn't require them in every run. LuminAir stays out of the sunset test (A-025), though sunset spots now also search rooftop bars and sky bars. | Engineer (brief author), 2026-12-09 | FR-010, BR-015, AC-032 |
 
 ## Open questions
 
