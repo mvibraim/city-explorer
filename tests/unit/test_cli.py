@@ -8,9 +8,27 @@ from city_explorer import cli, config
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
-VALENCIA_SPAIN = City(name="Valencia", country="Spain", language="Spanish")
-VALENCIA_VENEZUELA = City(name="Valencia", country="Venezuela", language="Spanish")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
+VALENCIA_SPAIN = City(
+    name="Valencia",
+    region="",
+    search_name="Valencia",
+    country="Spain",
+    language="Spanish",
+)
+VALENCIA_VENEZUELA = City(
+    name="Valencia",
+    region="",
+    search_name="Valencia, Venezuela",
+    country="Venezuela",
+    language="Spanish",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -369,6 +387,33 @@ def test_ambiguous_name_lists_cities_and_uses_the_choice(monkeypatch, capsys, sa
     assert len(saved) == 1
     assert saved[0].city == "Valencia"
     assert "Guide for Valencia, Venezuela" in out
+
+
+def test_the_list_tells_two_cities_of_one_country_apart(monkeypatch, capsys, saved):
+    # AC-033
+    oregon = City(
+        name="Portland",
+        region="Oregon",
+        search_name="Portland, Oregon",
+        country="United States",
+        language="English",
+    )
+    maine = City(
+        name="Portland",
+        region="Maine",
+        search_name="Portland, Maine",
+        country="United States",
+        language="English",
+    )
+    stub_find_cities(monkeypatch, [oregon, maine])
+    monkeypatch.setattr("builtins.input", lambda prompt: "2")
+
+    assert cli.main(["Portland"]) == 0
+
+    out = capsys.readouterr().out
+    assert "1. Portland, Oregon, United States" in out
+    assert "2. Portland, Maine, United States" in out
+    assert "Guide for Portland, Maine, United States" in out
 
 
 def test_unknown_city_explains_and_creates_no_pdf(monkeypatch, capsys, saved):

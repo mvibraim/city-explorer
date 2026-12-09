@@ -72,6 +72,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
 | BR-016 | Every web search and Google Maps lookup names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040 | ASSUMPTION |
 | BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
+| BR-018 | When the city isn't the best-known city of its name, a page is read only when it names the region or country its search name adds, such as "Venezuela" or "Maine" (BR-016). | A-044 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -345,14 +346,17 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 
 ### AC-034 — Searches name the chosen city
 
-**Covers:** FR-002, BR-016  
+**Covers:** FR-002, BR-016, BR-018  
 **Given** the traveler picks Valencia, Venezuela, or Portland, Maine  
 **When** the sections are researched  
 **Then** every web search and Google Maps lookup names the city as "Valencia, Venezuela" or "Portland, Maine", and the reader is told which city the guide is for.  
+**Given** a page about Valencia, Spain  
+**When** it is read for a guide to Valencia, Venezuela  
+**Then** the page is not read, and no item comes from it.  
 **Given** the traveler enters "Amsterdam", or picks Valencia, Spain  
 **When** the sections are researched  
 **Then** the searches name the city as "Amsterdam" or "Valencia", as before.  
-**Source:** A-040
+**Source:** A-040; A-044
 
 ### AC-035 — Small cities travelers visit
 
@@ -431,6 +435,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-041 | Any city or town that travelers visit can be found, however small, because many famous places have fewer than 100,000 people, such as Dubrovnik, Lucerne, Bath and Hallstatt. The rule of about 100,000 people, which was never in this spec, is dropped. A small place that shares its name with a better-known city is listed only when travelers often visit it, so the list of matches stays short. | Engineer (brief author), 2026-12-09 | FR-002, AC-035 |
 | A-042 | Names were compared only in Latin letters: every other letter was dropped, so "浅草寺" became empty. A place whose local name and Google Maps entry are in Japanese, Greek or Cyrillic could never match on its local name and lost its links and Google photos, and an item whose English name had no Latin letters was dropped. Names are now compared in every script. Latin names compare as before, so Amsterdam's ranking doesn't change. | Engineer (brief author), 2026-12-09 | BR-009, BR-014, BR-017, AC-036 |
 | A-043 | Each city is researched in one local language, as A-007 says: the language most of its local travel pages are written in. For a city with two languages, it is the one with more pages, such as Spanish for Barcelona, French for Brussels and French for Montreal. Searching every local language would add one search per language for every section. | Engineer (brief author), 2026-12-09 | FR-025, AC-017 |
+| A-044 | The search name alone doesn't keep out another city's pages. On 2026-12-09, the search "best museums to visit in Valencia, Venezuela" returned 10 English pages, all about Valencia, Spain: Tavily ignored ", Venezuela". A rule telling the page reader to skip pages clearly about the other city didn't work either: Haiku still listed items from three pages about Valencia, Spain, two of which say "Spain" or "España". Of the 20 museum pages, only the 2 about Valencia, Venezuela name Venezuela. So when a city isn't the best-known of its name, only pages that name its region or country, as its search name writes it, are read (BR-018, ADR-0011). A page that names the city only as "Portland, ME", or names the country only in another language, such as "Deutschland", is skipped too. A city with few such pages then gets a shorter guide, not a wrong one. The best-known city of a name gets no such check, so Amsterdam's pages and prompts don't change. | Engineer (brief author), 2026-12-09 | BR-018, AC-034 |
 
 ## Open questions
 

@@ -7,7 +7,13 @@ from city_explorer import photos
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 
 
 def dish(name):
@@ -291,3 +297,18 @@ def test_an_image_search_error_is_not_cached(web, disk_cache):
     web["images"]["q"] = ["https://img.com/a.jpg"]
 
     assert photos.image_urls("q") == ["https://img.com/a.jpg"]
+
+
+def test_the_image_search_uses_the_search_name(web):
+    # BR-016
+    venezuela = City(
+        name="Valencia",
+        region="",
+        search_name="Valencia, Venezuela",
+        country="Venezuela",
+        language="Spanish",
+    )
+
+    photos.add_web_photos([dish("Hallaca")], venezuela)
+
+    assert web["queries"] == ["Hallaca Valencia, Venezuela"]

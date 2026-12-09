@@ -6,7 +6,13 @@ from city_explorer.extract import ExtractedItem, PageList
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
 RIJKS = ExtractedItem(
     english_name="Rijksmuseum", local_name="Rijksmuseum", position=1, description="Art"
@@ -228,3 +234,19 @@ def test_a_failed_read_is_not_saved(monkeypatch, disk_cache):
     seen = stub_reader(monkeypatch, [PageList(items=[RIJKS])])
     assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[RIJKS]]
     assert len(seen["prompts"]) == 1
+
+
+def test_the_prompt_says_which_city_with_its_region(monkeypatch):
+    # BR-016: the reader is told which Portland
+    seen = stub_reader(monkeypatch, [PageList(items=[])])
+    maine = City(
+        name="Portland",
+        region="Maine",
+        search_name="Portland, Maine",
+        country="United States",
+        language="English",
+    )
+
+    extract.read_pages([Page("https://a.com", "text")], MUSEUMS, maine)
+
+    assert "a travel guide to Portland, Maine, United States" in seen["prompts"][0]

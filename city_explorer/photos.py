@@ -96,6 +96,7 @@ def add_web_photos(items: list[Item], city: City) -> None:
             if len(item.photos) >= MAX_PHOTOS:
                 break
             try:
-                add_photos(item, web_photos(f"{name} {city.name}"))
+                # BR-016: the search name can't mean another city
+                add_photos(item, web_photos(f"{name} {city.search_name}"))
             except Exception as error:  # noqa: BLE001  the item keeps what it had
                 print(f"Photos · photo search failed for {item.title}: {error}")

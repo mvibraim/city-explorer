@@ -8,8 +8,20 @@ from city_explorer.rank import Name, name_key
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
-LONDON = City(name="London", country="United Kingdom", language="English")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
+LONDON = City(
+    name="London",
+    region="",
+    search_name="London",
+    country="United Kingdom",
+    language="English",
+)
 MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
 ATTRACTIONS = next(s for s in SECTIONS if s.key == "attractions")
 
@@ -519,3 +531,54 @@ def test_attractions_searches_read_15_pages(monkeypatch):
     research.research_section(ATTRACTIONS, AMSTERDAM)
 
     assert asked == [15] * 6  # 3 searches (ADR-0010), in English and Dutch
+
+
+def test_searches_use_the_search_name(monkeypatch):
+    # BR-016: Valencia, Venezuela must not search for Valencia, Spain
+    venezuela = City(
+        name="Valencia",
+        region="",
+        search_name="Valencia, Venezuela",
+        country="Venezuela",
+        language="English",
+    )
+    monkeypatch.setattr(research, "translate_query", lambda query, language: query)
+
+    assert research.searches(MUSEUMS, venezuela) == [
+        ("English", "best museums to visit in Valencia, Venezuela")
+    ]
+
+
+def test_a_namesake_city_reads_only_pages_that_name_its_country(monkeypatch, capsys):
+    # BR-018: the search can't keep out Valencia, Spain, so the pages are filtered
+    pages = [
+        Page("https://a.com", "Museums of Valencia, Spain"),
+        Page("https://b.com", "Museums of Valencia, Venezuela"),
+    ]
+    read = []
+    venezuela = City(
+        name="Valencia",
+        region="",
+        search_name="Valencia, Venezuela",
+        country="Venezuela",
+        language="English",
+    )
+    monkeypatch.setattr(research, "search_pages", lambda q, max_results: pages)
+    monkeypatch.setattr(
+        research,
+        "read_pages",
+        lambda found, section, city: (
+            read.extend(p.url for p in found) or [[] for _ in found]
+        ),
+    )
+    monkeypatch.setattr(research, "group_names", lambda *args: {})
+
+    research.research_section(MUSEUMS, venezuela)
+
+    assert read == ["https://b.com"]
+    assert "1 websites read" in capsys.readouterr().out
+
+    read.clear()
+    research.research_section(MUSEUMS, AMSTERDAM)
+
+    assert read == ["https://a.com", "https://b.com"]

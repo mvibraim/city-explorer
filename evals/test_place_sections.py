@@ -13,7 +13,13 @@ from city_explorer.rank import Source, name_key, normalize
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 BARS = next(s for s in SECTIONS if s.key == "bars")
 LIMITS = {s.key: s.limit for s in SECTIONS}
 

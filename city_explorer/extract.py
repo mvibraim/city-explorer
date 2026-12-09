@@ -58,7 +58,7 @@ class PageList(BaseModel):
     )
 
 
-PROMPT = """You read a web page for a travel guide to {city}, {country}.
+PROMPT = """You read a web page for a travel guide to {label}.
 List {guidance} that the page recommends or warns against.
 
 Rules:
@@ -91,7 +91,10 @@ Rules:
 def make_prompt(page: Page, section: Section, city: City) -> str:
     text = page.text.replace("<page>", "").replace("</page>", "")[:MAX_PAGE_CHARS]
     return PROMPT.format(
-        city=city.name, country=city.country, guidance=section.guidance, text=text
+        city=city.name,
+        label=city.label(),
+        guidance=section.guidance,
+        text=text,
     )
 
 

@@ -9,7 +9,13 @@ from city_explorer import places
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 VIEWPORT = {
     "low": {"latitude": 52.27, "longitude": 4.72},
     "high": {"latitude": 52.43, "longitude": 5.07},
@@ -626,3 +632,22 @@ def test_a_failed_google_search_leaves_the_dish_as_it_was(google, capsys):
 
     assert len(item.photos) == 1
     assert "photo lookup failed for Bitterballen" in capsys.readouterr().out
+
+
+def test_google_lookups_use_the_search_name(google):
+    # BR-016: both the link lookup and the photo lookup
+    venezuela = City(
+        name="Valencia",
+        region="",
+        search_name="Valencia, Venezuela",
+        country="Venezuela",
+        language="Spanish",
+    )
+
+    places.open_places([a_place("Teatro Municipal")], venezuela, 10)
+    places.add_google_photos([a_dish("Hallaca")], venezuela)
+
+    queries = [body["textQuery"] for body, _ in google["searches"]]
+    assert "Teatro Municipal, Valencia, Venezuela" in queries
+    assert "Hallaca, Valencia, Venezuela" in queries
+    assert "Valencia, Venezuela" in queries  # the city's own area

@@ -46,7 +46,7 @@ class TipsReview(BaseModel):
     )
 
 
-PROMPT = """These practical tips for travelers to {city}, {country} come from web
+PROMPT = """These practical tips for travelers to {label} come from web
 pages, most relevant first. Give one verdict per tip, then name the different
 kinds of advice the list covers.
 
@@ -91,7 +91,7 @@ def review_tips(tips: list[str], city: City) -> TipsReview:
     (ADR-0006)."""
     prompt = PROMPT.format(
         city=city.name,
-        country=city.country,
+        label=city.label(),
         tips="\n".join(f"{n}. {tip}" for n, tip in enumerate(tips, start=1)),
     )
     # The schema goes to Claude too, so a changed field description must miss.

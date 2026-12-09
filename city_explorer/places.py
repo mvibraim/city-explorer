@@ -118,7 +118,8 @@ def find_place(item: Item, city: City) -> dict | None:
     """The item's own Google Maps entry, or None when the top result's name
     doesn't match the item."""
     area = city_place(city.label()).get("viewport")
-    place = text_search(f"{item.english_name}, {city.name}", PLACE_FIELDS, area)
+    # BR-016: the search name can't mean another city of the same name
+    place = text_search(f"{item.english_name}, {city.search_name}", PLACE_FIELDS, area)
     if place and names_match(place.get("displayName", {}).get("text", ""), item):
         return place
     return None
@@ -243,7 +244,7 @@ def add_google_photos(items: list[Item], city: City) -> None:
             continue
         try:
             area = city_place(city.label()).get("viewport")
-            query = f"{item.english_name}, {city.name}"
+            query = f"{item.english_name}, {city.search_name}"  # BR-016
             found = text_search(query, PHOTO_FIELDS, area)
         except httpx.HTTPError as error:
             print(f"Google Places · photo lookup failed for {item.title}: {error}")

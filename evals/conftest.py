@@ -15,7 +15,13 @@ from city_explorer.city import City
 from city_explorer.cli import build_guide
 
 EVAL_RUNS = int(os.environ.get("EVAL_RUNS", "3"))
-AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
+AMSTERDAM = City(
+    name="Amsterdam",
+    region="",
+    search_name="Amsterdam",
+    country="Netherlands",
+    language="Dutch",
+)
 
 _amsterdam_guides = {}  # eval run -> (guide, terminal output)
 

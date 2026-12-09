@@ -37,7 +37,7 @@ class NameGroups(BaseModel):
     )
 
 
-PROMPT = """These names come from web pages listing "{heading}" in {city}, {country},
+PROMPT = """These names come from web pages listing "{heading}" in {label},
 in English and in {language}. Each line gives a name in English, then in {language}.
 
 Group the names that mean the same item, such as one place under its English and
@@ -82,7 +82,7 @@ def group_names(sources: list[Source], section: Section, city: City) -> dict[str
     prompt = PROMPT.format(
         heading=section.heading,
         city=city.name,
-        country=city.country,
+        label=city.label(),
         language=city.language,
         names=lines,
         tours=TOURS_RULE if section.merges_tours else "",
@@ -104,7 +104,7 @@ class Repeats(BaseModel):
     )
 
 
-SHOWN_PROMPT = """A travel guide to {city}, {country} lists touristic attractions.
+SHOWN_PROMPT = """A travel guide to {label} lists touristic attractions.
 Some of them may already be shown in other sections of the guide, perhaps under
 another name or in {language}, such as "Anne Frank Huis" and "Anne Frank House".
 
@@ -131,7 +131,7 @@ def same_as_shown(titles: list[str], shown: list[str], city: City) -> list[str]:
         return []
     prompt = SHOWN_PROMPT.format(
         city=city.name,
-        country=city.country,
+        label=city.label(),
         language=city.language,
         titles="\n".join(f"{n}. {title}" for n, title in enumerate(titles, start=1)),
         shown="\n".join(f"- {title}" for title in shown),
