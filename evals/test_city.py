@@ -4,6 +4,8 @@ These cases also check that `effort` and `method="json_schema"` work through
 LangChain with Claude 5.5 (ADR-0002).
 """
 
+import pytest
+
 from city_explorer.city import find_cities
 
 
@@ -30,6 +32,15 @@ def test_amsterdam_is_one_dutch_city():
     assert [
         (c.name, c.region, c.search_name, c.country, c.language) for c in cities
     ] == [("Amsterdam", "", "Amsterdam", "Netherlands", "Dutch")]
+
+
+@pytest.mark.parametrize(
+    "name, country", [("Dubrovnik", "Croatia"), ("Hallstatt", "Austria")]
+)
+def test_small_cities_travelers_visit_are_found(name, country):
+    # AC-035: a small city isn't turned away for its size (A-041).
+    cities = find_cities(name)
+    assert [(c.name, c.country) for c in cities] == [(name, country)]
 
 
 def test_made_up_name_finds_no_city():

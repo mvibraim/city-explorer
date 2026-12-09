@@ -59,8 +59,9 @@ PROMPT = """A traveler typed the text between the markers as the city they want 
 </typed>
 
 List every city the text could mean that a traveler might visit:
-- Include only cities with about 100,000 people or more. Leave out smaller towns
-  and villages that share the name.
+- Include any city or town that travelers visit, however small. Leave out a place
+  that shares its name with a better-known city when travelers rarely visit it,
+  such as a small town named after a famous city.
 - If the text names a country too ("City, Country"), keep only cities in that country.
 - Allow small spelling mistakes and other languages' names for the city.
 - If the text matches no real city, return an empty list.
