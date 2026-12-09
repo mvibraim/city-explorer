@@ -3,6 +3,7 @@ reads (ADR-0006): the second identical call is served from the cache, and a
 changed prompt calls Opus again."""
 
 import pytest
+from pydantic import Field
 
 from city_explorer import city, names, tips, writing
 from city_explorer.city import City, CityMatches
@@ -122,6 +123,21 @@ def test_the_key_holds_the_model_and_effort(monkeypatch):
     city.find_cities("Amsterdam")
 
     monkeypatch.setattr(city, "WRITER_EFFORT", "high")
+    city.find_cities("Amsterdam")
+
+    assert len(prompts) == 2
+
+
+def test_a_changed_schema_misses_the_cache(monkeypatch):
+    prompts = counting_writer(monkeypatch, city, CityMatches(cities=[AMSTERDAM]))
+    city.find_cities("Amsterdam")
+
+    # The schema is sent to Claude with the prompt, so a new field description
+    # is a new question, even with the same prompt.
+    class Described(CityMatches):
+        cities: list[City] = Field(description="Another description.")
+
+    monkeypatch.setattr(city, "CityMatches", Described)
     city.find_cities("Amsterdam")
 
     assert len(prompts) == 2
