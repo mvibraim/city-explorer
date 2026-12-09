@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from urllib.parse import urlparse
 
+from langsmith import traceable
+
 from city_explorer.extract import ExtractedItem
 from city_explorer.guide import Item
 
@@ -84,6 +86,7 @@ def ranks(items: list[ExtractedItem]) -> list[tuple[ExtractedItem, Fraction]]:
     return [(item, middle) for item in items]
 
 
+@traceable
 def rank_items(
     sources: list[Source],
     limit: int | None,

@@ -100,7 +100,12 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Commit:** `feat: trace each guide in LangSmith`
 
 ### S02: Trace the steps inside a section and mark cached answers
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09:
+  - 303 unit and 8 integration tests pass; ruff, `uv lock --check` and `uv build` pass. Cached evals: 41 of 42, the accepted tips failure.
+  - A cached Amsterdam run with tracing on took 89 s. `.cache/` stayed at 1,039 files.
+  - Its trace has 523 runs and no Claude call. Each section holds its searches, page reads, grouping, ranking, and Maps and photo steps. The steps that load from the cache are marked; 81 of the 163 `text_search` runs have no mark, because the run already remembered the answer.
+  - That trace holds no `data:image` and none of the 4 keys in `.env`. It holds 984 `<image>` placeholders.
+  - A step's child copies its metadata, so `read_pages` sets its `cached` mark aside while Haiku reads. Otherwise each Haiku call would look cached.
 - **Covers:** NFR-004 (steps inside a section, cached answers), NFR-006, AC-027 (steps inside a section), AC-028
 - **Depends on:** S01
 - **Branch:** `feat/city-travel-guide-observability-s02-step-traces`

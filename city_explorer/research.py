@@ -2,6 +2,7 @@
 pages, group the names that mean the same item, and rank what they list
 (ADR-0001, FR-024 to FR-026)."""
 
+from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -31,6 +32,7 @@ local would type it into a search engine. Keep place names as locals write them.
 """
 
 
+@traceable
 def translate_query(query: str, language: str) -> str:
     """The query in `language`. Cached on disk with no expiry, so each run
     searches with the same wording and hits the search cache (ADR-0006)."""

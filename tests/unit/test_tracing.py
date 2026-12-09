@@ -4,13 +4,29 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from langsmith import get_current_run_tree, tracing_context
+from langsmith import get_current_run_tree, trace, traceable, tracing_context
+from langsmith.run_helpers import is_traceable_function
 from langsmith.run_trees import get_cached_client
 from langsmith.utils import get_env_var, tracing_is_enabled
 
-from city_explorer import cli, config, food
+from city_explorer import (
+    cache,
+    cli,
+    config,
+    extract,
+    food,
+    names,
+    photos,
+    places,
+    rank,
+    research,
+    search,
+    tips,
+)
 from city_explorer.city import City
-from city_explorer.guide import Item
+from city_explorer.extract import PageList
+from city_explorer.guide import Item, Photo
+from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
 AMSTERDAM = City(
@@ -76,6 +92,87 @@ def test_a_failed_sections_step_holds_its_error(steps):
 
     assert "Tavily is down" in steps["Museums"].error
     assert "Museums (research failed)" in guide.empty_sections()
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        research.translate_query,
+        search.search_pages,
+        extract.read_pages,
+        names.group_names,
+        names.same_as_shown,
+        rank.rank_items,
+        tips.review_tips,
+        places.open_places,
+        places.add_google_photos,
+        places.text_search,
+        places.download_photo,
+        photos.add_web_photos,
+        photos.image_urls,
+    ],
+    ids=lambda step: step.__name__,
+)
+def test_each_step_inside_a_section_is_traced(step):
+    assert is_traceable_function(step)
+
+
+def test_only_a_step_answered_from_the_cache_is_marked(monkeypatch, disk_cache):
+    monkeypatch.setattr(search, "tavily_pages", lambda query, max_results: [])
+    search.search_pages("museums")  # saves the answer
+
+    with tracing_context(enabled="local"), trace("Museums") as section:
+        search.search_pages("museums")
+        search.search_pages("parks")
+
+    hit, miss = section.child_runs
+    assert hit.name == "search_pages"
+    assert hit.metadata["cached"] == 1
+    assert "cached" not in miss.metadata
+
+
+def test_a_steps_cached_pages_are_counted_but_its_haiku_calls_are_not_marked(
+    monkeypatch, disk_cache
+):
+    @traceable
+    def haiku(prompt):
+        return PageList(items=[])
+
+    class FakeHaiku:
+        def with_structured_output(self, schema, method):
+            return self
+
+        def batch(self, prompts, config, return_exceptions):
+            return [haiku(prompt) for prompt in prompts]
+
+    monkeypatch.setattr(extract, "reader_model", FakeHaiku)
+    museums = next(s for s in SECTIONS if s.key == "museums")
+    pages = [Page(f"https://{n}.com", f"text {n}") for n in "abc"]
+    extract.read_pages(pages[:2], museums, AMSTERDAM)  # saves two reads
+
+    with tracing_context(enabled="local"), trace("Museums") as section:
+        extract.read_pages(pages, museums, AMSTERDAM)
+
+    [read] = section.child_runs
+    [call] = read.child_runs
+    assert read.metadata["cached"] == 2
+    assert "cached" not in call.metadata
+
+
+def test_with_tracing_off_a_saved_answer_loads_as_before(disk_cache):
+    cache.save("search", ["museums"], ["an answer"])
+
+    assert cache.load("search", ["museums"]) == ["an answer"]
+    assert cache.load("search", ["parks"]) is None
+
+
+def test_a_photo_in_a_steps_output_is_hidden_before_it_is_sent():
+    photo = Photo("data:image/jpeg;base64,AAAA", "Jan", "")
+
+    sent = get_cached_client()._hide_run_outputs({"output": photo})
+
+    assert sent["output"]["data_uri"] == "<image>"
+    assert sent["output"]["credit"] == "Jan"
 
 
 def test_image_data_never_goes_into_a_trace():

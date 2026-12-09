@@ -137,9 +137,33 @@ A run's trace, named `main`, shows:
 - the guide (`build_guide`), with the overview, the city photos and each of the
   eight sections, named after their headings;
 - under Food, each dish's restaurants, as `Food · <dish>`;
+- inside each section, its research steps (see below);
 - the PDF (`write_pdf`);
 - each Claude call and Tavily search, with its input, output, tokens and time.
-  An answer taken from the cache makes no call, so it doesn't show.
+
+The steps inside a section, in order:
+
+| Step | What it does |
+|---|---|
+| `translate_query` | translates a search into the city's language |
+| `search_pages` | searches the web with Tavily |
+| `read_pages` | has Claude Haiku read the pages found |
+| `group_names` | groups the names that mean the same item |
+| `rank_items` | ranks the items |
+| `review_tips` | drops weak tips (practical tips only) |
+| `same_as_shown` | drops items other sections show (attractions only) |
+| `open_places` | adds Maps links, Instagram links and Google photos |
+| `add_web_photos` | adds photos from the web |
+| `add_google_photos` | adds Google photos to items that aren't places |
+
+Under the last three, `text_search` is a Google Places search, `download_photo`
+a Google photo and `image_urls` a Tavily image search.
+
+An answer taken from the cache makes no Claude, Tavily or Google call. Instead,
+its step has `cached` in its metadata, with the number of answers that came from
+the cache. For example, a `read_pages` with `cached: 8` and 2 Haiku calls under
+it read 10 pages, 8 of them from the cache. A Google place or photo asked a
+second time in the same run is remembered, so it has no mark.
 
 The prompts, the page text and Claude's answers are sent to LangSmith. Photos
 are replaced by `<image>` before anything is sent, and no API key is in a trace.

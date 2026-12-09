@@ -4,6 +4,7 @@ Page text is untrusted (NFR-002): it goes into the prompt as data between
 <page> markers, and the prompt tells the model never to follow it.
 """
 
+from langsmith import get_current_run_tree, traceable
 from pydantic import BaseModel, Field
 
 from city_explorer import cache
@@ -98,6 +99,7 @@ def make_prompt(page: Page, section: Section, city: City) -> str:
     )
 
 
+@traceable
 def read_pages(
     pages: list[Page], section: Section, city: City
 ) -> list[list[ExtractedItem]]:
@@ -123,11 +125,17 @@ def read_pages(
     # the cache would give every copy the last copy's answer.
     to_read = list(dict.fromkeys(prompts[n] for n in missing))
     model = reader_model().with_structured_output(PageList, method="json_schema")
+    # A call's trace step copies this step's metadata, so the `cached` mark is
+    # set aside while Haiku reads, or each call would look cached too (NFR-004).
+    run = get_current_run_tree()  # None when tracing is off
+    cached = run.metadata.pop("cached", None) if run else None
     answers = model.batch(
         to_read,
         config={"max_concurrency": 8},
         return_exceptions=True,
     )
+    if cached:
+        run.metadata["cached"] = cached
     answer_for = dict(zip(to_read, answers))
     for n in missing:
         answer = answer_for[prompts[n]]
