@@ -44,6 +44,12 @@ def no_cache(monkeypatch):
     monkeypatch.setenv("NO_CACHE", "1")
 
 
+@pytest.fixture(autouse=True)
+def no_counts():
+    """Each test starts with no lookups counted (NFR-008)."""
+    cache.reset_counts()
+
+
 @pytest.fixture
 def disk_cache(monkeypatch, tmp_path):
     """The disk cache turned on, in a fresh folder."""

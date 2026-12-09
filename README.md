@@ -85,7 +85,7 @@ because a service is down, the terminal says so, the section stays empty with
 its note, the rest of the guide is still written, and the list marks it as
 `(research failed)`.
 
-The last line says where the run's log was saved (see
+The run ends with its time and service calls, then where its log was saved (see
 [Tracing, logs and metrics](#tracing-logs-and-metrics)).
 
 ## The cache
@@ -203,6 +203,30 @@ No API key or photo data is written to it. For that reason, the request lines of
 URL carries the API key.
 
 The evals write no log file.
+
+### Run summary
+
+Once the PDF is saved, the terminal shows how long the run took and how many
+answers each service gave (NFR-008):
+
+```
+Run time 10 min 23 s · Claude 32 asked, 380 from the cache · Tavily 0 asked, 41 from the cache · Google 0 asked, 120 from the cache
+```
+
+- **Asked** answers weren't in the cache, so the agent asked the service for them.
+  With `NO_CACHE=1`, every answer is asked.
+- **From the cache** answers cost nothing.
+- A page read counts as one Claude answer, and a photo download as one Google
+  answer. Two pages with the same text count twice, though Haiku reads them once.
+  A Google place or photo asked a second time in the same run is remembered, so
+  it isn't counted again.
+- The time and the counts start once the city is known, so they leave out the
+  city lookup and your choice between cities of one name.
+
+The run's trace holds the same figures in its metadata: `run_seconds`,
+`claude_asked`, `claude_cached`, `tavily_asked`, `tavily_cached`,
+`google_asked` and `google_cached`. LangSmith also shows Claude's tokens and
+cost.
 
 ## The overview
 
@@ -412,8 +436,8 @@ Today an eval run costs about:
   `EVAL_RUNS=1` took 10 minutes 23 seconds, with the sections researched in
   parallel. Replaying that run from the cache took 46 seconds and called no
   service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
-  and 135 Tavily searches. The Claude cost was not measured; check the
-  Anthropic Console after a run.
+  and 135 Tavily searches. The Claude cost was not measured; run the evals with
+  tracing on and read it in LangSmith.
 - photos from both sources (S20): measured on 2026-12-09 on top of a full
   cache, the Amsterdam guide made 7 more Tavily image searches, for the items
   with fewer than 3 photos, and no Google Places search, because the web filled

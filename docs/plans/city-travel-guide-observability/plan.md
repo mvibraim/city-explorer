@@ -184,7 +184,10 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Commit:** `feat: write each run's log to a file`
 
 ### S04: Show the run time and service calls at the end of a run
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Measured on 2026-12-09:
+  - 337 unit and 8 integration tests pass; ruff, `uv lock --check` and `uv build` pass. Cached evals: 41 of 42, the accepted tips failure.
+  - A cached Amsterdam run with tracing on ended with `Run time 1 min 25 s · Claude 0 asked, 446 from the cache · Tavily 0 asked, 69 from the cache · Google 0 asked, 214 from the cache`. `.cache/` stayed at 1,039 files.
+  - Its trace's metadata holds the same figures: `run_seconds` 85, `claude_cached` 446, `tavily_cached` 69, `google_cached` 214, and 0 for the three `_asked`.
 - **Covers:** NFR-008, AC-031; also measures run time and service use for Q-001 and Q-002
 - **Depends on:** S03
 - **Branch:** `feat/city-travel-guide-observability-s04-run-summary`
