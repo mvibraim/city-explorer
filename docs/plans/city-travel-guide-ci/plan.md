@@ -96,7 +96,7 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `ci: run the unit and integration tests on every pull request`
 
 ### S03: Audit the dependencies and update them weekly
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Local checks passed on 2026-12-09: all test commands, `uv audit` (no known vulnerabilities in 67 packages), `actionlint` on the workflow, and `dependabot.yml` against its schema. On a scratch copy with a stale lock, `uv audit` passed and `uv lock --check` failed, so only Build fails then (AC-039). The three extra checks on GitHub need the branch pushed or merged and have not run yet.
 - **Covers:** NFR-009 (Dependencies), NFR-012, AC-037, AC-041
 - **Depends on:** S01. It also changes `checks.yml` and the README's "Checks", so if S02 is open, rebase on it after it merges.
 - **Branch:** `ci/city-travel-guide-ci-s03-dependencies`

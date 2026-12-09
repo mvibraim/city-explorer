@@ -355,11 +355,21 @@ to `main` (`.github/workflows/checks.yml`, ADR-0012):
 | Unit tests | `uv run pytest tests/unit` |
 | Integration tests | `uv run playwright install --with-deps chromium`, then `uv run pytest tests/integration` |
 | Build | `uv lock --check`, then `uv build` |
+| Dependencies | `uv audit --preview-features audit-command` |
 
 The checks need no API key, and the tests stub every service, so they cost
 nothing. Integration tests downloads Chromium (about 150 MB) on each run, to
 print a real PDF. If Build fails on `uv lock --check`, run `uv lock` and commit
 `uv.lock`.
+
+Dependencies fails when a package in `uv.lock` has a known vulnerability. It can
+fail on a pull request that didn't change the dependencies, because a new
+advisory was published. Then merge Dependabot's update first, or run
+`uv lock --upgrade-package <name>` on its own branch.
+
+Dependabot (`.github/dependabot.yml`) checks for new versions every week. It
+opens at most one pull request for the Python dependencies and one for the
+GitHub Actions, and both run the same checks.
 
 The evals don't run on GitHub, because they need the keys and cost money. Run
 them on your machine.
