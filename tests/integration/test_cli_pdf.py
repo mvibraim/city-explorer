@@ -267,3 +267,16 @@ def test_the_index_links_inside_the_pdf(tmp_path, monkeypatch):
         if "/Dest" in annotation or annotation.get("/A", {}).get("/S") == "/GoTo"
     ]
     assert len(inside) == len(HEADINGS)
+
+
+def test_every_page_shows_its_number_and_the_total(tmp_path, monkeypatch):
+    # FR-030, AC-026: "n / N" at the bottom of each page, the title page too
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pages = PdfReader(next((tmp_path / "guides").glob("*.pdf"))).pages
+    assert len(pages) > 1
+    for number, page in enumerate(pages, start=1):
+        assert f"{number} / {len(pages)}" in page.extract_text()

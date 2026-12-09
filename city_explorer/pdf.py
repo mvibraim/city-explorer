@@ -9,6 +9,14 @@ from playwright.sync_api import sync_playwright
 
 from city_explorer.guide import Guide
 
+# Chromium draws these in the page margin; their style must be inline (ADR-0004).
+# The empty header stops Chromium's default one (the date and the page title).
+HEADER = "<span></span>"
+FOOTER = (
+    '<div style="width: 100%; text-align: center; font-size: 9pt; color: #888;">'
+    '<span class="pageNumber"></span> / <span class="totalPages"></span></div>'
+)
+
 templates = Environment(
     loader=PackageLoader("city_explorer", "templates"), autoescape=True
 )
@@ -36,6 +44,13 @@ def write_pdf(guide: Guide, folder: Path) -> Path:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.set_content(render_html(guide))
-        page.pdf(path=str(path), format="A4", print_background=True)
+        page.pdf(
+            path=str(path),
+            format="A4",
+            print_background=True,
+            display_header_footer=True,
+            header_template=HEADER,
+            footer_template=FOOTER,
+        )
         browser.close()
     return path
