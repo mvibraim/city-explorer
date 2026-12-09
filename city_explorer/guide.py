@@ -90,3 +90,4 @@ class Guide:
 def empty_guide(city: str, created: date) -> Guide:
     """A guide with every section present and empty."""
     return Guide(city, created, [GuideSection(section) for section in SECTIONS])
+x  =  1
