@@ -28,6 +28,13 @@ HEADINGS = [
     "Practical tips",
 ]
 
+
+def after_index(text):
+    """The guide's text from the first section on, past the index (FR-028)."""
+    first = "Touristic attractions ("
+    return text[text.index(first, text.index(first) + 1) :]
+
+
 # What each stubbed page lists, in order.
 PAGE_LISTS = {
     "en-1": ["Rijksmuseum", "Van Gogh Museum", "Anne Frank House"],
@@ -129,13 +136,15 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert f"{today.day} {today:%B %Y}" in text
     assert "Overview · English · " in out
     overview = text.index("Amsterdam is a city of canals and bikes.")
-    positions = [text.index(heading) for heading in HEADINGS]
-    assert overview < positions[0]
+    assert overview < text.index("Index") < text.index("Touristic attractions (")
+    body = after_index(text)
+    positions = [body.index(heading) for heading in HEADINGS]
     assert positions == sorted(positions)
+    assert text.count("Museums (4)") == 2  # in the index and on the heading
     assert text.count("Nothing found for this section.") == len(HEADINGS) - 3
 
 
-def test_tips_are_plain_bullets(tmp_path, monkeypatch):
+def test_tips_show_their_advice_without_a_title(tmp_path, monkeypatch):
     # FR-019: the tip's advice, with no title
     stub_services(monkeypatch)
     monkeypatch.chdir(tmp_path)
@@ -144,7 +153,7 @@ def test_tips_are_plain_bullets(tmp_path, monkeypatch):
 
     pdf = next((tmp_path / "guides").glob("*.pdf"))
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
-    tips = text[text.index("Practical tips") :]
+    tips = after_index(text)[after_index(text).index("Practical tips") :]
     assert tips.index("Bike lanes is worth a visit.") < tips.index("Trams is worth")
     assert "Bike lanes" not in tips.splitlines()  # no title line
 
@@ -157,7 +166,8 @@ def test_museums_are_listed_most_relevant_first(tmp_path, monkeypatch):
 
     pdf = next((tmp_path / "guides").glob("*.pdf"))
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
-    museums = text[text.index("Museums") : text.index("Sunset spots")]
+    body = after_index(text)
+    museums = body[body.index("Museums") : body.index("Sunset spots")]
     expected = [
         "Rijksmuseum",
         "Van Gogh Museum",
@@ -178,7 +188,7 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
 
     pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
     links = [
-        annotation.get_object()["/A"]["/URI"]
+        annotation.get_object().get("/A", {}).get("/URI")
         for page in pdf.pages
         for annotation in page.get("/Annots", [])
     ]
@@ -221,7 +231,8 @@ def test_items_that_are_not_places_get_a_web_photo(tmp_path, monkeypatch, capsys
 
     pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
     text = "\n".join(page.extract_text() for page in pdf.pages)
-    attractions = text[text.index("Touristic attractions") : text.index("Food")]
+    body = after_index(text)
+    attractions = body[: body.index("Food")]
     assert "Photo: example.com" in attractions
     assert "  - Touristic attractions · Dam Square" not in capsys.readouterr().out
 
@@ -235,6 +246,24 @@ def test_attractions_leave_out_items_shown_in_museums(tmp_path, monkeypatch):
 
     pdf = next((tmp_path / "guides").glob("*.pdf"))
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
-    attractions = text[text.index("Touristic attractions") : text.index("Food")]
+    body = after_index(text)
+    attractions = body[: body.index("Food")]
     assert "Dam Square" in attractions and "Vondelpark" in attractions
     assert "Rijksmuseum" not in attractions
+
+
+def test_the_index_links_inside_the_pdf(tmp_path, monkeypatch):
+    # FR-028, AC-023: clicking an index entry jumps to its section
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
+    page = next(p for p in pdf.pages if "Index" in p.extract_text())
+    inside = [
+        annotation
+        for annotation in (a.get_object() for a in page.get("/Annots", []))
+        if "/Dest" in annotation or annotation.get("/A", {}).get("/S") == "/GoTo"
+    ]
+    assert len(inside) == len(HEADINGS)
