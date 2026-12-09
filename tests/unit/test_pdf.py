@@ -107,14 +107,14 @@ def test_the_opening_shows_the_city_photos_with_their_credits():
 
     html = render_html(guide)
 
-    city_photos = html.index('class="city-photos"')
+    city_photos = html.index('class="photos"')
     assert html.index("Amstel.") < city_photos < html.index("<h2>")
     assert html.count('src="data:image/jpeg;base64,anBlZw=="') == 3
     assert html.count('<a href="https://maps.google.com/jan">Jan de Vries</a>') == 3
 
 
 def test_no_city_photos_shows_no_empty_block():
-    assert 'class="city-photos"' not in render_html(make_guide())
+    assert 'class="photos"' not in render_html(make_guide())
 
 
 def test_a_place_shows_its_photo_credit_and_maps_link():
@@ -126,7 +126,7 @@ def test_a_place_shows_its_photo_credit_and_maps_link():
             "Rijksmuseum",
             "Dutch art.",
             maps_url="https://maps.google.com/?cid=1&x=2",
-            photo=PHOTO,
+            photos=[PHOTO],
         )
     ]
 
@@ -138,11 +138,28 @@ def test_a_place_shows_its_photo_credit_and_maps_link():
     assert '<a href="https://maps.google.com/?cid=1&amp;x=2">' in item
 
 
+def test_an_item_shows_its_3_photos_in_one_row_like_the_city():
+    # FR-005, FR-008, A-034: small photos side by side, no big item photo
+    guide = make_guide()
+    guide.photos = [PHOTO, PHOTO, PHOTO]
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item("Rijksmuseum", "Dutch art.", photos=[PHOTO, PHOTO, PHOTO])]
+
+    html = render_html(guide)
+
+    item = html[html.index("<h3>1. Rijksmuseum</h3>") :]
+    row = item[item.index('<div class="photos">') : item.index("Dutch art.")]
+    assert row.count("<img") == 3
+    opening = html[: html.index("<h2>")]
+    assert opening.count('<div class="photos">') == 1 and opening.count("<img") == 3
+    assert "85mm" not in html
+
+
 def test_a_photo_without_a_credit_link_shows_the_name():
     guide = make_guide()
     museums = next(p for p in guide.sections if p.section.key == "museums")
     museums.items = [
-        Item("Rijksmuseum", "", photo=Photo("data:image/png;base64,", "Jan"))
+        Item("Rijksmuseum", "", photos=[Photo("data:image/png;base64,", "Jan")])
     ]
 
     assert "Photo: Jan · Google Maps" in render_html(guide)
@@ -243,7 +260,7 @@ def test_a_web_photo_credits_its_website():
     web_photo = Photo(
         "data:image/jpeg;base64,", "example.com", "https://example.com/a.jpg", ""
     )
-    food.items = [Item("Bitterballen", "", photo=web_photo)]
+    food.items = [Item("Bitterballen", "", photos=[web_photo])]
 
     html = render_html(guide)
 
@@ -318,7 +335,7 @@ def test_the_index_follows_the_city_photos_and_links_each_section():
 
     index = html.index('class="index"')
     first_section = html.index("<section")
-    assert html.index('class="city-photos"') < index < first_section
+    assert html.index('class="photos"') < index < first_section
     links = re.findall(r'<a href="#(\w+)">([^<]+)</a>', html[index:first_section])
     assert [text for _, text in links] == [
         f"{heading} ({2 if heading == 'Food' else 0})" for heading in HEADINGS

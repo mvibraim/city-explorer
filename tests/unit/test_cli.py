@@ -233,10 +233,11 @@ def test_failed_city_photos_leave_the_opening_without_them(monkeypatch, capsys, 
 
 def test_items_without_a_photo_are_listed(monkeypatch, capsys, saved):
     # FR-022, FR-023, AC-013: the item still shows, and the terminal lists it.
+    # An item with 1 or 2 photos isn't listed.
     stub_find_cities(monkeypatch, [AMSTERDAM])
     found = {
         "museums": [
-            Item("Rijksmuseum", "", photo=CITY_PHOTO),
+            Item("Rijksmuseum", "", photos=[CITY_PHOTO]),  # 1 photo: not listed
             Item("NEMO Science Museum", ""),
         ],
         "tips": [Item("Bike lanes", "Keep out of the bike lanes.")],

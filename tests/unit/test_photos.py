@@ -45,25 +45,62 @@ def web(monkeypatch):
 JPEG = (200, "image/jpeg", b"jpeg")
 
 
-def test_an_item_that_is_not_a_place_gets_the_first_web_image(web):
-    # FR-008, FR-012: a dish gets a photo
-    web["images"]["Stroopwafel Amsterdam"] = [
-        "https://www.example.com/stroopwafel.jpg",
-        "https://other.com/second.jpg",
-    ]
-    web["served"]["https://www.example.com/stroopwafel.jpg"] = JPEG
-    web["served"]["https://other.com/second.jpg"] = JPEG
+def test_an_item_that_is_not_a_place_gets_up_to_3_web_images(web):
+    # FR-008, FR-012: a dish gets up to 3 photos, in Tavily's order
+    urls = [f"https://www.example{n}.com/stroopwafel.jpg" for n in range(1, 6)]
+    web["images"]["Stroopwafel Amsterdam"] = urls
+    for n, url in enumerate(urls):
+        web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
     item = dish("Stroopwafel")
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo == Photo(
-        "data:image/jpeg;base64,anBlZw==",
-        "example.com",
-        "https://www.example.com/stroopwafel.jpg",
+    assert [p.credit_url for p in item.photos] == urls[:3]
+    assert item.photos[0] == Photo(
+        "data:image/jpeg;base64,anBlZzA=",
+        "example1.com",
+        "https://www.example1.com/stroopwafel.jpg",
         source="",
     )
-    assert web["fetched"] == ["https://www.example.com/stroopwafel.jpg"]
+    assert web["fetched"] == urls[:3]  # stops once it has 3
+
+
+def test_a_failed_2nd_link_still_gives_3_from_the_links_after_it(web):
+    urls = [f"https://a.com/{n}.jpg" for n in range(1, 6)]
+    web["images"]["Stroopwafel Amsterdam"] = urls
+    for n, url in enumerate(urls):
+        web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
+    del web["served"][urls[1]]  # 404
+    item = dish("Stroopwafel")
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert [p.credit_url for p in item.photos] == [urls[0], urls[2], urls[3]]
+
+
+def test_two_links_with_the_same_bytes_count_once(web):
+    # BR-014: sites reuse an image under several links
+    urls = ["https://a.com/1.jpg", "https://b.com/copy.jpg", "https://c.com/2.jpg"]
+    web["images"]["Stroopwafel Amsterdam"] = urls
+    web["served"][urls[0]] = JPEG
+    web["served"][urls[1]] = JPEG  # the same bytes as the first
+    web["served"][urls[2]] = (200, "image/jpeg", b"other")
+    item = dish("Stroopwafel")
+
+    photos.add_web_photos([item], AMSTERDAM)
+
+    assert [p.credit_url for p in item.photos] == [urls[0], urls[2]]
+
+
+def test_web_photos_returns_at_most_the_number_wanted(web):
+    urls = [f"https://a.com/{n}.jpg" for n in range(1, 4)]
+    web["images"]["Stroopwafel Amsterdam"] = urls
+    for n, url in enumerate(urls):
+        web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
+
+    found = photos.web_photos(dish("Stroopwafel"), AMSTERDAM, 1)
+
+    assert [p.credit_url for p in found] == urls[:1]
 
 
 def test_the_search_asks_tavily_for_images(web):
@@ -86,8 +123,9 @@ def test_an_image_that_fails_to_download_moves_on_to_the_next(web):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo.credit_url == "https://c.com/bitterballen.png"
-    assert item.photo.data_uri.startswith("data:image/png;base64,")
+    [photo] = item.photos
+    assert photo.credit_url == "https://c.com/bitterballen.png"
+    assert photo.data_uri.startswith("data:image/png;base64,")
 
 
 def test_an_image_too_large_to_embed_is_skipped(web, monkeypatch):
@@ -98,7 +136,7 @@ def test_an_image_too_large_to_embed_is_skipped(web, monkeypatch):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo is None
+    assert item.photos == []
 
 
 def test_a_failed_image_download_leaves_the_item_without_a_photo(web):
@@ -108,7 +146,7 @@ def test_a_failed_image_download_leaves_the_item_without_a_photo(web):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo is None
+    assert item.photos == []
 
 
 def test_no_image_results_leave_the_item_without_a_photo(web):
@@ -116,7 +154,7 @@ def test_no_image_results_leave_the_item_without_a_photo(web):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo is None
+    assert item.photos == []
 
 
 def test_only_web_links_are_downloaded(web):
@@ -125,20 +163,20 @@ def test_only_web_links_are_downloaded(web):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo is None
+    assert item.photos == []
     assert web["fetched"] == []
 
 
-def test_places_and_items_with_a_photo_are_not_searched(web):
-    # Places get their photo from Google Places (S08).
+def test_places_and_items_with_3_photos_are_not_searched(web):
+    # Places get their photos from Google Places (S08).
     place = Item("Rijksmuseum", english_name="Rijksmuseum", is_place=True)
-    google = Photo("data:image/jpeg;base64,", "Jan")
-    shown = Item("Vondelpark", english_name="Vondelpark", photo=google)
+    google = [Photo(f"data:image/jpeg;base64,{n}", "Jan") for n in range(3)]
+    shown = Item("Vondelpark", english_name="Vondelpark", photos=list(google))
 
     photos.add_web_photos([place, shown], AMSTERDAM)
 
     assert web["queries"] == []
-    assert place.photo is None and shown.photo is google
+    assert place.photos == [] and shown.photos == google
 
 
 def test_a_failed_search_leaves_the_item_without_a_photo(web, capsys):
@@ -147,7 +185,7 @@ def test_a_failed_search_leaves_the_item_without_a_photo(web, capsys):
 
     photos.add_web_photos([item], AMSTERDAM)
 
-    assert item.photo is None
+    assert item.photos == []
     assert "photo search failed for Bitterballen" in capsys.readouterr().out
 
 

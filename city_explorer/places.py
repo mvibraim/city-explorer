@@ -1,15 +1,16 @@
-"""Google Places API (New): each place's Maps link, Instagram link and photo,
+"""Google Places API (New): each place's Maps link, Instagram link and photos,
 and permanently closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
 
 A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the item's names, so an
 uncertain link or photo is left out. The Instagram link comes from the place's
-own website, only when the site links to exactly one profile.
+own website, only when the site links to exactly one profile. A place shows
+its first 3 Google photos.
 
 Each answer is remembered for the rest of the run, so a place shown twice, such
 as a restaurant under two dishes, costs one search, one website fetch and one
-photo download (Q-002). Searches and photo downloads are also kept on disk for
-7 days (ADR-0006). The expiry is short because Google's "permanently closed"
+download per photo (Q-002). Searches and photo downloads are also kept on disk
+for 7 days (ADR-0006). The expiry is short because Google's "permanently closed"
 status drives BR-008 (A-029).
 """
 
@@ -22,7 +23,7 @@ import httpx
 from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import google_maps_key
-from city_explorer.guide import Item, Photo
+from city_explorer.guide import MAX_PHOTOS, Item, Photo
 from city_explorer.rank import normalize
 
 SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
@@ -33,7 +34,7 @@ PLACE_FIELDS = (
 )
 CITY_FIELDS = "places.viewport,places.photos"
 PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
-CITY_PHOTOS = 3  # FR-005
+CITY_PHOTOS = MAX_PHOTOS  # FR-005
 CACHE_DAYS = 7  # A-029: a place's Google status may be up to 7 days old
 
 WEBSITE_TIMEOUT = 10  # seconds; a slow site only costs its Instagram link
@@ -178,10 +179,15 @@ def fetch_photo(photo: dict) -> Photo | None:
     )
 
 
+def download_photos(photos: list[dict]) -> list[Photo]:
+    """The Google photos given, leaving out any that fail to download (FR-022)."""
+    return [p for p in map(download_photo, photos) if p]
+
+
 def city_photos(city: City) -> list[Photo]:
     """The city's first 3 photos on Google, for the guide's opening (FR-005)."""
     photos = city_place(city.label()).get("photos", [])[:CITY_PHOTOS]
-    return [p for p in map(download_photo, photos) if p]
+    return download_photos(photos)
 
 
 def open_places(
@@ -191,7 +197,7 @@ def open_places(
     Google says are permanently closed, so the next item takes the slot (BR-008).
 
     Each place found on Google gets its Maps link, its Instagram link from its
-    website and, `with_photos`, its first photo. An item that isn't a place, or
+    website and, `with_photos`, its first 3 photos. An item that isn't a place, or
     isn't found, stays as it is.
     """
     kept = []
@@ -210,7 +216,7 @@ def open_places(
         if place:
             item.maps_url = place.get("googleMapsUri", "")
             item.instagram_url = instagram_url(place.get("websiteUri", ""))
-            if with_photos and place.get("photos"):
-                item.photo = download_photo(place["photos"][0])
+            if with_photos:
+                item.photos = download_photos(place.get("photos", [])[:MAX_PHOTOS])
         kept.append(item)
     return kept

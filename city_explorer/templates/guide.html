@@ -38,27 +38,28 @@
     }
     .restaurants { margin-top: 2pt; }
     a { color: #c0392b; }
-    figure {
+    /* Up to 3 small photos side by side, each a third of the width, so a
+       single photo stays small (FR-005, FR-008). */
+    .photos {
+      display: flex;
+      gap: 4mm;
       margin: 4pt 0;
       break-inside: avoid;
     }
-    figure img {
+    .photos figure {
+      flex: 0 0 calc((100% - 8mm) / 3);
+      margin: 0;
+    }
+    .photos img {
       display: block;
       width: 100%;
-      max-height: 85mm;
+      height: 45mm;
       object-fit: cover;
     }
     figcaption {
       color: #888;
       font-size: 8pt;
     }
-    .city-photos {
-      display: flex;
-      gap: 4mm;
-      margin: 0 0 24pt;
-    }
-    .city-photos figure { flex: 1; }
-    .city-photos img { height: 45mm; }
     .item { break-inside: avoid; }
     .links { margin-top: 0; }
     .index p { margin: 2pt 0; }
@@ -79,6 +80,13 @@
   </figure>
   {% endmacro %}
 
+  {# The city's photos or an item's, in one row (FR-005, FR-008). #}
+  {% macro photo_row(photos, alt) %}
+  <div class="photos">
+    {% for photo in photos %}{{ figure(photo, alt) }}{% endfor %}
+  </div>
+  {% endmacro %}
+
   {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
   {% macro heading(part) %}{{ part.section.heading }} ({{ part.items | length }}){% endmacro %}
 
@@ -90,11 +98,7 @@
   {% if guide.overview %}
   <p class="overview">{{ guide.overview }}</p>
   {% endif %}
-  {% if guide.photos %}
-  <div class="city-photos">
-    {% for photo in guide.photos %}{{ figure(photo, guide.city) }}{% endfor %}
-  </div>
-  {% endif %}
+  {% if guide.photos %}{{ photo_row(guide.photos, guide.city) }}{% endif %}
 
   {# The index: each section with its count, linked to it in the PDF (FR-028). #}
   <nav class="index">
@@ -118,7 +122,7 @@
     {% for item in part.items %}
     <div class="item">
       <h3>{{ loop.index }}. {{ item.title }}</h3>
-      {% if item.photo %}{{ figure(item.photo, item.title) }}{% endif %}
+      {% if item.photos %}{{ photo_row(item.photos, item.title) }}{% endif %}
       <p>{{ item.description }}</p>
       {% if item.maps_url %}
       <p class="links"><a href="{{ item.maps_url }}">Google Maps</a>{{ instagram(item) }}</p>
