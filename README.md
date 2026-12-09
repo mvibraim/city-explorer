@@ -8,7 +8,11 @@ researched: touristic attractions, museums, sunset spots, bars, parties,
 concerts and festivals, neighborhoods, soccer stadiums, food and practical tips.
 The opening shows 3 photos of the city. Places link to Google Maps and, when
 their website names one, to their Instagram profile, with their Google photo.
-Dishes, activities and events get a photo from the web.
+Dishes, activities and events get a photo from the web. After the opening, an
+index lists the sections with their item counts, and clicking an entry in the
+PDF jumps to that section. Each section's heading shows its count, such as
+"Food (10)", and every item, tips included, shows its rank number, starting
+at 1.
 
 ## Setup
 
@@ -199,7 +203,7 @@ Then Claude Opus reviews the top 30 tips in one call and drops the weak ones: a
 tip a traveler can't act on, either to prepare for the trip or during the visit;
 advice that fits any city; a tip that doesn't make sense on its own; or one that
 repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
-a dropped tip's place. The PDF shows the tips as plain bullets.
+a dropped tip's place. The PDF shows the tips as a numbered list.
 
 Each section keeps its top items, up to its limit: 15 attractions, 10 foods,
 10 museums, 5 sunset spots, 10 bars, parties, concerts and festivals, 6

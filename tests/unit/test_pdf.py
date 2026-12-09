@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 from city_explorer.guide import Item, Photo, empty_guide
@@ -34,7 +35,7 @@ def test_html_shows_title_and_creation_date():
 def test_html_shows_every_heading_in_order():
     html = render_html(make_guide())
 
-    positions = [html.index(f"<h2>{heading}</h2>") for heading in HEADINGS]
+    positions = [html.index(f"<h2>{heading} (0)</h2>") for heading in HEADINGS]
     assert positions == sorted(positions)
 
 
@@ -131,7 +132,7 @@ def test_a_place_shows_its_photo_credit_and_maps_link():
 
     html = render_html(guide)
 
-    item = html[html.index("<h3>Rijksmuseum</h3>") :]
+    item = html[html.index("<h3>1. Rijksmuseum</h3>") :]
     assert 'src="data:image/jpeg;base64,anBlZw=="' in item
     assert "Jan de Vries" in item and "Google Maps" in item
     assert '<a href="https://maps.google.com/?cid=1&amp;x=2">' in item
@@ -155,8 +156,8 @@ def test_an_item_without_a_photo_or_link_still_shows():
 
     html = render_html(guide)
 
-    assert "<h3>Tiny Museum</h3>" in html
-    assert "<img" not in html and "<a " not in html
+    item = html[html.index("<h3>1. Tiny Museum</h3>") :]
+    assert "<img" not in item and "<a " not in item
 
 
 def test_restaurants_link_to_google_maps():
@@ -250,7 +251,7 @@ def test_a_web_photo_credits_its_website():
     assert "Google Maps" not in html
 
 
-def test_tips_are_plain_bullets_without_a_title():
+def test_tips_show_their_advice_without_a_title():
     # FR-019, AC-002
     guide = make_guide()
     tips = next(p for p in guide.sections if p.section.key == "tips")
@@ -264,3 +265,63 @@ def test_tips_are_plain_bullets_without_a_title():
     assert "<li>Keep out of the red bike lanes.</li>" in html
     assert "<li>Trams have right of way.</li>" in html
     assert "Bike lanes" not in html and "<h3>Trams" not in html
+
+
+def test_tips_are_a_numbered_list():
+    # FR-019, FR-020: tips are ranked, so they read 1 to 10
+    guide = make_guide()
+    tips = next(p for p in guide.sections if p.section.key == "tips")
+    tips.items = [Item("Bike lanes", "Keep out of the red bike lanes.")]
+
+    html = render_html(guide)
+
+    assert '<ol class="tips">' in html
+    assert '<ul class="tips">' not in html
+
+
+def test_a_heading_shows_its_item_count():
+    # FR-027, AC-023
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item(f"Museum {n}", "") for n in range(1, 11)]
+
+    html = render_html(guide)
+
+    assert "<h2>Museums (10)</h2>" in html
+    assert "<h2>Soccer stadiums (0)</h2>" in html
+
+
+def test_item_titles_start_with_their_rank():
+    # FR-020, AC-023
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item("Rijksmuseum"), Item("Van Gogh Museum"), Item("NEMO")]
+
+    html = render_html(guide)
+
+    positions = [
+        html.index("<h3>1. Rijksmuseum</h3>"),
+        html.index("<h3>2. Van Gogh Museum</h3>"),
+        html.index("<h3>3. NEMO</h3>"),
+    ]
+    assert positions == sorted(positions)
+
+
+def test_the_index_follows_the_city_photos_and_links_each_section():
+    # FR-028, AC-001, AC-023
+    guide = make_guide()
+    guide.photos = [PHOTO]
+    food = next(p for p in guide.sections if p.section.key == "food")
+    food.items = [Item("Bitterballen"), Item("Apple pie")]
+
+    html = render_html(guide)
+
+    index = html.index('class="index"')
+    first_section = html.index("<section")
+    assert html.index('class="city-photos"') < index < first_section
+    links = re.findall(r'<a href="#(\w+)">([^<]+)</a>', html[index:first_section])
+    assert [text for _, text in links] == [
+        f"{heading} ({2 if heading == 'Food' else 0})" for heading in HEADINGS
+    ]
+    for key, _ in links:
+        assert f'<section id="{key}">' in html

@@ -61,6 +61,8 @@
     .city-photos img { height: 45mm; }
     .item { break-inside: avoid; }
     .links { margin-top: 0; }
+    .index p { margin: 2pt 0; }
+    .index a { text-decoration: none; }
     .empty {
       color: #888;
       font-style: italic;
@@ -77,6 +79,9 @@
   </figure>
   {% endmacro %}
 
+  {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
+  {% macro heading(part) %}{{ part.section.heading }} ({{ part.items | length }}){% endmacro %}
+
   {# A place's Instagram link, after its Google Maps link (FR-009). #}
   {% macro instagram(item) %}{% if item.instagram_url %} · <a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% endmacro %}
 
@@ -91,20 +96,28 @@
   </div>
   {% endif %}
 
+  {# The index: each section with its count, linked to it in the PDF (FR-028). #}
+  <nav class="index">
+    <h2>Index</h2>
+    {% for part in guide.sections %}
+    <p><a href="#{{ part.section.key }}">{{ heading(part) }}</a></p>
+    {% endfor %}
+  </nav>
+
   {% for part in guide.sections %}
-  <section>
-    <h2>{{ part.section.heading }}</h2>
+  <section id="{{ part.section.key }}">
+    <h2>{{ heading(part) }}</h2>
     {% if part.section.key == "tips" and part.items %}
-    {# Tips are plain bullets: the advice, with no title (FR-019). #}
-    <ul class="tips">
+    {# Tips are a numbered list of the advice, with no title (FR-019). #}
+    <ol class="tips">
       {% for item in part.items %}
       <li>{{ item.description }}</li>
       {% endfor %}
-    </ul>
+    </ol>
     {% else %}
     {% for item in part.items %}
     <div class="item">
-      <h3>{{ item.title }}</h3>
+      <h3>{{ loop.index }}. {{ item.title }}</h3>
       {% if item.photo %}{{ figure(item.photo, item.title) }}{% endif %}
       <p>{{ item.description }}</p>
       {% if item.maps_url %}
