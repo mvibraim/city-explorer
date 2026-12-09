@@ -529,7 +529,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: number the guide's pages`
 
 ### S22: Restaurant links after the name
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** FR-012 (restaurant links), FR-009, AC-025
 - **Depends on:** S17's merged code. It changes only the restaurant list in the template, so it can be done in any order with S18–S21.
 - **Branch:** `feat/city-travel-guide-s22-restaurant-links`

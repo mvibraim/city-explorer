@@ -93,6 +93,9 @@
   {# A place's Instagram link, after its Google Maps link (FR-009). #}
   {% macro instagram(item) %}{% if item.instagram_url %} · <a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% endmacro %}
 
+  {# A restaurant's links after its name: "Name - Instagram · Google Maps" (FR-012). #}
+  {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} - {% if item.instagram_url %}<a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% if item.instagram_url and item.maps_url %} · {% endif %}{% if item.maps_url %}<a href="{{ item.maps_url }}">Google Maps</a>{% endif %}{% endif %}{% endmacro %}
+
   <h1>{{ guide.city }}</h1>
   <p class="created">Created on {{ guide.created.day }} {{ guide.created.strftime("%B %Y") }}</p>
   {% if guide.overview %}
@@ -133,11 +136,7 @@
       <p class="where">Where to try it:</p>
       <ol class="restaurants">
         {% for restaurant in item.restaurants %}
-        {% if restaurant.maps_url %}
-        <li><a href="{{ restaurant.maps_url }}">{{ restaurant.title }}</a>{{ instagram(restaurant) }}</li>
-        {% else %}
-        <li>{{ restaurant.title }}{{ instagram(restaurant) }}</li>
-        {% endif %}
+        <li>{{ restaurant.title }}{{ restaurant_links(restaurant) }}</li>
         {% endfor %}
       </ol>
       {% endif %}

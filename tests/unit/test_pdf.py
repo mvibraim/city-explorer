@@ -177,28 +177,59 @@ def test_an_item_without_a_photo_or_link_still_shows():
     assert "<img" not in item and "<a " not in item
 
 
-def test_restaurants_link_to_google_maps():
+WINKEL = "https://maps.google.com/?cid=43"
+WINKEL_IG = "https://www.instagram.com/winkel43/"
+
+
+def restaurant_items(*restaurants):
     guide = make_guide()
     food = next(p for p in guide.sections if p.section.key == "food")
-    food.items = [
-        Item(
-            "Apple pie",
-            "",
-            restaurants=[
-                Item("Winkel 43", maps_url="https://maps.google.com/?cid=43"),
-                Item("Moeders"),
-            ],
-        )
-    ]
-
-    html = render_html(guide)
-
-    assert '<a href="https://maps.google.com/?cid=43">Winkel 43</a>' in html
-    assert "<li>Moeders</li>" in html
+    food.items = [Item("Apple pie", "", restaurants=list(restaurants))]
+    return render_html(guide)
 
 
-def test_places_and_restaurants_link_to_instagram():
-    # FR-009, FR-012
+def test_restaurant_links_follow_the_name_instagram_first():
+    # FR-012, AC-025
+    html = restaurant_items(
+        Item("Winkel 43", maps_url=WINKEL, instagram_url=WINKEL_IG),
+    )
+
+    assert (
+        f'<li>Winkel 43 - <a href="{WINKEL_IG}">Instagram</a> · '
+        f'<a href="{WINKEL}">Google Maps</a></li>'
+    ) in html
+
+
+def test_a_restaurant_with_one_link_leaves_the_other_out():
+    # AC-025
+    html = restaurant_items(
+        Item("Moeders", instagram_url="https://www.instagram.com/moeders/"),
+        Item("Rudi's", maps_url="https://maps.google.com/?cid=7"),
+    )
+
+    assert (
+        '<li>Moeders - <a href="https://www.instagram.com/moeders/">Instagram</a></li>'
+    ) in html
+    assert (
+        '<li>Rudi&#39;s - <a href="https://maps.google.com/?cid=7">Google Maps</a></li>'
+    ) in html
+
+
+def test_a_restaurant_without_links_shows_only_its_name():
+    # AC-025: no dash when neither link was found
+    html = restaurant_items(Item("Café Papeneiland"))
+
+    assert "<li>Café Papeneiland</li>" in html
+
+
+def test_no_link_wraps_a_restaurants_name():
+    html = restaurant_items(Item("Winkel 43", maps_url=WINKEL, instagram_url=WINKEL_IG))
+
+    assert ">Winkel 43</a>" not in html
+
+
+def test_places_link_to_instagram_after_maps():
+    # FR-009
     guide = make_guide()
     museums = next(p for p in guide.sections if p.section.key == "museums")
     museums.items = [
@@ -209,34 +240,11 @@ def test_places_and_restaurants_link_to_instagram():
             instagram_url="https://www.instagram.com/rijksmuseum/",
         )
     ]
-    food = next(p for p in guide.sections if p.section.key == "food")
-    food.items = [
-        Item(
-            "Apple pie",
-            "",
-            restaurants=[
-                Item(
-                    "Winkel 43",
-                    maps_url="https://maps.google.com/?cid=43",
-                    instagram_url="https://www.instagram.com/winkel43/",
-                ),
-                Item("Moeders", instagram_url="https://www.instagram.com/moeders/"),
-            ],
-        )
-    ]
-
     html = render_html(guide)
 
     assert (
         '<a href="https://maps.google.com/?cid=1">Google Maps</a> · '
         '<a href="https://www.instagram.com/rijksmuseum/">Instagram</a>'
-    ) in html
-    assert (
-        '<li><a href="https://maps.google.com/?cid=43">Winkel 43</a> · '
-        '<a href="https://www.instagram.com/winkel43/">Instagram</a></li>'
-    ) in html
-    assert (
-        '<li>Moeders · <a href="https://www.instagram.com/moeders/">Instagram</a></li>'
     ) in html
 
 
