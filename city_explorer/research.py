@@ -83,6 +83,7 @@ def research_section(
     rules = {
         "drop_lgbt_venues": section.drops_lgbt_venues,
         "drop_traps": section.drops_traps,
+        "merge_tours": section.merges_tours,
     }
     items = rank_items(sources, None, groups, **rules)
     if section.key == "tips":

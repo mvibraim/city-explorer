@@ -94,6 +94,31 @@ def test_prompt_groups_one_activity_under_its_different_names(monkeypatch):
     assert "bike rental, bike tour and cycling" in seen["prompt"]
 
 
+STADIUMS = next(s for s in SECTIONS if s.key == "stadiums")
+TOUR_RULE = "A stadium and its tour"
+
+
+def test_stadiums_prompt_groups_a_stadium_with_its_tour(monkeypatch):
+    # BR-013, AC-021
+    seen = stub_writer(monkeypatch, NameGroups(groups=[]))
+
+    group_names(SOURCES, STADIUMS, AMSTERDAM)
+
+    prompt = seen["prompt"]
+    assert TOUR_RULE in prompt
+    assert '"Johan Cruijff ArenA" and "Ajax stadium tour"' in prompt
+    assert "named after the stadium" in prompt
+
+
+def test_other_sections_prompt_has_no_stadium_rule(monkeypatch):
+    seen = stub_writer(monkeypatch, NameGroups(groups=[]))
+
+    group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM)
+
+    assert TOUR_RULE not in seen["prompt"]
+    assert "stay apart.\n\nFor each group" in seen["prompt"]  # unchanged prompt
+
+
 SHOWN = ["Anne Frank House (Anne Frankhuis)", "Dam Square"]
 
 

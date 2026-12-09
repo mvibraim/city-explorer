@@ -84,6 +84,7 @@ def rank_items(
     groups: dict[str, Name] | None = None,
     drop_lgbt_venues: bool = False,
     drop_traps: bool = True,
+    merge_tours: bool = False,
 ) -> list[Item]:
     """The top `limit` items over all sources (all with None), most relevant first.
 
@@ -92,6 +93,9 @@ def rank_items(
     With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
     dropped (BR-006, bars only). Without `drop_traps`, a warning counts as a
     recommendation, as for practical tips (BR-005 skipped).
+    With `merge_tours` (BR-013, stadiums only), a group's description is the
+    highest-ranked one that mentions a tour, if any, and the group is a place
+    when any of its mentions is, so a stadium keeps its Maps link and photo.
     """
     groups = groups or {}
     score: dict[str, Fraction] = {}
@@ -99,6 +103,8 @@ def rank_items(
     warned: dict[str, int] = {}  # number of sources warning against it
     dropped: set[str] = set()  # closed places, and LGBT venues when asked
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
+    tour: dict[str, tuple[Fraction, ExtractedItem]] = {}  # merge_tours only
+    places: set[str] = set()  # merge_tours only
 
     def warns(item: ExtractedItem) -> bool:
         return drop_traps and item.warns_against
@@ -122,6 +128,13 @@ def rank_items(
         for item, rank in ranks(recommendations):
             name = name_of(item)
             key = normalize(name.english)
+            if key and merge_tours:
+                # Every mention counts here, even a source's second name for
+                # the group, such as the stadium and then its tour.
+                if item.is_place:
+                    places.add(key)
+                if mentions_tour(item) and (key not in tour or rank < tour[key][0]):
+                    tour[key] = (rank, item)
             if not key or key in seen:
                 continue
             seen.add(key)
@@ -140,13 +153,19 @@ def rank_items(
     items = []
     for key in order[:limit]:
         _, item, name = best[key]  # the source that ranks the item highest
+        description = tour[key][1].description if key in tour else item.description
         items.append(
             Item(
                 name.title(),
-                item.description,
+                description,
                 name.english,
                 local_name=name.local,
-                is_place=item.is_place,
+                is_place=item.is_place or key in places,
             )
         )
     return items
+
+
+def mentions_tour(item: ExtractedItem) -> bool:
+    """Whether the description mentions a tour; "tourist" doesn't count."""
+    return re.search(r"\btours?\b", item.description, re.IGNORECASE) is not None

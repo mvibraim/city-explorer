@@ -284,6 +284,74 @@ def test_dropped_items_leave_room_for_the_next_ones():
     assert titles(rank_items(sources, limit=2)) == ["B", "C"]
 
 
+ARENA = Name("Johan Cruijff ArenA", "Johan Cruijff ArenA")
+ARENA_GROUPS = {
+    name_key(item("Johan Cruijff ArenA")): ARENA,
+    name_key(item("Ajax stadium tour")): ARENA,
+}
+
+
+def arena_sources():
+    """The tour ranks highest, but isn't marked as a place; the stadium's
+    mentions are places, and only the lower one mentions the tour."""
+    return [
+        source(
+            "https://s1.com/a",
+            [item("Ajax stadium tour", 1, "A guided walk behind the scenes.")],
+        ),
+        source(
+            "https://s2.com/a",
+            [
+                item("Olympic Stadium", 1, "The 1928 Olympic stadium."),
+                item("Johan Cruijff ArenA", 2, "Ajax's home ground.", is_place=True),
+            ],
+        ),
+        source(
+            "https://s3.com/a",
+            [
+                item("Olympic Stadium", 1),
+                item(
+                    "Johan Cruijff ArenA",
+                    3,
+                    "Take the Tour of the dressing rooms.",
+                    is_place=True,
+                ),
+            ],
+        ),
+    ]
+
+
+def test_with_merged_tours_the_description_mentioning_the_tour_wins():
+    # BR-013, AC-021
+    result = rank_items(
+        arena_sources(), limit=10, groups=ARENA_GROUPS, merge_tours=True
+    )
+
+    arena = next(i for i in result if i.title == "Johan Cruijff ArenA")
+    assert arena.description == "Take the Tour of the dressing rooms."
+    assert arena.is_place  # its Maps link and Google photo stay (AC-021)
+
+
+def test_with_merged_tours_no_description_mentions_a_tour():
+    # BR-013: the highest-ranked description when none mentions the tour.
+    sources = [
+        source("https://s1.com/a", [item("A", 1, "first"), item("B", 2, "touristy")]),
+        source("https://s2.com/a", [item("B", 1, "best")]),
+    ]
+
+    result = {i.title: i.description for i in rank_items(sources, 10, merge_tours=True)}
+
+    assert result == {"A": "first", "B": "best"}  # "touristy" isn't a tour
+
+
+def test_without_merged_tours_ranking_doesnt_change():
+    result = rank_items(arena_sources(), limit=10, groups=ARENA_GROUPS)
+
+    arena = next(i for i in result if i.title == "Johan Cruijff ArenA")
+    assert arena.description == "A guided walk behind the scenes."
+    assert not arena.is_place
+
+
 def test_warnings_count_as_recommendations_when_traps_are_kept():
     # Practical tips: a tip that warns travelers is still a tip (BR-005 skipped).
     sources = [

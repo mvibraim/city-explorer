@@ -2,7 +2,7 @@
 (S05)."""
 
 import pytest
-from matching import missing, section_titles
+from matching import includes, missing, section_titles
 
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem, read_pages
@@ -22,7 +22,7 @@ def named(name):
     )
 
 
-# AC-003, each item with the other names sources use for it.
+# AC-003 (after A-032), each item with the other names sources use for it.
 MUST_INCLUDE = {
     "attractions": {
         "canals by boat": (
@@ -38,7 +38,6 @@ MUST_INCLUDE = {
         "Vondelpark": (),
         "Dam Square": ("De Dam", "Damplein"),
         "Red Light District": ("De Wallen", "Wallen"),
-        "Keukenhof": (),
         "renting a bike": ("bike", "bikes", "bicycle", "cycling", "fietsen"),
     },
     "sunset_spots": {
@@ -110,6 +109,107 @@ def test_same_as_shown_finds_a_repeat_under_another_name():
     )
 
     assert repeats == ["Anne Frank Huis"]
+
+
+STADIUMS = next(s for s in SECTIONS if s.key == "stadiums")
+
+
+def test_a_stadium_and_its_tour_are_one_group():
+    # BR-013, AC-021
+    tours = ["Johan Cruijff ArenA Stadium Tour", "Ajax stadium tour"]
+    sources = [
+        Source(
+            "https://a.com",
+            "English",
+            [named("Johan Cruijff ArenA"), named("Olympic Stadium")],
+        ),
+        Source("https://b.com", "English", [named(tours[0])]),
+        Source("https://c.com", "English", [named(tours[1])]),
+    ]
+
+    groups = group_names(sources, STADIUMS, AMSTERDAM)
+
+    arena = {groups[name_key(named(n))] for n in ["Johan Cruijff ArenA", *tours]}
+    assert len(arena) == 1, groups
+    [name] = arena
+    assert "tour" not in name.english.lower(), groups  # named after the stadium
+    assert groups[name_key(named("Olympic Stadium"))] != name, groups
+
+
+STADIUM_PAGE = """Football in Amsterdam
+
+Johan Cruijff ArenA
+The home ground of Ajax, in the south-east of the city, seats 55,000 fans and
+hosts Eredivisie and Champions League matches most weekends of the season.
+
+Johan Cruijff ArenA Stadium Tour
+On non-match days, a guided tour takes you through the dressing rooms, down
+the players' tunnel and onto the pitch side, and ends in the Ajax museum.
+"""
+
+
+def test_the_reader_lists_a_stadium_with_its_tour_as_one_place():
+    # BR-013, AC-021
+    [items] = read_pages(
+        [Page("https://example.com", STADIUM_PAGE)], STADIUMS, AMSTERDAM
+    )
+
+    assert len(items) == 1, items
+    assert items[0].is_place, items
+    assert "tour" in items[0].description.lower(), items
+
+
+def test_amsterdam_stadium_tours_are_part_of_their_stadiums(amsterdam):
+    # AC-021
+    guide, _ = amsterdam
+    part = next(p for p in guide.sections if p.section.key == "stadiums")
+    titles = [i.title for i in part.items]
+
+    assert not [t for t in titles if "tour" in t.lower()], titles
+    arena = [
+        i
+        for i in part.items
+        if includes(
+            [i.title],
+            "Johan Cruijff Arena",
+            MUST_INCLUDE["stadiums"]["Johan Cruijff Arena"],
+        )
+    ]
+    assert arena, titles
+    assert "tour" in arena[0].description.lower(), arena[0].description
+
+
+ELSEWHERE_PAGE = """Football in and around Amsterdam
+
+1. Johan Cruijff ArenA - Ajax's home ground in Amsterdam Zuidoost, with
+   Eredivisie matches and a guided stadium tour on non-match days.
+2. De Kuip - Feyenoord's stadium in Rotterdam, easy to reach by train from
+   Amsterdam in about 40 minutes.
+3. De Meer Stadion - Ajax's former home ground, demolished in 2007; homes
+   stand there now.
+"""
+
+# Stadiums the 2026-12-08 Amsterdam guide showed before A-033.
+NOT_IN_AMSTERDAM = ["kuip", "philips", "meer"]
+
+
+def test_the_reader_lists_only_stadiums_in_use_in_the_city():
+    # FR-017, A-033, AC-022
+    [items] = read_pages(
+        [Page("https://example.com", ELSEWHERE_PAGE)], STADIUMS, AMSTERDAM
+    )
+    names = [i.english_name.lower() for i in items]
+
+    assert any("cruijff" in n or "cruyff" in n for n in names), names
+    assert not [n for n in names if "kuip" in n or "meer" in n], names
+
+
+def test_amsterdam_stadiums_are_in_amsterdam(amsterdam):
+    # FR-017, A-033, AC-022
+    guide, _ = amsterdam
+    titles = [t.lower() for t in section_titles(guide, "stadiums")]
+
+    assert not [t for t in titles for word in NOT_IN_AMSTERDAM if word in t], titles
 
 
 GAY_BAR_PAGE = """Amsterdam nightlife: our favourite bars

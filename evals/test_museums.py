@@ -6,11 +6,14 @@ from matching import includes, missing, section_titles
 
 from city_explorer.city import City
 from city_explorer.extract import read_pages
+from city_explorer.food import restaurants_section
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS
 
 AMSTERDAM = City(name="Amsterdam", country="Netherlands", language="Dutch")
 MUSEUMS = next(s for s in SECTIONS if s.key == "museums")
+PAGES = {s.heading: s.pages for s in SECTIONS}  # websites per search (ADR-0007)
+RESTAURANT_PAGES = restaurants_section("any dish").pages
 
 # AC-003 (museums), each with the other names sources use for it.
 MUST_INCLUDE = {
@@ -60,8 +63,9 @@ def websites_read(line):
 
 
 def test_progress_shows_english_and_dutch_searches(amsterdam):
-    # AC-017, FR-024: a section search reads at most 10 websites, and a dish's
-    # restaurant search at most 6 (ADR-0007), under the maximum of 15.
+    # AC-017, FR-024: a search reads at most its section's `pages` websites, and
+    # a dish's restaurant search at most its own `pages` (ADR-0007), the
+    # maximum being 15.
     _, output = amsterdam
     progress = [line for line in output.splitlines() if "websites read" in line]
     museums = [line for line in progress if line.startswith("Museums · ")]
@@ -80,5 +84,6 @@ def test_progress_shows_english_and_dutch_searches(amsterdam):
     for line in progress:
         if line.startswith("Overview · "):
             continue  # the overview reads 5 pages
-        limit = 6 if line in restaurants else 10
+        heading = line.split(" · ")[0]
+        limit = RESTAURANT_PAGES if line in restaurants else PAGES[heading]
         assert websites_read(line) <= limit, line

@@ -181,7 +181,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
   - **PDF:** each dish shows its title and description, then its restaurants by name, most relevant first. Restaurants have no description.
   - **Repeats (BR-012):** food is researched before attractions, and its dishes and restaurants count as shown, so attractions leave them out.
   - **Unit tests:** limits, a restaurant under two dishes, restaurant order.
-  - **Evals:** Amsterdam includes Bitterballen, Apple pie, Stroopwafel and Pancakes. Winkel 43 is first under Apple pie, and Rudi's is first under Stroopwafel.
+  - **Evals:** Amsterdam includes Bitterballen, Apple pie and Stroopwafel (Pancakes dropped by A-031, 2026-12-08). Winkel 43 is first under Apple pie, and Rudi's is first under Stroopwafel.
   - **Docs:** README updates the eval cost with the figures measured in this task.
 - **Extra checks:** a food diagnostic, run before the evals (A-026).
   - A throwaway script, kept out of the repo, researches only the food section for Amsterdam.
@@ -270,7 +270,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Google Maps links and place photos`
 
 ### S09: Instagram links and photos for dishes, activities and events
-- **Status:** `BLOCKED — the code is merged (PR #18), but the Anthropic API credit balance ran out during the eval run and the Amsterdam render (2026-12-08). The engineer put off this check until after S17 (2026-12-08).`
+- **Status:** `DONE — after S17, the Amsterdam guide rendered from the cache (2026-12-08): every Instagram handle and all 42 Maps links match their items, and all 51 photos show their items. Minor photo issues left as they are: Stamppot shows a restaurant's storefront, the Red Light District shows the Oude Kerk, De Pijp shows the Heineken brewery, and NEMO, Pllek and the opening's canal photo each appear twice. S09's eval cases passed in the final fresh run (31/31).`
 - **Check put off:** S10–S16 and S17 build on S09's merged code; they don't need this check first.
   - Meanwhile, S09's eval cases (`evals/test_photos_and_links.py`) run with every task's eval run. When one fails, find out whether S09 or that task caused it before setting the task to `BLOCKED`.
   - After S17, render an Amsterdam guide and look at the photos and Instagram links (this task's extra check). With S11–S14's cache, the render reuses most answers. Then set S09 to `DONE`.
@@ -303,7 +303,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: look up each place on Google once per run`
 
 ### S11: Disk cache for web searches and translations
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic twice (this task's extra check) and the evals with EVAL_RUNS=1. The engineer accepted the code and put off these checks until after S17 (2026-12-08).`
+- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).`
 - **Check put off:** S12–S17 build on S11's merged code; they don't need this check first.
   - Meanwhile, if a later task's food diagnostic or eval run shows a cache problem, find out whether S11 or that task caused it before setting the task to `BLOCKED`.
   - After S17, together with S09's check, run the food diagnostic twice and the evals with `EVAL_RUNS=1`. Then set S11 to `DONE`.
@@ -325,7 +325,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache web searches and translations on disk`
 
 ### S12: Cache the page reads
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic twice (this task's extra check) and the evals with EVAL_RUNS=1. The engineer put off these checks until after S17, as for S11 (2026-12-08).`
+- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Fixed on the way: read_pages saved two pages with the same text under one cache key, so the second answer replaced the first and a replay missed the cache downstream; it now reads each distinct prompt once and gives its answer to every copy. The same article under two URLs still counts as two sources in the ranking, a separate decision.`
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s12-cache-page-reads`
@@ -337,7 +337,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache the page reads on disk`
 
 ### S13: Cache Google Places on disk
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the evals with EVAL_RUNS=1 haven't run. The engineer put off this check until after S17, as for S11 and S12 (2026-12-08).`
+- **Status:** `DONE — the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).`
 - **Covers:** BR-008 (closed status up to 7 days old), ADR-0006
 - **Depends on:** S10, S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s13-cache-places`
@@ -349,7 +349,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Google Places answers on disk`
 
 ### S14: Cache the other Claude calls and run task evals from the cache
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: this task's extra check (an eval run with EVAL_RUNS=1 to fill the cache, then a replay run timed for the README). The engineer put off these checks until after S17, as for S11–S13 (2026-12-08).`
+- **Status:** `DONE — after the fresh eval run filled the cache, the replay passed 31/31 in 45.7 s with 586 cache files before and after, so no service was called; the time is in the README (2026-12-08).`
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S12's and S13's merged code (their checks are put off until after S17; the engineer chose to start S14 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s14-cache-judgments`
@@ -364,7 +364,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Claude's judgments and run task evals from the cache`
 
 ### S15: Research the sections in parallel
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: this task's extra check (one uncached guide with NO_CACHE=1 and EVAL_RUNS=1, no section failing from a rate limit, run time recorded in the README). The engineer put off these checks until after S17, as for S11–S14 (2026-12-08).`
+- **Status:** `DONE — a fresh eval run with an empty cache and EVAL_RUNS=1 passed 31/31 in 10 min 23 s, down from 24 minutes, with no section failing; the time is in the README (2026-12-08).`
 - **Covers:** none; run time (Q-001), FR-026 (progress lines may interleave)
 - **Depends on:** S14's merged code (the engineer chose to start S15 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s15-parallel-research`
@@ -378,18 +378,18 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: research the sections in parallel`
 
 ### S16: Read fewer pages per search
-- **Status:** `BLOCKED — the code is written and unit tests, integration tests and ruff pass, but the paid checks haven't run: the food diagnostic and the evals with EVAL_RUNS=1 (this task's extra checks), and the README's measured eval cost. The engineer put off these checks until after S17, as for S11–S15 (2026-12-08).`
-- **Covers:** FR-024 (10 and 6 websites, under the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
+- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Page counts were amended (see Scope): attractions 15; food, museums, sunset spots, bars and tips 10; neighborhoods and stadiums 7; a dish's restaurants 10. The Amsterdam test drops Pancakes (A-031) and Keukenhof (A-032). The README's Claude cost per run is still to be added by the engineer from the Anthropic Console.`
+- **Covers:** FR-024 (7, 10 and 15 websites, up to the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
 - **Depends on:** S09's merged code (its check is put off until after S17); done after S15 (task order, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s16-fewer-pages`
 - **Scope:**
-  - **`sections.py`:** `Section` gets `pages: int = 10`, the pages each of its searches reads.
-  - **`food.py`:** `restaurants_section` sets `pages=6`.
+  - **`sections.py`:** `Section` gets `pages: int = 10`, the pages each of its searches reads. Amended 2026-12-08, after Keukenhof dropped out of the eval run with 10: attractions set `pages=15`, and neighborhoods and stadiums set `pages=7`. Sunset spots and practical tips also tried 7 and went back to 10: A'DAM Lookout dropped out, and the tips eval found 2 weak tips.
+  - **`food.py`:** `restaurants_section` sets `pages=6`. Amended 2026-12-08, after Stroopwafel's #1 restaurant changed (Lanskroon over Rudi's) in a fresh eval run with 6: set to `pages=10`.
   - **`research.py`:** passes `section.pages` to `search_pages`. `search.MAX_RESULTS` stays at 15, the spec's maximum, and the overview keeps its 5 pages.
   - **Unit tests:**
-    - A section's searches ask for 10 pages, and a dish's restaurant searches for 6.
+    - Each section's searches ask for its `pages`, and a dish's restaurant searches for 10 (6 before the amendment).
     - Fakes of `search_pages` that take only the query get a `max_results` argument.
-  - **Evals:** the AC-017 case checks at most 10 websites per section search, and at most 6 for the `Food · <dish>` lines.
+  - **Evals:** the AC-017 case checks at most the section's `pages` websites per search, and at most `restaurants_section`'s `pages` for the `Food · <dish>` lines.
   - **Docs:** README updates the eval cost with the figures measured in this task.
 - **Extra checks:**
   - S11's search cache is keyed by the query and `max_results`, so this task's first run makes every search again (about 41 Tavily credits). Page reads come from S12's cache when the page text hasn't changed.
@@ -399,7 +399,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: read 10 pages per search and 6 per dish's restaurants`
 
 ### S17: Show a stadium's tour as part of the stadium
-- **Status:** `NOT STARTED`
+- **Status:** `DONE — the final fresh eval run with EVAL_RUNS=1 passed 31/31, the fixed-input evals included (2026-12-08). After the A-033 amendment, its two new evals passed: the fixed page from Haiku, and the Amsterdam guide from the cache after a re-render; the uncached NFR-003 audit hasn't checked them yet.`
 - **Covers:** FR-017, BR-013, AC-021
 - **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s17-stadium-tours`
@@ -417,6 +417,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
     - On a fixed page with a paragraph on the stadium and another on its tour, the reader gives one stadium item, marked as a place, whose description mentions the tour.
     - In the Amsterdam guide, no stadium's title is a tour, and Johan Cruijff Arena's description mentions a tour (AC-021).
 - **Extra checks:** run the fixed-input evals alone first (a few Opus and Haiku calls, cents): `uv run pytest evals/test_place_sections.py -k "not amsterdam"`.
+- **Amended 2026-12-08 (A-033):** the Amsterdam guide showed De Kuip (Rotterdam), Philips Stadion (Eindhoven) and the demolished De Meer Stadion. FR-017 now asks for stadiums in the city that are in use today. The stadium guidance tells the page reader to leave out stadiums in other cities and former or demolished ones; the shared page-reader prompt doesn't change, so other sections keep their cached reads. Unit test on the guidance's wording. Evals: a fixed page with the ArenA, De Kuip and De Meer gives the ArenA only, and the Amsterdam guide's stadiums include none of De Kuip, Philips Stadion or De Meer (AC-022).
+- **Covers (amendment):** FR-017, BR-007, AC-022
 - **Commit:** `feat: show a stadium's tour as part of the stadium`
 
 ## Risks

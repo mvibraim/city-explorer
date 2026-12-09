@@ -113,13 +113,19 @@ def read_pages(
     missing = [n for n, items in enumerate(lists) if items is None]
     if not missing:
         return lists
+    # Pages with the same text make the same prompt, saved under one key, so
+    # read it once and give its answer to every copy. Otherwise a replay from
+    # the cache would give every copy the last copy's answer.
+    to_read = list(dict.fromkeys(prompts[n] for n in missing))
     model = reader_model().with_structured_output(PageList, method="json_schema")
     answers = model.batch(
-        [prompts[n] for n in missing],
+        to_read,
         config={"max_concurrency": 8},
         return_exceptions=True,
     )
-    for n, answer in zip(missing, answers):
+    answer_for = dict(zip(to_read, answers))
+    for n in missing:
+        answer = answer_for[prompts[n]]
         if isinstance(answer, Exception):
             lists[n] = []
         else:
