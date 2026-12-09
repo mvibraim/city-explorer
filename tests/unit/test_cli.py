@@ -32,6 +32,12 @@ VALENCIA_VENEZUELA = City(
 
 
 @pytest.fixture(autouse=True)
+def in_tmp_path(monkeypatch, tmp_path):
+    """`main` writes its log file under the current folder."""
+    monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
 def researched(monkeypatch):
     """Stub the research and record the sections researched, and for which city."""
     asked = []

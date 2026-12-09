@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
+from city_explorer.log import say
 from city_explorer.search import Page, search_pages
 
 OVERVIEW_QUERY = "{city} history and what travelers love to do there"
@@ -68,5 +69,5 @@ def write_overview(city: City) -> str:
     pages = [p for p in found if city.page_is_about(p.text)]
     if not pages:
         raise ValueError(f"no pages about {city.label()}")
-    print(f'Overview · English · "{query}" · {len(pages)} websites read')
+    say(f'Overview · English · "{query}" · {len(pages)} websites read')
     return overview_from_pages(pages, city)

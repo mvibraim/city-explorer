@@ -85,6 +85,9 @@ because a service is down, the terminal says so, the section stays empty with
 its note, the rest of the guide is still written, and the list marks it as
 `(research failed)`.
 
+The last line says where the run's log was saved (see
+[Tracing, logs and metrics](#tracing-logs-and-metrics)).
+
 ## The cache
 
 To save cost and time, the agent saves the services' answers in `.cache/`, one
@@ -113,6 +116,8 @@ To clear it, delete the `.cache/` folder. The tests always run with the cache
 off.
 
 ## Tracing, logs and metrics
+
+### Traces
 
 With tracing on, each run shows in [LangSmith](https://smith.langchain.com) as
 one trace, so you can follow what the agent did, step by step (ADR-0009). It is
@@ -167,8 +172,9 @@ second time in the same run is remembered, so it has no mark.
 
 The prompts, the page text and Claude's answers are sent to LangSmith. Photos
 are replaced by `<image>` before anything is sent, and no API key is in a trace.
-If LangSmith can't be reached, the guide is still written, but the terminal
-shows LangSmith's warnings and the command takes about 40 s longer to end.
+If LangSmith can't be reached, the guide is still written, but the command takes
+about 40 s longer to end. LangSmith's warnings go to the run's log file; those
+from its last attempt, after the log is closed, show in the terminal.
 
 The tests never trace, whatever `.env` says. The evals do when tracing is on.
 Their traces are tagged `eval` and `run<n>`, with the case's name as
@@ -177,6 +183,26 @@ without tracing, set `$env:LANGSMITH_TRACING="false"`.
 
 LangSmith's free plan takes 5,000 traces a month and keeps them 14 days. A guide
 is 1 trace.
+
+### Logs
+
+Each run writes a log file, `logs/<yyyy-mm-dd>-<hhmmss>-<city>.log`, such as
+`logs/2026-12-09-143005-amsterdam.log`. The city is the name as you typed it.
+
+The file holds:
+- the terminal's lines, each with its time and thread, so the lines of sections
+  researched together can be told apart;
+- under each "failed" line, the error's full traceback, which the terminal
+  doesn't show;
+- the traceback of an error that stops the run;
+- the libraries' own messages, such as Anthropic's retries and rate limits.
+  Their warnings show here and no longer in the terminal.
+
+No API key or photo data is written to it. For that reason, the request lines of
+`httpx` are left out: they show each request's full URL, and a Google photo's
+URL carries the API key.
+
+The evals write no log file.
 
 ## The overview
 

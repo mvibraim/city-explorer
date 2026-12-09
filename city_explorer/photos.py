@@ -21,6 +21,7 @@ from langsmith import traceable
 from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.guide import MAX_PHOTOS, Item, Photo, add_photos
+from city_explorer.log import say
 from city_explorer.rank import normalize
 
 MAX_IMAGE_BYTES = 5_000_000  # a larger image would bloat the PDF
@@ -102,4 +103,4 @@ def add_web_photos(items: list[Item], city: City) -> None:
                 # BR-016: the search name can't mean another city
                 add_photos(item, web_photos(f"{name} {city.search_name}"))
             except Exception as error:  # noqa: BLE001  the item keeps what it had
-                print(f"Photos · photo search failed for {item.title}: {error}")
+                say(f"Photos · photo search failed for {item.title}: {error}", error)
