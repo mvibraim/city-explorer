@@ -136,7 +136,9 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert f"{today.day} {today:%B %Y}" in text
     assert "Overview · English · " in out
     overview = text.index("Amsterdam is a city of canals and bikes.")
-    assert overview < text.index("Index") < text.index("Touristic attractions (")
+    first = "Touristic attractions ("
+    assert overview < text.index(first) < text.index(first, text.index(first) + 1)
+    assert "Index" not in text
     body = after_index(text)
     positions = [body.index(heading) for heading in HEADINGS]
     assert positions == sorted(positions)
@@ -260,7 +262,7 @@ def test_the_index_links_inside_the_pdf(tmp_path, monkeypatch):
     assert cli.main(["amsterdam"]) == 0
 
     pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
-    page = next(p for p in pdf.pages if "Index" in p.extract_text())
+    page = next(p for p in pdf.pages if "Touristic attractions (" in p.extract_text())
     inside = [
         annotation
         for annotation in (a.get_object() for a in page.get("/Annots", []))

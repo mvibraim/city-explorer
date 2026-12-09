@@ -350,3 +350,6 @@ def test_the_index_follows_the_city_photos_and_links_each_section():
     ]
     for key, _ in links:
         assert f'<section id="{key}">' in html
+    opening = html[: html.index("<section")]
+    assert "Index" not in opening
+    assert " · ".join(f'<a href="#{key}">{text}</a>' for key, text in links) in html
