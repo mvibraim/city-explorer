@@ -42,7 +42,7 @@ def test_every_place_section_has_searches_and_guidance():
 
 
 def test_section_searches():
-    # ADR-0005: attractions and neighborhoods have two searches, the rest one.
+    # ADR-0005, ADR-0010: attractions, neighborhoods and sunset spots have two searches.
     assert BY_KEY["attractions"].queries == (
         "top things to do in {city}",
         "famous landmarks in {city}",
@@ -51,7 +51,11 @@ def test_section_searches():
         "best neighborhoods to explore in {city}",
         "where to stay in {city}",
     )
-    for key in ["food", "museums", "sunset_spots", "bars", "stadiums"]:
+    assert BY_KEY["sunset_spots"].queries == (
+        "best places to watch the sunset in {city}",
+        "best rooftop bars and sky bars to watch the sunset in {city}",
+    )
+    for key in ["food", "museums", "bars", "stadiums"]:
         assert len(BY_KEY[key].queries) == 1, key
     assert BY_KEY["tips"].queries == ("practical tips for visiting {city}",)
 

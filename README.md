@@ -184,8 +184,10 @@ is embedded as it is.
 ## How a section is ranked
 
 Each section has a fixed list of English searches: two for attractions ("top
-things to do" and "famous landmarks") and neighborhoods ("best neighborhoods to
-explore" and "where to stay"), one for the others. Each search runs in English
+things to do" and "famous landmarks"), neighborhoods ("best neighborhoods to
+explore" and "where to stay") and sunset spots ("best places to watch the
+sunset" and "best rooftop bars and sky bars to watch the sunset"), one for the
+others. Each search runs in English
 and again in the city's main language (Dutch for Amsterdam), and reads at most
 10 websites for food, a dish's restaurants, museums, sunset spots, bars and
 practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
@@ -289,7 +291,7 @@ The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 41 Tavily searches (16 for the place
+- the Amsterdam guide, once per run: 43 Tavily searches (18 for the place
   sections, 22 for food and its restaurants, 2 for practical tips, all half in
   English and half in Dutch, and 1 English search for the overview), about 360
   pages read by Haiku (at most 407), and short Opus calls to translate queries,
@@ -299,7 +301,7 @@ Today an eval run costs about:
   `EVAL_RUNS=1` took 10 minutes 23 seconds, with the sections researched in
   parallel. Replaying that run from the cache took 46 seconds and called no
   service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
-  and 123 Tavily searches. The Claude cost was not measured; check the
+  and 129 Tavily searches. The Claude cost was not measured; check the
   Anthropic Console after a run.
 - photos from both sources (S20): measured on 2026-12-09 on top of a full
   cache, the Amsterdam guide made 7 more Tavily image searches, for the items

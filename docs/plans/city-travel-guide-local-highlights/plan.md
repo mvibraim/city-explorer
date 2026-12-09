@@ -35,7 +35,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
 
 ## Tasks
 ### S01: Search rooftop bars and sky bars for sunset spots
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Sunset diagnostic (2026-12-09, cache on): 38 pages read (before: 18). Top 5: LuminAir, NEMO Science Museum rooftop, Canvas at Volkshotel, Floor17, A'DAM Lookout. A'DAM Lookout stays in the top 5, 6th to 10th are W Lounge, GAPP, Skinny Bridge, Pllek and Zoku. The evals were not run in this task: the engineer asked to run them only when completing the last task (S03).
 - **Covers:** FR-014, FR-025, AC-003 (sunset spots), AC-017; ADR-0010
 - **Depends on:** none (`main` at `4de5eb0`)
 - **Branch:** `feat/city-travel-guide-local-highlights-s01-rooftop-sunset-search`
