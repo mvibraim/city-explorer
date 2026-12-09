@@ -3,8 +3,9 @@ import time
 from pathlib import Path
 
 import pytest
+from langsmith import get_current_run_tree, tracing_context
 
-from city_explorer import cli, config
+from city_explorer import cache, cli, config
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
@@ -457,3 +458,83 @@ def test_city_and_country_is_passed_on_and_one_match_continues(
 
     assert asked == ["Valencia, Spain"]
     assert saved[0].city == "Valencia"
+
+
+@pytest.mark.parametrize(
+    ("seconds", "time_shown"),
+    [(623, "10 min 23 s"), (60, "1 min 0 s"), (46.4, "46 s")],
+)
+def test_the_summary_line_shows_the_time_and_each_services_answers(seconds, time_shown):
+    # AC-031
+    counts = {
+        "Claude": {"asked": 32, "cached": 380},
+        "Tavily": {"asked": 0, "cached": 41},
+        "Google": {"asked": 0, "cached": 120},
+    }
+
+    assert cli.summary_line(seconds, counts) == (
+        f"Run time {time_shown} · Claude 32 asked, 380 from the cache"
+        " · Tavily 0 asked, 41 from the cache"
+        " · Google 0 asked, 120 from the cache"
+    )
+
+
+def research_that_looks_up_answers(section, city, shown=()):
+    """Looks in the cache once, as the museums' search would."""
+    if section.key == "museums":
+        cache.load("search", ["museums"])
+    return []
+
+
+def test_the_run_ends_with_its_time_and_service_calls(monkeypatch, capsys, saved):
+    # AC-031: after the lists, and before the log's path.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    monkeypatch.setattr(cli, "research_section", research_that_looks_up_answers)
+    cache.load("search", ["an earlier run"])  # not counted in this run
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-2] == (
+        "Run time 0 s · Claude 0 asked, 0 from the cache"
+        " · Tavily 1 asked, 0 from the cache"
+        " · Google 0 asked, 0 from the cache"
+    )
+    assert lines[-1].startswith("Log saved to")
+
+
+def test_the_runs_trace_holds_the_same_figures(monkeypatch, saved):
+    # AC-031
+    runs = []
+
+    def find_cities(name):
+        runs.append(get_current_run_tree())  # not traced once stubbed: main's run
+        return [AMSTERDAM]
+
+    monkeypatch.setattr(cli, "find_cities", find_cities)
+    monkeypatch.setattr(cli, "research_section", research_that_looks_up_answers)
+
+    with tracing_context(enabled="local"):
+        assert cli.main(["Amsterdam"]) == 0
+
+    [run] = runs
+    assert run.name == "main"
+    figures = {
+        "run_seconds": 0,
+        "claude_asked": 0,
+        "claude_cached": 0,
+        "tavily_asked": 1,
+        "tavily_cached": 0,
+        "google_asked": 0,
+        "google_cached": 0,
+    }
+    assert figures.items() <= run.metadata.items()
+
+
+def test_a_run_with_no_guide_shows_no_summary(monkeypatch, capsys, saved):
+    # AC-031 is about a saved PDF.
+    stub_find_cities(monkeypatch, [])
+
+    cli.main(["Zorblaxville"])
+
+    assert "Run time" not in capsys.readouterr().out

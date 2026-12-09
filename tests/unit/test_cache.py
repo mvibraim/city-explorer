@@ -107,3 +107,57 @@ def test_writes_leave_no_temporary_file(disk):
 def test_unit_tests_run_with_the_cache_off():
     # tests/conftest.py sets NO_CACHE=1 for every test.
     assert not cache.enabled()
+
+
+@pytest.mark.parametrize(
+    ("service", "kind"),
+    [
+        ("Claude", "page_reads"),
+        ("Claude", "cities"),
+        ("Claude", "name_groups"),
+        ("Claude", "same_as_shown"),
+        ("Claude", "tips_review"),
+        ("Claude", "overview"),
+        ("Claude", "translation"),
+        ("Tavily", "search"),
+        ("Tavily", "images"),
+        ("Google", "places"),
+        ("Google", "place-photos"),
+    ],
+)
+def test_a_miss_is_asked_of_its_service_and_a_hit_comes_from_the_cache(
+    disk, service, kind
+):
+    # NFR-008: one miss, then two hits.
+    for _ in range(3):
+        cache.cached(kind, ["q"], lambda: ["a"])
+
+    counts = cache.counts()
+    assert counts.pop(service) == {"asked": 1, "cached": 2}
+    assert all(count == {"asked": 0, "cached": 0} for count in counts.values())
+
+
+def test_with_the_cache_off_every_lookup_is_asked_of_the_service():
+    cache.cached("search", ["q"], lambda: ["a"])
+    cache.cached("search", ["q"], lambda: ["a"])
+
+    assert cache.counts()["Tavily"] == {"asked": 2, "cached": 0}
+
+
+def test_an_expired_answer_is_asked_of_the_service_again(disk):
+    cache.save("places", ["q"], ["old"])
+    [saved] = (disk / "places").glob("*.json")
+    old = datetime.now(UTC) - timedelta(days=8)
+    saved.write_text(json.dumps({"saved": old.isoformat(), "answer": ["old"]}))
+
+    cache.load("places", ["q"], max_age_days=7)
+
+    assert cache.counts()["Google"] == {"asked": 1, "cached": 0}
+
+
+def test_resetting_the_counts_sets_them_to_zero():
+    cache.load("search", ["q"])
+
+    cache.reset_counts()
+
+    assert cache.counts()["Tavily"] == {"asked": 0, "cached": 0}

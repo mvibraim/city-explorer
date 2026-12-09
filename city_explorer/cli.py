@@ -1,12 +1,14 @@
 """Terminal entry point: `city-explorer <city>`."""
 
 import argparse
+import time
 from datetime import date
 from pathlib import Path
 
 from langsmith import get_current_run_tree, trace, traceable
 from langsmith.utils import ContextThreadPoolExecutor
 
+from city_explorer import cache
 from city_explorer.city import City, find_cities
 from city_explorer.config import RESEARCH_WORKERS
 from city_explorer.food import research_food
@@ -89,6 +91,32 @@ def build_guide(city: City) -> Guide:
     return guide
 
 
+def summary_line(seconds: float, counts: dict[str, dict[str, int]]) -> str:
+    """Such as "Run time 46 s · Claude 0 asked, 412 from the cache · …"."""
+    minutes, rest = divmod(round(seconds), 60)
+    parts = [f"Run time {minutes} min {rest} s" if minutes else f"Run time {rest} s"]
+    for service, count in counts.items():
+        parts.append(
+            f"{service} {count['asked']} asked, {count['cached']} from the cache"
+        )
+    return " · ".join(parts)
+
+
+def report_run(seconds: float) -> None:
+    """Show the run's time and service calls, and put the same figures on its
+    trace (NFR-008). LangSmith shows Claude's tokens, but knows nothing of
+    Google or of the cache."""
+    counts = cache.counts()
+    say(summary_line(seconds, counts))
+    run = get_current_run_tree()  # None when tracing is off
+    if run:
+        figures = {"run_seconds": round(seconds)}
+        for service, count in counts.items():
+            figures[f"{service.lower()}_asked"] = count["asked"]
+            figures[f"{service.lower()}_cached"] = count["cached"]
+        run.add_metadata(figures)
+
+
 @traceable  # the run: the top of the trace
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -123,12 +151,16 @@ def write_guide_for(name: str) -> int:
         return 1
     city = cities[0] if len(cities) == 1 else choose_city(cities)
     say(f"Guide for {city.label()}")
+    # Counted and timed from here, so the traveler's choice isn't in the run time.
+    cache.reset_counts()
+    started = time.monotonic()
     run = get_current_run_tree()  # None when tracing is off
     if run:
         run.add_metadata({"city": city.label()})
 
     guide = build_guide(city)
     path = write_pdf(guide, Path("guides"))
+    seconds = time.monotonic() - started
 
     say(f"Guide saved to {path.resolve()}")
     empty = guide.empty_sections()
@@ -141,6 +173,7 @@ def write_guide_for(name: str) -> int:
         say("Items without a photo:")
         for title in missing:
             say(f"  - {title}")
+    report_run(seconds)
     return 0
 
 
