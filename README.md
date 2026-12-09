@@ -197,7 +197,9 @@ once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
 order, and notes any place the page says has permanently closed. Attractions
 also cover what the city is famous for that few other places have, such as
-Amsterdam's coffeeshops.
+Amsterdam's coffeeshops. An attraction's description says what makes it
+special to the city when its page says so, such as the legal sex work in the
+Red Light District.
 
 Pages name the same item differently, such as "The Nine Streets" and "De Negen
 Straatjes". Claude Opus groups these names, once per section, so their mentions
@@ -315,8 +317,9 @@ Today an eval run costs about:
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between
   the 30 tips it filters and the 10 it checks.
-- fixed pages: one page with planted instructions and two bar pages, each read
-  3 times by Haiku, a few cents.
+- fixed pages: one page with planted instructions, two bar pages and one
+  attractions page on the Red Light District, each read 3 times by Haiku, a few
+  cents.
 - fixed names: grouping bike rental, bike tour, cycling and fietsverhuur, and
   finding a repeat under another name, 6 Opus calls, a few cents.
 - merging names and spotting traps and closed places: 3 Opus calls on a fixed

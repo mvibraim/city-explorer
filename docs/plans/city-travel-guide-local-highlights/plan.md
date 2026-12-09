@@ -11,7 +11,7 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Coffeeshops as a must-include attraction, and LuminAir back in the sunset test: the engineer doesn't require them in every run (A-038).
 - A second test city: Q-003 stays open, and the engineer chose no second-city check (2026-12-09).
 - What other sections' descriptions say: BR-015 applies to attractions only.
-- An Opus step that writes descriptions from all of an item's pages. This is the next option if AC-032 fails at audit (see Risks).
+- An Opus step that writes descriptions from all of an item's pages. This is the next option if the engineer wants the Amsterdam description checked again (see Risks).
 
 This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), AC-017 and AC-032. No requirement it touches is left uncovered.
 
@@ -96,7 +96,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
 - **Commit:** `feat: search for what the city is famous for in attractions`
 
 ### S03: Say what makes each attraction special to the city
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`. Evals (2026-12-09, `EVAL_RUNS=1`, cache on): the fixed-page case passes. The Amsterdam case failed and the engineer dropped it, so it is no longer in the suite; the other evals passed, except the tips case the plan expects to fail. After this task the Red Light District's description reads "Amsterdam's most famous district, in the oldest part of the city, known for brothels, gay bars, coffee shops and peep shows...": it says brothels but not prostitution, sex work or windows, and not that it is legal. So the guide does not say sex work is legal there.
 - **Covers:** BR-015, AC-032
 - **Depends on:** S02 (both change the attractions guidance; S02's pages decide which page gives the Red Light District its description)
 - **Branch:** `feat/city-travel-guide-local-highlights-s03-what-makes-it-special`
@@ -110,8 +110,8 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
     - New fixed page, `RED_LIGHT_PAGE`: a "Things to do in Amsterdam" list.
       - Item 1, the Red Light District (De Wallen), is described as Amsterdam's oldest quarter, with medieval alleys and the Oude Kerk, where sex work is legal and sex workers rent the red-lit windows.
       - Item 2 is Vondelpark.
-    - `test_the_reader_says_what_makes_an_attraction_special` reads that page with `read_pages` for attractions. It finds the item whose English name contains "red light" or whose local name contains "wallen", and checks that its description matches `SEX_WORK` (AC-032, second case).
-    - `test_amsterdam_red_light_district_mentions_its_sex_work(amsterdam)` finds the Red Light District in attractions with `includes` and the aliases in `MUST_INCLUDE["attractions"]`. It fails when the item is missing, and checks that the description matches `SEX_WORK` (AC-032, first case).
+    - `test_the_reader_says_what_makes_an_attraction_special` reads that page with `read_pages` for attractions. It finds the item whose English name contains "red light" or whose local name contains "wallen", and checks that its description matches `SEX_WORK` (AC-032).
+    - No Amsterdam-guide case: the description depends on which page ranks the item highest, so the engineer dropped it (2026-12-09).
   - **Docs:** README.
     - "How a section is ranked" says an attraction's description says what makes it special to the city when its page says so, such as the legal sex work in the Red Light District.
     - "Evals" adds the new fixed page to the fixed pages line.
@@ -132,7 +132,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
   - They may push must-include items down. Dam Square is 6th of the 15 shown today.
   - They may bring in traits a traveler can't visit; the guidance asks for things a traveler can do or see.
 - **Coffeeshops may miss a run** (S02). They aren't a must-include item (A-038), so only S02's run checks them, and the audit doesn't.
-- **AC-032 depends on one page** (S03). The description comes from the page that ranks the item highest. In an uncached run at audit, that page may not mention sex work, and the case fails. The fix would be an Opus step that writes descriptions from all of an item's pages: more reliable, but new code and one more Opus call per guide.
+- **AC-032 depends on one page** (S03). The description comes from the page that ranks the item highest, which may not mention sex work. No eval checks the Amsterdam guide for it (the engineer dropped that case on 2026-12-09), so only the fixed-page case guards the prompt. An Opus step that writes descriptions from all of an item's pages would be more reliable, with new code and one more Opus call per guide.
 - **Longer descriptions** (S03): the new sentence may make attraction descriptions longer, so the cards take more room. The reader still writes one or two sentences (`ExtractedItem.description`).
 - **Overfitting to Amsterdam** (Q-003): the searches and guidance name no item, but they are checked on Amsterdam only. The engineer chose no second-city check (2026-12-09).
 - **Cache expiry:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A task's eval run after 2026-12-16 asks Google again, about $1 per guide. The cached Tavily searches last until 2027-01-07.

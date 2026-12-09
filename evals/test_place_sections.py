@@ -1,6 +1,8 @@
 """Researching the other place sections with the real Claude models and Tavily
 (S05)."""
 
+import re
+
 import pytest
 from matching import includes, missing, section_titles
 
@@ -78,6 +80,33 @@ def test_amsterdam_sections_include_the_must_haves(amsterdam, key):
 
 
 ATTRACTIONS = next(s for s in SECTIONS if s.key == "attractions")
+# "sex work" also matches "sex workers".
+SEX_WORK = re.compile(r"prostitut|sex work|window", re.IGNORECASE)
+RED_LIGHT_PAGE = """Things to do in Amsterdam
+
+1. Red Light District (De Wallen)
+Amsterdam's oldest quarter, with medieval alleys and the Oude Kerk. Sex work is
+legal here, and sex workers rent the red-lit windows along the canals.
+
+2. Vondelpark
+The city's biggest park, good for a picnic, a bike ride or a free open-air
+concert in summer.
+"""
+
+
+def test_the_reader_says_what_makes_an_attraction_special():
+    # BR-015, AC-032 (second case)
+    [items] = read_pages(
+        [Page("https://example.com", RED_LIGHT_PAGE)], ATTRACTIONS, AMSTERDAM
+    )
+    district = [
+        i
+        for i in items
+        if "red light" in i.english_name.lower() or "wallen" in i.local_name.lower()
+    ]
+
+    assert district, items
+    assert SEX_WORK.search(district[0].description), district[0].description
 
 
 def test_one_activity_under_different_names_is_one_group():
