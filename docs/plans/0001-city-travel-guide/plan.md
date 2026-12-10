@@ -272,7 +272,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add Google Maps links and place photos`
 
 ### S09: Instagram links and photos for dishes, activities and events
-- **Status:** `DONE — after S17, the Amsterdam guide rendered from the cache (2026-12-08): every Instagram handle and all 42 Maps links match their items, and all 51 photos show their items. Minor photo issues left as they are: Stamppot shows a restaurant's storefront, the Red Light District shows the Oude Kerk, De Pijp shows the Heineken brewery, and NEMO, Pllek and the opening's canal photo each appear twice. S09's eval cases passed in the final fresh run (31/31).`
+- **Status:** `DONE`
+- **Measured:** after S17, the Amsterdam guide rendered from the cache (2026-12-08): every Instagram handle and all 42 Maps links match their items, and all 51 photos show their items. Minor photo issues left as they are: Stamppot shows a restaurant's storefront, the Red Light District shows the Oude Kerk, De Pijp shows the Heineken brewery, and NEMO, Pllek and the opening's canal photo each appear twice. S09's eval cases passed in the final fresh run (31/31).
 - **Check put off:** S10–S16 and S17 build on S09's merged code; they don't need this check first.
   - Meanwhile, S09's eval cases (`evals/test_photos_and_links.py`) run with every task's eval run. When one fails, find out whether S09 or that task caused it before setting the task to `BLOCKED`.
   - After S17, render an Amsterdam guide and look at the photos and Instagram links (this task's extra check). With S11–S14's cache, the render reuses most answers. Then set S09 to `DONE`.
@@ -305,7 +306,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: look up each place on Google once per run`
 
 ### S11: Disk cache for web searches and translations
-- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).`
+- **Status:** `DONE`
+- **Measured:** the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).
 - **Check put off:** S12–S17 build on S11's merged code; they don't need this check first.
   - Meanwhile, if a later task's food diagnostic or eval run shows a cache problem, find out whether S11 or that task caused it before setting the task to `BLOCKED`.
   - After S17, together with S09's check, run the food diagnostic twice and the evals with `EVAL_RUNS=1`. Then set S11 to `DONE`.
@@ -327,7 +329,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache web searches and translations on disk`
 
 ### S12: Cache the page reads
-- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Fixed on the way: read_pages saved two pages with the same text under one cache key, so the second answer replaced the first and a replay missed the cache downstream; it now reads each distinct prompt once and gives its answer to every copy. The same article under two URLs still counts as two sources in the ranking, a separate decision.`
+- **Status:** `DONE`
+- **Measured:** the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Fixed on the way: read_pages saved two pages with the same text under one cache key, so the second answer replaced the first and a replay missed the cache downstream; it now reads each distinct prompt once and gives its answer to every copy. The same article under two URLs still counts as two sources in the ranking, a separate decision.
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s12-cache-page-reads`
@@ -339,7 +342,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache the page reads on disk`
 
 ### S13: Cache Google Places on disk
-- **Status:** `DONE — the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).`
+- **Status:** `DONE`
+- **Measured:** the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08).
 - **Covers:** BR-008 (closed status up to 7 days old), ADR-0006
 - **Depends on:** S10, S11's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s13-cache-places`
@@ -351,7 +355,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Google Places answers on disk`
 
 ### S14: Cache the other Claude calls and run task evals from the cache
-- **Status:** `DONE — after the fresh eval run filled the cache, the replay passed 31/31 in 45.7 s with 586 cache files before and after, so no service was called; the time is in the README (2026-12-08).`
+- **Status:** `DONE`
+- **Measured:** after the fresh eval run filled the cache, the replay passed 31/31 in 45.7 s with 586 cache files before and after, so no service was called; the time is in the README (2026-12-08).
 - **Covers:** none; cost (Q-002), ADR-0006
 - **Depends on:** S12's and S13's merged code (their checks are put off until after S17; the engineer chose to start S14 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s14-cache-judgments`
@@ -366,7 +371,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: cache Claude's judgments and run task evals from the cache`
 
 ### S15: Research the sections in parallel
-- **Status:** `DONE — a fresh eval run with an empty cache and EVAL_RUNS=1 passed 31/31 in 10 min 23 s, down from 24 minutes, with no section failing; the time is in the README (2026-12-08).`
+- **Status:** `DONE`
+- **Measured:** a fresh eval run with an empty cache and EVAL_RUNS=1 passed 31/31 in 10 min 23 s, down from 24 minutes, with no section failing; the time is in the README (2026-12-08).
 - **Covers:** none; run time (Q-001), FR-026 (progress lines may interleave)
 - **Depends on:** S14's merged code (the engineer chose to start S15 on merged code, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s15-parallel-research`
@@ -380,7 +386,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: research the sections in parallel`
 
 ### S16: Read fewer pages per search
-- **Status:** `DONE — the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Page counts were amended (see Scope): attractions 15; food, museums, sunset spots, bars and tips 10; neighborhoods and stadiums 7; a dish's restaurants 10. The Amsterdam test drops Pancakes (A-031) and Keukenhof (A-032). The README's Claude cost per run is still to be added by the engineer from the Anthropic Console.`
+- **Status:** `DONE`
+- **Measured:** the food diagnostic passed twice, and the final fresh eval run with EVAL_RUNS=1 passed 31/31 (2026-12-08). Page counts were amended (see Scope): attractions 15; food, museums, sunset spots, bars and tips 10; neighborhoods and stadiums 7; a dish's restaurants 10. The Amsterdam test drops Pancakes (A-031) and Keukenhof (A-032). The README's Claude cost per run is still to be added by the engineer from the Anthropic Console.
 - **Covers:** FR-024 (7, 10 and 15 websites, up to the maximum of 15), FR-026, AC-017; cost (Q-002), ADR-0007
 - **Depends on:** S09's merged code (its check is put off until after S17); done after S15 (task order, 2026-12-08)
 - **Branch:** `feat/city-travel-guide-s16-fewer-pages`
@@ -401,7 +408,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `perf: read 10 pages per search and 6 per dish's restaurants`
 
 ### S17: Show a stadium's tour as part of the stadium
-- **Status:** `DONE — the final fresh eval run with EVAL_RUNS=1 passed 31/31, the fixed-input evals included (2026-12-08). After the A-033 amendment, its two new evals passed: the fixed page from Haiku, and the Amsterdam guide from the cache after a re-render; the uncached NFR-003 audit hasn't checked them yet.`
+- **Status:** `DONE`
+- **Measured:** the final fresh eval run with EVAL_RUNS=1 passed 31/31, the fixed-input evals included (2026-12-08). After the A-033 amendment, its two new evals passed: the fixed page from Haiku, and the Amsterdam guide from the cache after a re-render; the uncached NFR-003 audit hasn't checked them yet.
 - **Covers:** FR-017, BR-013, AC-021
 - **Depends on:** S09's merged code (its check is put off until after S17)
 - **Branch:** `feat/city-travel-guide-s17-stadium-tours`
@@ -448,7 +456,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: add an index, section counts and rank numbers to the guide`
 
 ### S19: Up to 3 small photos per item, side by side
-- **Status:** `DONE — the Amsterdam guide, rendered from the cache (2026-12-09), went from 41 pages to 26, and the PDF from 21.1 MB to 55.6 MB. Of its 58 items that show photos, 51 have 3, 1 has 2, none has 1 and 6 have none. The evals with EVAL_RUNS=1 and the cache on passed 33/33; the cache gained 76 Google photo downloads and nothing else.`
+- **Status:** `DONE`
+- **Measured:** the Amsterdam guide, rendered from the cache (2026-12-09), went from 41 pages to 26, and the PDF from 21.1 MB to 55.6 MB. Of its 58 items that show photos, 51 have 3, 1 has 2, none has 1 and 6 have none. The evals with EVAL_RUNS=1 and the cache on passed 33/33; the cache gained 76 Google photo downloads and nothing else.
 - **Covers:** FR-008, FR-012 (dish photos), FR-022, FR-023 (items without a photo), AC-002 (photos), AC-013
 - **Depends on:** S18 (both change the template)
 - **Branch:** `feat/city-travel-guide-s19-three-photos`
@@ -485,7 +494,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show up to 3 small photos per item, side by side`
 
 ### S20: Look for photos on both Google Maps and the web
-- **Status:** `DONE — the Amsterdam guide, rendered from the cache (2026-12-09): 58 items show photos, all 58 have 3 (S19: 51 with 3, 1 with 2, 6 with none), none has 2, 1 or 0; 28 pages (S19: 26); the PDF is 67.3 MB (S19: 55.6 MB). The evals with EVAL_RUNS=1 and the cache on passed 33/33 in 94 s. The cache gained 7 Tavily image searches and nothing else: no Google search was needed, because the web filled every item. The engineer has still to look at the photos from the new source, such as a map or a logo for a place.`
+- **Status:** `DONE`
+- **Measured:** the Amsterdam guide, rendered from the cache (2026-12-09): 58 items show photos, all 58 have 3 (S19: 51 with 3, 1 with 2, 6 with none), none has 2, 1 or 0; 28 pages (S19: 26); the PDF is 67.3 MB (S19: 55.6 MB). The evals with EVAL_RUNS=1 and the cache on passed 33/33 in 94 s. The cache gained 7 Tavily image searches and nothing else: no Google search was needed, because the web filled every item. The engineer has still to look at the photos from the new source, such as a map or a logo for a place.
 - **Covers:** FR-029, BR-014, AC-013, AC-024; ADR-0008
 - **Depends on:** S19
 - **Branch:** `feat/city-travel-guide-s20-photos-from-both-sources`
@@ -569,7 +579,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `feat: show the index as one small line without a heading`
 
 ### S24: Key cached Claude answers by their schema too
-- **Status:** `DONE — unit 261 passed (unit and integration together), ruff clean. After deleting the six Claude cache folders, evals/test_city.py ran twice with EVAL_RUNS=1 and the second run added no file to .cache/cities/ (3 before and after). The first full eval run with the cache on (EVAL_RUNS=1) took 9 min 54 s, passed 32/33 and filled the cache from 283 to 708 files. The one failure, test_amsterdam_tips_are_practical_specific_and_varied[run1] (more than one weak tip, A-028), was accepted by the engineer on 2026-12-09 as tips-reviewer noise (see Risks); its cause was not diagnosed. The second run replayed the same result in 76 s with 708 files before and after, so no service was called. CLAUDE.md's note on schema changes (line 76) is still to be removed by the engineer.`
+- **Status:** `DONE`
+- **Measured:** unit 261 passed (unit and integration together), ruff clean. After deleting the six Claude cache folders, evals/test_city.py ran twice with EVAL_RUNS=1 and the second run added no file to .cache/cities/ (3 before and after). The first full eval run with the cache on (EVAL_RUNS=1) took 9 min 54 s, passed 32/33 and filled the cache from 283 to 708 files. The one failure, test_amsterdam_tips_are_practical_specific_and_varied[run1] (more than one weak tip, A-028), was accepted by the engineer on 2026-12-09 as tips-reviewer noise (see Risks); its cause was not diagnosed. The second run replayed the same result in 76 s with 708 files before and after, so no service was called. CLAUDE.md's note on schema changes (line 76) is still to be removed by the engineer.
 - **Covers:** none; ADR-0006 (amendment of 2026-12-09)
 - **Depends on:** S23's merged code (`main` at `b3cca65`)
 - **Branch:** `feat/city-travel-guide-s24-schema-in-cache-key`
