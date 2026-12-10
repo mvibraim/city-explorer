@@ -1,7 +1,8 @@
-# Plan: city-travel-guide-section-limits
+# Plan: 0004-city-travel-guide-section-limits
 
 Approved: 2026-12-09 at commit `d337174730b41abf0f3e5b3756dbedc33e9612f5`
-Sources: `docs/specs/city-travel-guide.md` (FR-010, FR-014 and AC-002 amended and A-039 added by this plan) and the engineer's request of 2026-12-09
+Renamed: from `city-travel-guide-section-limits` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-section-limits/<task-id>` commits keep the old name.
+Sources: `docs/specs/0001-city-travel-guide.md` (FR-010, FR-014 and AC-002 amended and A-039 added by this plan) and the engineer's request of 2026-12-09
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
@@ -19,7 +20,7 @@ This plan covers FR-010, FR-014 and AC-002, and checks AC-003 again. No requirem
 - Build / lint: `uv run ruff check .` and `uv run ruff format --check .`
 - Evals: `uv run pytest evals`. They call the real services with the keys in `.env` and spend credits.
   - **In the task:** run them with `EVAL_RUNS=1` and the cache on (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`), each case passing 1 of 1 runs.
-    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. This plan doesn't change tips research.
+    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `0001-city-travel-guide`. This plan doesn't change tips research.
     - Any other failure sets the task to `BLOCKED`.
   - **At audit:** run them with `NO_CACHE=1` and the default `EVAL_RUNS=3` (PowerShell: `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`), each case passing 3 of 3 runs (NFR-003).
     - Estimate: about 35 minutes and 135 Tavily searches, as before, plus about 8 more Google Places lookups with photos per run.
@@ -69,4 +70,4 @@ This plan covers FR-010, FR-014 and AC-002, and checks AC-003 again. No requirem
 - **Sunset spots and bars overlap more:** more rooftop bars may show in both sections, which AC-020 allows. BR-012 then leaves them out of attractions.
 - **A longer guide:** about 1–2 more pages, up to 24 more photos, and slightly more cost and time per guide.
 - **Cache expiry:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A run after 2026-12-16 asks Google again, about $1 per guide.
-- **The observability plan** (`city-travel-guide-observability`) is approved and not started. It changes different files, and only the README may conflict.
+- **The observability plan** (`0002-city-travel-guide-observability`) is approved and not started. It changes different files, and only the README may conflict.

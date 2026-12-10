@@ -1,6 +1,6 @@
 # ADR-0003: Use Tavily for search and Google Places for place data
 
-Status: Accepted · Date: 2026-12-07 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Accepted · Date: 2026-12-07 · Plan: `docs/plans/0001-city-travel-guide/plan.md`
 
 ## Context
 Each search reads at most 15 websites in English or the local language (FR-024, FR-025). Items need photos (FR-005, FR-008, FR-012). Places need their own Google Maps entry (FR-009, BR-009), and permanently closed places must be dropped (BR-008). An Instagram profile is linked only when it clearly belongs to the place (BR-009). Many sites, such as TripAdvisor and Instagram, block automated reading.

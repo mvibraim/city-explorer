@@ -1,6 +1,6 @@
 # ADR-0011: Name the city in searches by a search name that can't mean another city
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide-any-city/plan.md`
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0005-city-travel-guide-any-city/plan.md`
 
 ## Context
 `find_cities` returns the city's English name, country and language (FR-002). Every search then names the city by its name alone:

@@ -1,7 +1,8 @@
-# Plan: city-travel-guide-ci
+# Plan: 0006-city-travel-guide-ci
 
 Approved: 2026-12-09 at commit `15eaef76cb06af18a4a9314a58839170966135b1`
-Sources: the engineer's request of 2026-12-09 ("set up important GitHub checks, like lint, build, format, tests, and others") and their answers of 2026-12-09: all proposed requirements approved, the repository is public, Ubuntu runners only, no evals in CI, no extra checks. `docs/specs/city-travel-guide.md` is unchanged.
+Renamed: from `city-travel-guide-ci` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-ci/<task-id>` commits keep the old name.
+Sources: the engineer's request of 2026-12-09 ("set up important GitHub checks, like lint, build, format, tests, and others") and their answers of 2026-12-09: all proposed requirements approved, the repository is public, Ubuntu runners only, no evals in CI, no extra checks. `docs/specs/0001-city-travel-guide.md` is unchanged.
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal

@@ -1,7 +1,8 @@
-# Plan: city-travel-guide
+# Plan: 0001-city-travel-guide
 
 Approved: 2026-12-09 at commit `63bccd3ff1f054814723e1fb78101f955a95ea0d`
-Sources: `docs/specs/city-travel-guide.md`
+Renamed: from `city-travel-guide` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide/<task-id>` commits keep the old name.
+Sources: `docs/specs/0001-city-travel-guide.md`
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal

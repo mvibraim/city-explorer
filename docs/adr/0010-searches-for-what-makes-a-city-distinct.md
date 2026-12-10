@@ -1,6 +1,6 @@
 # ADR-0010: Research each section with a fixed list of searches, including what makes the city distinct
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide-local-highlights/plan.md` · Supersedes ADR-0005
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0003-city-travel-guide-local-highlights/plan.md` · Supersedes ADR-0005
 
 ## Context
 ADR-0005 gave each section a fixed list of English searches, each also run in the city's language (FR-024, FR-025). Attractions and neighborhoods got two searches, and every other section one.

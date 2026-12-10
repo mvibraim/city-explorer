@@ -1,6 +1,6 @@
 # ADR-0008: Look for each item's photos on both Google Maps and the web
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0001-city-travel-guide/plan.md`
 
 ## Context
 Each item now shows up to 3 photos (A-034). Today each kind of item has one photo source (ADR-0003). A place takes its photo from Google Maps, and nothing else is tried when Google has none. A dish, activity or event takes the first web image from one Tavily search for "<English name> <city>", and nothing else is tried when that search has none. One source often has fewer than 3 photos, so the engineer asked for both sources, to raise the chance of finding photos (A-035).

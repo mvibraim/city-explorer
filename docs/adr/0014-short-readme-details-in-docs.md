@@ -1,6 +1,6 @@
 # ADR-0014: Keep the README short, with the details in docs/
 
-Status: Accepted · Date: 2026-12-10 · Plan: `docs/plans/city-travel-guide-readme/plan.md`
+Status: Accepted · Date: 2026-12-10 · Plan: `docs/plans/0007-city-travel-guide-readme/plan.md`
 
 ## Context
 The README has grown to 538 lines. Its first 90 lines say what the agent does and how to set it up and run it. The rest is detail: the overview, Maps links and photos, the ranking, the cache, tracing, logs, the run summary, tests, evals with their measured costs, checks and repository settings. A visitor on GitHub sees a wall of text, with no picture of the guide and no logo (NFR-016, NFR-017).

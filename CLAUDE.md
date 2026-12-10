@@ -9,8 +9,8 @@ A terminal agent: `city-explorer <city>` researches the web and writes a ranked 
 The project is also a course: the engineer learns by reviewing the code, so keep it plain, with few short functions and comments that explain *why* (ADR-0002).
 
 Where the requirements live:
-- `docs/specs/city-travel-guide.md`: the spec. Its IDs (FR-, BR-, NFR-, AC-, A-, Q-) are quoted throughout the code comments.
-- `docs/plans/city-travel-guide/plan.md`: the tasks S01, S02, … with status, scope, branch and commit message for each. Code comments cite them too, such as `(S15)`.
+- `docs/specs/0001-city-travel-guide.md`: the spec. Its IDs (FR-, BR-, NFR-, AC-, A-, Q-) are quoted throughout the code comments.
+- `docs/plans/NNNN-<name>/plan.md`: one plan per change, numbered in order, starting with `0001-city-travel-guide`, which built the guide. Each has tasks S01, S02, … with status, scope, branch and commit message. Code comments cite them too, such as `(S15)`.
 - `docs/adr/`: the design decisions, ADR-0001 to ADR-0008.
 - `brief/city-explorer.txt`: the original brief the spec came from.
 - `README.md`: user-facing behavior, cache rules and measured eval costs. Keep it in step with any change in behavior or cost.
@@ -102,8 +102,9 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 ## Workflow
 
 - Work follows the CodeHelm flow: spec → plan → tasks.
-  - A change in behavior is first written into the spec and/or plan on a `docs/amend-city-travel-guide-...` branch.
-  - It is then implemented as a plan task on `feat/city-travel-guide-sNN-<slug>`, using the commit message the plan gives.
+  - Specs and plans are numbered: `docs/specs/0001-city-travel-guide.md`, and a new plan takes the next free number plus the spec's slug without its number, such as `0008-city-travel-guide`. Plans 0001 to 0007 were named before the numbers, so their branches and `Task: <name>/<task-id>` commit trailers use the unnumbered name.
+  - A change in behavior is first written into the spec and/or plan on a `docs/plan-<plan-name>` branch, or `docs/amend-<plan-name>-...` for an existing plan.
+  - It is then implemented as a plan task on `<type>/<plan-name>-sNN-<task-name>`, such as `feat/0008-city-travel-guide-s01-<task-name>`, using the commit message the plan gives.
   - When a task is done, its `Status:` in the plan is updated with what was measured.
 - PRs target `main`. The local `origin/HEAD` is stale and still points at `docs/specify-city-travel-guide`.
 - Docs (README, spec, plan, ADRs) use plain, short-sentence English with spec IDs in parentheses. Match that style.

@@ -1,6 +1,6 @@
 # ADR-0013: File traces under a LangSmith agent environment
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide-observability/plan.md`
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0002-city-travel-guide-observability/plan.md`
 
 ## Context
 ADR-0009 sends each run to LangSmith as one trace. `.env` names the project, `LANGSMITH_PROJECT=city-explorer`, so every trace lands there, wherever it ran: on the engineer's machine, in an eval run, or later in staging or production.

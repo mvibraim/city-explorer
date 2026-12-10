@@ -130,7 +130,7 @@ costs less and takes less time.
 This project was built with the [CodeHelm](https://github.com/mvibraim/codehelm)
 plugin for Claude Code, in its spec → plan → tasks → audit flow, with one
 reviewed pull request per task. You can read the
-[spec](docs/specs/city-travel-guide.md), the [plans](docs/plans/) and the
+[spec](docs/specs/0001-city-travel-guide.md), the [plans](docs/plans/) and the
 [design decisions](docs/adr/).
 
 ## Docs
@@ -139,7 +139,7 @@ reviewed pull request per task. You can read the
   and the cache.
 - [Development](docs/development.md): tracing, logs, tests, evals with their
   costs, and checks.
-- [Spec](docs/specs/city-travel-guide.md): what the agent must do.
+- [Spec](docs/specs/0001-city-travel-guide.md): what the agent must do.
 - [Plans](docs/plans/): the tasks it was built in.
 - [ADRs](docs/adr/): why it is designed this way.
 
