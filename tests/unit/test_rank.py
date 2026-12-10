@@ -1,3 +1,5 @@
+import pytest
+
 from city_explorer.extract import ExtractedItem
 from city_explorer.rank import Name, Source, name_key, normalize, rank_items
 
@@ -273,15 +275,66 @@ def test_a_warning_adds_nothing_to_the_score_or_the_ranks():
     assert titles(rank_items(sources, limit=10)) == ["A", "C", "B"]
 
 
-def test_an_item_any_source_says_is_permanently_closed_is_dropped():
-    # BR-008, AC-015 (closed according to sources)
+def closed(name):
+    """A page's note that the place has permanently closed."""
+    return item(name, permanently_closed=True)
+
+
+def test_one_website_saying_closed_does_not_drop_an_item():
+    # BR-008, AC-050: one wrong or hostile page can't remove a place.
     sources = [
-        source("https://s1.com/a", ranked("Old Bistro", "New Bistro")),
-        source("https://s2.com/a", ranked("Old Bistro")),
-        source("https://s3.com/a", [item("Old Bistro", permanently_closed=True)]),
+        source("https://s1.com/a", ranked("Rijksmuseum")),
+        source("https://s2.com/a", ranked("Rijksmuseum")),
+        source("https://s3.com/a", [closed("Rijksmuseum")]),
     ]
 
-    assert titles(rank_items(sources, limit=10)) == ["New Bistro"]
+    assert titles(rank_items(sources, limit=10)) == ["Rijksmuseum"]
+
+
+def test_two_websites_saying_closed_drop_an_item():
+    # BR-008, AC-050
+    sources = [
+        source("https://s1.com/a", ranked("Rijksmuseum", "Van Gogh Museum")),
+        source("https://s2.com/a", ranked("Rijksmuseum")),
+        source("https://s3.com/a", [closed("Rijksmuseum")]),
+        source("https://s4.com/a", [closed("Rijksmuseum")]),
+    ]
+
+    assert titles(rank_items(sources, limit=10)) == ["Van Gogh Museum"]
+
+
+@pytest.mark.parametrize(
+    "second_page",
+    [
+        source("https://www.s2.com/b", [closed("Rijksmuseum")]),
+        source("https://s2.com/nl", [closed("Rijksmuseum")], language="Dutch"),
+    ],
+    ids=["two English pages", "English and Dutch"],
+)
+def test_one_website_saying_closed_counts_once(second_page):
+    # BR-011, AC-050: pages of one website, in any language, count as one.
+    sources = [
+        source("https://s1.com/a", ranked("Rijksmuseum")),
+        source("https://s2.com/a", [closed("Rijksmuseum")]),
+        second_page,
+    ]
+
+    assert titles(rank_items(sources, limit=10)) == ["Rijksmuseum"]
+
+
+def test_closed_notes_under_different_names_count_together():
+    # BR-003, BR-008
+    groups = {
+        name_key(item("The Nine Streets")): NINE_STREETS,
+        name_key(item("De Negen Straatjes")): NINE_STREETS,
+    }
+    sources = [
+        source("https://s1.com/a", ranked("The Nine Streets", "Jordaan")),
+        source("https://s2.com/a", [closed("The Nine Streets")]),
+        source("https://s3.nl/a", [closed("De Negen Straatjes")], "Dutch"),
+    ]
+
+    assert titles(rank_items(sources, limit=10, groups=groups)) == ["Jordaan"]
 
 
 def test_lgbt_venues_are_dropped_when_asked():
@@ -306,7 +359,8 @@ def test_lgbt_venues_stay_unless_asked():
 def test_dropped_items_leave_room_for_the_next_ones():
     sources = [
         source("https://s1.com/a", ranked("A", "B", "C")),
-        source("https://s2.com/a", [item("A", permanently_closed=True)]),
+        source("https://s2.com/a", [closed("A")]),
+        source("https://s3.com/a", [closed("A")]),
     ]
 
     assert titles(rank_items(sources, limit=2)) == ["B", "C"]

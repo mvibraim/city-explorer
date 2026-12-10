@@ -53,7 +53,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 
 ## Tasks
 ### S01: Drop a place as closed only when two websites say so
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10. Unit 347 passed, integration 8 passed. Evals with `EVAL_RUNS=1` and the cache on: 42 of 42 passed, no new files in `.cache/`. The Amsterdam guide built on `main` and on the branch, both fully from the cache, has the same text, apart from two photo source captions (web images are downloaded again on every build). No item came back.
 - **Covers:** BR-008, BR-011, BR-003, AC-050
 - **Depends on:** none (`main` at `52347eb`)
 - **Branch:** `fix/0009-city-travel-guide-s01-closed-needs-two-websites`
