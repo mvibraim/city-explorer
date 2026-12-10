@@ -219,14 +219,14 @@ to `main` (`.github/workflows/checks.yml`, ADR-0012):
 | Lint | `uv run ruff check --output-format=github .` |
 | Format | `uv run ruff format --check .` |
 | Unit tests | `uv run pytest tests/unit` |
-| Integration tests | `uv run playwright install --with-deps chromium`, then `uv run pytest tests/integration` |
+| Integration tests | `uv run playwright install --with-deps chromium` (up to two tries of 120 s each), then `uv run pytest tests/integration` |
 | Build | `uv lock --check`, then `uv build` |
 | Dependencies | `uv audit --preview-features audit-command` |
 
 The checks need no API key, and the tests stub every service, so they cost
 nothing. Integration tests downloads Chromium (about 150 MB) on each run, to
-print a real PDF. If Build fails on `uv lock --check`, run `uv lock` and commit
-`uv.lock`.
+print a real PDF. If that install fails or stalls, it is tried once more. If
+Build fails on `uv lock --check`, run `uv lock` and commit `uv.lock`.
 
 Dependencies fails when a package in `uv.lock` has a known vulnerability. It can
 fail on a pull request that didn't change the dependencies, because a new
