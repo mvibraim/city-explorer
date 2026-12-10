@@ -8,6 +8,9 @@ Fractions keep the scores exact, so ties are real ties.
 
 Names that mean the same item, such as "The Nine Streets" and "De Negen
 Straatjes", are grouped first (see names.py), so their mentions count together.
+
+An item is dropped as permanently closed only when two websites say so. An LGBT
+venue, where those are dropped, takes one page.
 """
 
 import re
@@ -22,6 +25,9 @@ from city_explorer.extract import ExtractedItem
 from city_explorer.guide import Item
 
 K = 60  # the usual constant for this method, reciprocal rank fusion
+# BR-008, A-045: one page may be wrong or hostile, and could remove the
+# Rijksmuseum, so a second website has to say the place has closed.
+CLOSED_WEBSITES = 2
 
 
 @dataclass
@@ -99,6 +105,8 @@ def rank_items(
 
     `groups` maps an item's name_key to the name of the group it belongs to.
     An item missing from it is grouped by its English name alone.
+    An item is dropped when pages of CLOSED_WEBSITES different websites say it
+    has permanently closed (BR-008).
     With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
     dropped (BR-006, bars only). Without `drop_traps`, a warning counts as a
     recommendation, as for practical tips (BR-005 skipped).
@@ -110,7 +118,8 @@ def rank_items(
     score: dict[str, Fraction] = {}
     recommended: dict[str, int] = {}  # number of sources recommending each item
     warned: dict[str, int] = {}  # number of sources warning against it
-    dropped: set[str] = set()  # closed places, and LGBT venues when asked
+    closed: dict[str, set[str]] = {}  # websites saying each item has closed
+    dropped: set[str] = set()  # LGBT venues, only when asked: one page is enough
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
     tour: dict[str, tuple[Fraction, ExtractedItem]] = {}  # merge_tours only
     places: set[str] = set()  # merge_tours only
@@ -127,7 +136,10 @@ def rank_items(
         seen = set()
         for item in source.items:
             key = normalize(name_of(item).english)
-            if item.permanently_closed or (drop_lgbt_venues and item.lgbt_venue):
+            if item.permanently_closed:
+                # A set, so a website with several such pages counts once (BR-011).
+                closed.setdefault(key, set()).add(website(source.url))
+            if drop_lgbt_venues and item.lgbt_venue:
                 dropped.add(key)
             if key and key not in seen and warns(item):
                 seen.add(key)
@@ -155,7 +167,8 @@ def rank_items(
     kept = [
         key
         for key in score
-        if key not in dropped  # BR-006, BR-008
+        if key not in dropped  # BR-006
+        and len(closed.get(key, ())) < CLOSED_WEBSITES  # BR-008
         and warned.get(key, 0) <= recommended[key]  # BR-005
     ]
     order = sorted(kept, key=lambda key: (-score[key], -recommended[key], key))

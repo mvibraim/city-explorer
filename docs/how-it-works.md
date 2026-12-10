@@ -125,8 +125,11 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
   its translation doesn't add weight.
 - Equal scores go to the item more pages mention, then by name.
 - An item is dropped when more pages warn against it ("tourist trap", "skip
-  it", "overrated") than recommend it, or when any page says it has
-  permanently closed.
+  it", "overrated") than recommend it.
+- An item is dropped as permanently closed only when pages of two different
+  websites say so, under any of its names. One website counts once, however
+  many of its pages say it, so one wrong page can't remove a place. A place
+  Google lists as permanently closed is left out on Google's word alone.
 - In bars, parties, concerts and festivals only, an item is dropped when any
   page presents it as an LGBT venue, such as a gay bar, a queer party or a
   Pride event. A place that only carries an "LGBTQ+ friendly" tag stays.
