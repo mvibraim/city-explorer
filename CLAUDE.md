@@ -13,7 +13,7 @@ Where the requirements live:
 - `docs/plans/NNNN-<name>/plan.md`: one plan per change, numbered in order, starting with `0001-city-travel-guide`, which built the guide. Each has tasks S01, S02, … with status, scope, branch and commit message. Code comments cite them too, such as `(S15)`.
 - `docs/adr/`: the design decisions, ADR-0001 to ADR-0014.
 - `brief/city-explorer.txt`: the original brief the spec came from.
-- `README.md`: user-facing behavior, cache rules and measured eval costs. Keep it in step with any change in behavior or cost.
+- `README.md`: user-facing behavior and setup. `docs/how-it-works.md` explains ranking, photos and links, and the cache rules. `docs/development.md` covers tracing, logs, tests, checks and the measured eval costs. Keep them in step with any change in behavior or cost.
 
 ## Commands
 
@@ -35,11 +35,11 @@ Ruff runs with its defaults; `pyproject.toml` has no ruff config.
 
 `uv run pytest evals` calls the real Claude, Tavily and Google with the keys in `.env` (copy `.env.example`). Each case runs `EVAL_RUNS` times (default 3), with ids ending in `[run1]`, `[run2]`, …, and passes only if every run passes. The full Amsterdam guide is built once per run in `evals/conftest.py` and shared by every Amsterdam case.
 
-- During a task: `$env:EVAL_RUNS=1; uv run pytest evals`. With the cache on, only the steps whose prompts changed call the services. A replay of a full cache takes about 46 s.
-- At audit: `$env:NO_CACHE=1; uv run pytest evals` with the default 3 runs, about 31 minutes and 123 Tavily searches. Cached runs replay the same answers, so only uncached runs show that every run passes (NFR-003).
+- During a task: `$env:EVAL_RUNS=1; uv run pytest evals`. With the cache on, only the steps whose prompts changed call the services. A replay of a full cache takes about a minute and a half.
+- At audit: `$env:NO_CACHE=1; uv run pytest evals` with the default 3 runs, about 25 minutes and 135 Tavily searches. Cached runs replay the same answers, so only uncached runs show that every run passes (NFR-003).
 - One case: `$env:EVAL_RUNS=1; uv run pytest "evals/test_city.py::<test>[run1]"`.
 
-The README's "Evals" section has the measured costs. Say what a run will cost before starting one, and narrow the question with a cheap check first, such as one fixed-input eval file.
+The "Evals" section of `docs/development.md` has the measured costs. Say what a run will cost before starting one, and narrow the question with a cheap check first, such as one fixed-input eval file.
 
 ## Architecture
 
