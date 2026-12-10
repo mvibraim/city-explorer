@@ -177,10 +177,11 @@ Today an eval run costs about:
   pages read by Haiku (at most 437), and short Opus calls to translate queries,
   group names, find the attractions shown elsewhere, review the tips and write
   the overview.
-  Measured on 2026-12-08: a whole eval run with an empty cache and
-  `EVAL_RUNS=1` took 10 minutes 23 seconds, with the sections researched in
-  parallel. Replaying that run from the cache took 46 seconds and called no
-  service. With the default 3 runs and `NO_CACHE=1`, expect about 31 minutes
+  Measured on 2026-12-10: a whole eval run with `NO_CACHE=1` and `EVAL_RUNS=1`
+  took 8 minutes 15 seconds, of which building the guide took 6 minutes 57
+  seconds, with every section researched in parallel, attractions included.
+  Replaying a run from the cache takes about a minute and a half and calls no
+  service. With the default 3 runs and `NO_CACHE=1`, expect about 25 minutes
   and 135 Tavily searches. The Claude cost was not measured; run the evals with
   tracing on and read it in LangSmith.
 - photos from both sources (S20): measured on 2026-12-09 on top of a full

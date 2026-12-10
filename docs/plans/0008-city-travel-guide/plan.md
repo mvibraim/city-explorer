@@ -67,7 +67,18 @@ This plan's requirements are kept here, not in the spec, because they are about 
 
 ## Tasks
 ### S01: Research attractions alongside the other sections
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10.
+  - 340 unit and 8 integration tests pass, and ruff is clean.
+  - Cached evals with `EVAL_RUNS=1`: 41 of 42, the one failure being the expected tips case. `.cache/` stayed at 2538 files.
+  - Same guide (check 1): two plain builds differed in two "Photos:" credit lines, because web images are downloaded again on every build. With both builds given the same downloads, the texts of `main` and the branch are the same.
+  - Uncached run (check 2): 38 of 42 in 8 min 15 s, the guide built in 6 min 57 s. Failed:
+    - `test_amsterdam_food_includes_the_must_haves`: Apple pie missing.
+    - `test_amsterdam_first_restaurants`: follows from it, with no Apple pie dish to check.
+    - `test_a_page_about_another_valencia_gives_nothing`: Haiku listed 2 items from the fixed page.
+    - `test_amsterdam_tips_are_practical_specific_and_varied`: 2 weak tips, at most 1 allowed.
+  - Rate limits (check 3): none of the run's traced calls ended in an error.
+  - The engineer accepted the 4 failures as run-to-run variation (2026-12-10). They were not rerun.
 - **Covers:** NFR-020, AC-047, BR-012, FR-026 (progress lines interleave, as in S15 of `0001-city-travel-guide`)
 - **Depends on:** none (`main` at `b3a04f0`)
 - **Branch:** `perf/0008-city-travel-guide-s01-attractions-alongside`

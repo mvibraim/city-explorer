@@ -2,6 +2,8 @@
 
 import argparse
 import time
+from collections.abc import Callable
+from concurrent.futures import wait
 from datetime import date
 from pathlib import Path
 
@@ -44,9 +46,12 @@ def shown_elsewhere(guide: Guide) -> list[str]:
     ]
 
 
-def research_part(part: GuideSection, city: City, shown: list[str]) -> None:
+def research_part(
+    part: GuideSection, city: City, shown: Callable[[], list[str]] | None = None
+) -> None:
     """Fill one section. If its research fails, it stays empty and is marked,
-    and the others go ahead (AC-012)."""
+    and the others go ahead (AC-012). `shown` is for attractions only: see
+    `research_section`."""
     try:
         # The section's step in the trace. An error shows on it, and then the
         # `except` marks the section (ADR-0009).
@@ -64,10 +69,10 @@ def research_part(part: GuideSection, city: City, shown: list[str]) -> None:
 def build_guide(city: City) -> Guide:
     """Write the overview and research every section, printing progress as it goes.
 
-    The overview, the city photos and every section except attractions run
-    together (S15), so their progress lines may interleave. Attractions go last,
-    once the others are done, so they can leave out items shown elsewhere
-    (BR-012).
+    The overview, the city photos and every section run together (S15), so their
+    progress lines may interleave. Attractions leave out items shown elsewhere
+    (BR-012), so they wait for the other sections, but only once their own pages
+    are read and ranked, which is most of their time (NFR-020).
     """
     guide = empty_guide(city.name, date.today())
     attractions = next(p for p in guide.sections if p.section.key == "attractions")
@@ -77,8 +82,15 @@ def build_guide(city: City) -> Guide:
     with ContextThreadPoolExecutor(max_workers=RESEARCH_WORKERS) as pool:
         overview = pool.submit(write_overview, city)
         photos = pool.submit(city_photos, city)
-        for part in others:
-            pool.submit(research_part, part, city, [])
+        researching = [pool.submit(research_part, part, city) for part in others]
+
+        def shown() -> list[str]:
+            wait(researching)  # never raises: research_part catches every error
+            return shown_elsewhere(guide)
+
+        # On this thread, not in the pool: while attractions wait, they must not
+        # hold a worker that another section needs.
+        research_part(attractions, city, shown)
     try:
         guide.overview = overview.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without it
@@ -87,7 +99,6 @@ def build_guide(city: City) -> Guide:
         guide.photos = photos.result()
     except Exception as error:  # noqa: BLE001  the guide goes ahead without them
         say(f"City photos · failed: {error}", error)
-    research_part(attractions, city, shown_elsewhere(guide))
     return guide
 
 
