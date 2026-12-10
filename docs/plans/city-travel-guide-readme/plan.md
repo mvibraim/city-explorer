@@ -51,7 +51,7 @@ This plan's requirements are kept here, not in the spec, because they serve read
 
 ## Tasks
 ### S01: Shorten the README and move the details into docs/
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** NFR-015, NFR-016 (the text), NFR-018, AC-044 (without the images and the logo), AC-046 (headings and links)
 - **Depends on:** none (`main` at `db73124`)
 - **Branch:** `docs/city-travel-guide-readme-s01-short-readme`

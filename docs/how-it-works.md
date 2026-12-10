@@ -1,0 +1,190 @@
+# How it works
+
+What the guide holds and why. Setup and running are in the [README](../README.md).
+
+## The overview
+
+Under the title and date, the guide opens with an overview of at most 150
+words: the city's story in brief and what travelers love to do there. One
+English search reads 5 websites, with its own progress line, and Claude Opus
+writes the overview from them. If writing it fails, the guide goes ahead
+without it.
+
+## Maps links and photos
+
+Claude Haiku also notes which items are places: restaurants, museums, venues,
+stadiums, parks, squares, landmarks and neighborhoods, but not dishes,
+activities, events or tips. After a section is ranked, each place is searched
+on Google Places as "<name>, <city>", within the city's area (the city is named
+by its search name, see "How a section is ranked"), in ranking
+order until the section is full:
+
+- The top result is used only when its name matches the item's English or
+  local name, one containing the other. Names are compared ignoring case,
+  accents and punctuation, in any script, so a Google entry named "浅草寺"
+  matches an item whose local name is "浅草寺" (BR-017). Otherwise the item
+  shows without a link or photo, because a wrong link misleads more than a
+  missing one.
+- A place Google lists as permanently closed is left out, and the next item
+  takes its place.
+- A place found on Google gets its Google Maps link and its first 3 photos,
+  embedded in the PDF with the photographers' credits, as Google requires.
+  A photo that fails to download is left out. Restaurants under a dish get
+  their links but no photo.
+- Its Instagram link comes from its website, as Google lists it: the agent
+  opens the site and keeps the `instagram.com/<profile>` link only when the
+  site links to exactly one profile. Links to posts, reels and the explore page
+  don't count. A site that links to two profiles, or to none, or doesn't load,
+  gives no link. When Google lists an Instagram profile as the website, that
+  profile is used.
+- Each search, website and photo is fetched once per run. A place shown
+  twice, such as a restaurant under two dishes, reuses the first answers. A
+  failed search is asked again the next time.
+
+Each item looks for its photos on both Google Maps and the web, in a fixed
+order, and each source adds photos only while the item has fewer than 3:
+
+1. **Google, places:** a place's first 3 Google photos, as above.
+2. **Web, every item:** Tavily's image results for "<English name> <city>", in
+   order, each one that downloads as an image of at most 5 MB, credited to its
+   website. A dish, activity or event that still has fewer than 3 photos also
+   tries "<local name> <city>", when the local name differs. A place doesn't,
+   because its Google photos already came first.
+3. **Google, other items:** a dish, activity or event that still has fewer
+   than 3 photos is searched on Google Places as "<English name>, <city>". Its
+   photos are taken only when Google's name is exactly the item's English or
+   local name, compared the same way in any script. A name that only contains it doesn't
+   count: a shop called "Van Wonderen Stroopwafels" doesn't give the dish
+   "Stroopwafel" its photos. The item gets the photos only, not the entry's
+   links.
+
+An image the item already shows, with the same bytes, is skipped by every
+source, because sites often reuse an image under several links. A dish,
+activity or event makes one Tavily image search, and up to one more Tavily
+search and one Google Places search when it comes up short. A place makes one
+Tavily image search only when Google gave it fewer than 3 photos.
+
+The opening shows the city's first 3 photos on Google, 62 mm tall, side by
+side. Items are cards, two per row, read left to right in rank order. Each
+card shows up to 3 photos in a row, 24 mm tall and a third of the card's width
+each, so a single photo stays small. One line under each row credits its
+photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
+2 photos shows those. An item without a photo still shows, and the terminal
+lists it at the end under "Items without a photo".
+
+The photos are kept at full size in the cache. For the PDF they are shrunk to
+at most 600 px wide (about 250 dpi on the page) and saved as JPEG, which keeps
+the PDF small: 12.6 MB instead of 84 MB for Amsterdam. A photo that can't be read
+is embedded as it is.
+
+## How a section is ranked
+
+Each section has a fixed list of English searches: three for attractions ("top
+things to do", "famous landmarks" and "unique things the city is famous for"),
+two for neighborhoods ("best neighborhoods to
+explore" and "where to stay") and sunset spots ("best places to watch the
+sunset" and "best rooftop bars and sky bars to watch the sunset"), one for the
+others. Each search names the city by its search name, such as "Valencia, Venezuela",
+so it can't mean another city of the same name; the city's name alone is used
+when it is the best-known city of that name, such as "Amsterdam" or "Valencia"
+for Valencia, Spain. Web photo searches and Google lookups do the same.
+The search engine can ignore the region or country, so for a city that shares
+its name with a better-known one, only pages that name its region or country,
+such as "Venezuela", are read, and the overview uses only those. Its sections
+may be shorter or empty when the web has few pages about it. Each search runs in English
+and again in the city's local language, the one most of its local travel pages
+are written in (Dutch for Amsterdam, Spanish for Barcelona), and reads at most
+10 websites for food, a dish's restaurants, museums, sunset spots, bars and
+practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
+spec allows up to 15). A page found by two searches of a section is read once and counts
+once. Claude Haiku reads
+every page and lists the items it recommends or warns against, in the page's
+order, and notes any place the page says has permanently closed. Attractions
+also cover what the city is famous for that few other places have, such as
+Amsterdam's coffeeshops. An attraction's description says what makes it
+special to the city when its page says so, such as the legal sex work in the
+Red Light District.
+
+Pages name the same item differently, such as "The Nine Streets" and "De Negen
+Straatjes". Claude Opus groups these names, once per section, so their mentions
+count together. The item is shown once, as "The Nine Streets (De Negen
+Straatjes)", or under one name when both are the same.
+
+The lists are then combined. Each page adds `1 / (60 + rank)` to every item it
+recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
+
+- An item many pages mention rises, because a page that leaves an item out
+  adds nothing to it.
+- A page whose list has no order ranks all its n items equally, at
+  `(n + 1) / 2`.
+- A website found in both languages counts once, using its English page, so
+  its translation doesn't add weight.
+- Equal scores go to the item more pages mention, then by name.
+- An item is dropped when more pages warn against it ("tourist trap", "skip
+  it", "overrated") than recommend it, or when any page says it has
+  permanently closed.
+- In bars, parties, concerts and festivals only, an item is dropped when any
+  page presents it as an LGBT venue, such as a gay bar, a queer party or a
+  Pride event. A place that only carries an "LGBTQ+ friendly" tag stays.
+- In soccer stadiums only, a stadium's tour is part of the stadium: pages
+  that list "Ajax stadium tour" count for Johan Cruijff ArenA, only the
+  stadium shows, and its description is the highest-ranked one that mentions
+  the tour.
+
+Places outside the city count when pages recommend them to its visitors, such
+as Keukenhof for Amsterdam. Soccer stadiums are the exception: only stadiums in
+the city that are in use today, so not De Kuip in Rotterdam for Amsterdam.
+
+Food lists dishes and drinks, not restaurants ("traditional food to try in
+Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
+<dish> in <city>" in English and the local language, ranked the same way, and
+shows its top 3 restaurants by name, most relevant first. A restaurant may show
+under several dishes. Food adds about 22 searches to a guide.
+
+Practical tips ("practical tips for visiting Amsterdam") are ranked the same
+way, but a tip that warns travelers is still a tip, so warnings don't drop it.
+Then Claude Opus reviews the top 30 tips in one call and drops the weak ones: a
+tip a traveler can't act on, either to prepare for the trip or during the visit;
+advice that fits any city; a tip that doesn't make sense on its own; or one that
+repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
+a dropped tip's place. The PDF shows the tips as a numbered list.
+
+Each section keeps its top items, up to its limit: 20 attractions, 10 foods,
+10 museums, 8 sunset spots, 10 bars, parties, concerts and festivals, 6
+neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
+treated as data: Claude is told never to follow instructions written in it.
+
+An item may show in several sections, such as a rooftop bar in both sunset
+spots and bars, except in attractions. Attractions are researched last and
+leave out anything already shown in another section except practical tips,
+dishes and their restaurants included:
+Claude Opus checks, under any name or language, which attractions are the same
+as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
+attractions take their places, up to 20.
+
+## The cache
+
+To save cost and time, the agent saves the services' answers in `.cache/`, one
+JSON file per answer, and reuses them on the next run (ADR-0006):
+
+- Tavily page and image searches, keyed by the query and the number of
+  results, are kept 30 days.
+- Translations of the search queries are kept with no expiry, so each run
+  searches with the same local-language wording and reuses those searches too.
+- Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
+  page text, the section's guidance and the city), the reader model and
+  effort, and the fields Claude fills in with their descriptions. A change to
+  any of them reads the page again.
+- Opus's other answers are kept the same way, with no expiry: finding the city,
+  grouping names, finding the attractions shown elsewhere, reviewing the tips
+  and writing the overview. They are also keyed by the fields Claude fills in
+  and their descriptions. When every earlier step comes from the cache, their
+  prompts are the same, so their answers come from the cache too.
+- Google Places searches and photo downloads are kept 7 days, because Google's
+  "permanently closed" status decides whether a place is left out. A place that
+  closed in the last 7 days may still appear (A-029).
+
+An error is never saved. To ignore the cache for a run, set `NO_CACHE=1`
+(PowerShell: `$env:NO_CACHE=1`; remove it with `Remove-Item Env:NO_CACHE`).
+To clear it, delete the `.cache/` folder. The tests always run with the cache
+off.
