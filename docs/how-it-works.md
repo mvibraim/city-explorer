@@ -110,7 +110,9 @@ Red Light District.
 Pages name the same item differently, such as "The Nine Streets" and "De Negen
 Straatjes". Claude Opus groups these names, once per section, so their mentions
 count together. The item is shown once, as "The Nine Streets (De Negen
-Straatjes)", or under one name when both are the same.
+Straatjes)", or under one name when both are the same. Opus lists only the
+names that mean the same as another. A name that matches no other keeps the name
+the page reader gave it.
 
 The lists are then combined. Each page adds `1 / (60 + rank)` to every item it
 recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
