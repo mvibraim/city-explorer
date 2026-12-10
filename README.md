@@ -142,3 +142,7 @@ reviewed pull request per task. You can read the
 - [Spec](docs/specs/city-travel-guide.md): what the agent must do.
 - [Plans](docs/plans/): the tasks it was built in.
 - [ADRs](docs/adr/): why it is designed this way.
+
+## License
+
+[MIT](LICENSE)

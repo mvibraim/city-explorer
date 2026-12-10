@@ -3,6 +3,8 @@ name = "city-explorer"
 version = "0.1.0"
 description = "Writes an English PDF travel guide for a city."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.15"
 dependencies = [
     "httpx>=0.29.0",
