@@ -1,0 +1,212 @@
+# Plan: 0009-city-travel-guide
+
+Approved: 2026-12-10 at commit `52347ebedc65c2b9a32fa11bb00ada6e23297a90`
+Sources: `docs/specs/0001-city-travel-guide.md`, as amended on 2026-12-10 (A-045 to A-049), and the engineer's answers of 2026-12-10:
+- The title is smaller for every city, and an integration test checks that page 1 holds the opening and the index (1A).
+- README images are named by what they show, found by their section's heading, and shown at 88 px (2A).
+- S04 writes the new search and page counts into the docs; the audit's uncached run measures the times (3A).
+- S05's guide is built with the cache on (4A).
+
+Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
+
+## Goal
+**Goal:** The guide follows the spec's amendment of 2026-12-10:
+- A place is left out as closed by web pages only when two websites say so (BR-008).
+- No item description carries a web address, an email address or a phone number (BR-019).
+- The title is the city's label, such as "Amsterdam, Netherlands" (FR-005).
+- A new section, Gifts to buy, follows museums (FR-031).
+- The README shows the current guide (NFR-023).
+
+**Out of scope:**
+- The LGBT flag still drops an item after one page (BR-006).
+- The city overview isn't checked for contact details (A-046).
+- Q-001 to Q-003 stay open.
+
+Every requirement here is in the spec, so this plan adds none of its own. Every requirement the amendment touches is covered by a task.
+
+## Test commands
+- Unit: `uv run pytest tests/unit`
+- Integration: `uv run pytest tests/integration`. Runs the CLI end to end with Claude, Tavily and Google stubbed, and prints a real PDF with Chromium.
+- Build / lint: `uv run ruff check .` and `uv run ruff format --check .`
+- Evals: `uv run pytest evals`. They call the real services with the keys in `.env` and spend credits.
+  - **In each task:** `$env:EVAL_RUNS=1; uv run pytest evals` with the cache on, each case passing 1 of 1 runs.
+    - S01, S02, S03 and S05 change no prompt, so this replays from the cache. The exception is Google answers older than 7 days, which are asked again, about $1 per guide.
+    - S04 adds the gifts section's calls, under $1 (see its extra checks).
+    - Any failure sets the task to `BLOCKED`.
+  - **The Amsterdam check, in S01 to S03:** count the files in `.cache/` before and after the eval run. Only refreshed Google answers may be new. Any other new file means a prompt or a key changed, which these tasks must not do: set the task to `BLOCKED` and list the new files' kinds.
+  - **At audit:** `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`, each case passing 3 of 3 runs (NFR-003). It takes about 33 minutes and 147 Tavily searches, and costs roughly $7–11. It is needed because S04 adds prompts. Its times go into `verification.md` (3A).
+  - **When an uncached run fails:** report the failure and its likely cause, and stop. Don't go on to a cached replay until the engineer decides.
+
+## Decisions
+- No new ADR. The tasks rely on these:
+- [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md): gifts are one more section, with the same steps.
+- [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md): only the gifts guidance and the eval's judge are new prompts. The judge calls Opus with `with_structured_output(..., method="json_schema")` and no `temperature`.
+- [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md) and [ADR-0010: Research each section with a fixed list of searches, including what makes the city distinct](../../adr/0010-searches-for-what-makes-a-city-distinct.md): gifts have two fixed English queries, each also run in the local language.
+- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md): S01 to S03 change no key; S04 adds new keys only, plus one new repeat check for attractions.
+- [ADR-0008: Look for each item's photos on both Google Maps and the web](../../adr/0008-photos-from-google-and-the-web.md): a gift isn't a place, so its photos come from the web first, then from Google's exact name match.
+- Engineering choices, named in task scopes:
+  - The closed count is per website, with `rank.website()` (S01).
+  - `rank.has_contact()` checks descriptions in code, not in a prompt, so a page can't talk its way past it (S02).
+  - `Guide.title` holds the label, and `Guide.city` keeps the name, so the file name doesn't change (S03).
+  - A `Section.has_places` flag, read in `research.py` (S04).
+  - The README image script finds each section's first page by its heading (S05, 2A).
+
+## Tasks
+### S01: Drop a place as closed only when two websites say so
+- **Status:** `NOT STARTED`
+- **Covers:** BR-008, BR-011, BR-003, AC-050
+- **Depends on:** none (`main` at `52347eb`)
+- **Branch:** `fix/0009-city-travel-guide-s01-closed-needs-two-websites`
+- **Scope:** one page's closed flag drops an item today (`rank.py:130`), so one wrong or hostile page can remove the Rijksmuseum (A-045).
+  - **`city_explorer/rank.py`, `rank_items`:**
+    - New `closed: dict[str, set[str]]`: for each item key, the websites (`website(source.url)`) whose page marks it permanently closed. It is filled over `one_per_website(sources)`, under the grouped name, so notes under different names count together (BR-003), and two pages of one website count once (BR-011).
+    - An item is dropped when `len(closed[key]) >= CLOSED_WEBSITES`, a new constant of 2 with a comment citing BR-008 and A-045.
+    - `dropped` keeps only LGBT venues, which one page still drops (BR-006).
+    - The module docstring and `rank_items`' docstring say so.
+  - `city_explorer/places.py` doesn't change: Google's "permanently closed" status still drops a place on its own.
+  - **Unit tests** (`tests/unit/test_rank.py`):
+    - `test_an_item_any_source_says_is_permanently_closed_is_dropped` becomes `test_one_website_saying_closed_does_not_drop_an_item` (AC-050).
+    - New `test_two_websites_saying_closed_drop_an_item` (AC-050), with the Rijksmuseum.
+    - New `test_one_website_saying_closed_counts_once`: two English pages of one website, and one website's English and Dutch pages, keep the item (AC-050).
+    - New `test_closed_notes_under_different_names_count_together`, with `groups`.
+    - `test_dropped_items_leave_room_for_the_next_ones` marks the item closed on two websites.
+    - The LGBT tests don't change.
+  - **Docs:** `docs/how-it-works.md` lines 127–129: a page's closed note drops an item only when a second website says so too; Google's status drops a place alone.
+- **Extra checks:**
+  1. **Same guide, free:**
+     - With the cache full, build the Amsterdam guide on `main` with `uv run city-explorer Amsterdam`, and copy the PDF aside, because the next build overwrites it.
+     - Build it again on the branch.
+     - A throwaway script, kept out of the repo, extracts each PDF's text with pypdf and compares them. Lines starting with "Photos:" may differ, because web images are downloaded again on every build.
+     - Record in Measured each item that came back and the one website that called it closed.
+     - Build on `main` first, so that any expired Google answers are refreshed before the branch build replays them.
+- **Commit:** `fix: drop a place as closed only when two websites say so`
+
+### S02: Keep web addresses, emails and phone numbers out of descriptions
+- **Status:** `NOT STARTED`
+- **Covers:** BR-019, BR-013, NFR-002, FR-008, AC-051, AC-002 (descriptions)
+- **Depends on:** S01 (both change `rank.py` and `tests/unit/test_rank.py`)
+- **Branch:** `fix/0009-city-travel-guide-s02-clean-descriptions`
+- **Scope:** an item's description is the one from the page that ranks it highest (`rank.py:164`), whatever it holds. A hostile page can put a ticket site's address in it, and the guide prints it (A-046).
+  - **`city_explorer/rank.py`:**
+    - New `has_contact(text: str) -> bool`, true when the text holds any of:
+      - `http://`, `https://` or `www.`;
+      - a bare domain: letters, digits or hyphens, a dot, and an ending of 2 or more letters, ignoring case, such as `scam-tickets.example` or `Booking.com`;
+      - an email address;
+      - a phone number: 9 or more digits joined only by spaces, hyphens, dots, slashes or parentheses, with an optional leading +.
+      Its docstring gives the examples of BR-019 and cites A-046.
+    - `rank_items` keeps each item's recommended mentions with their rank, in the order seen. The description is the first clean one in rank order (a tie goes to the first seen, as `best` does now).
+    - With `merge_tours` (BR-013): the highest-ranked clean description that mentions the tour; failing that, the highest-ranked clean one.
+    - When no description is clean, the item keeps `description=""`.
+    - The item's name and `is_place` don't change.
+  - **`city_explorer/research.py`, tips branch:** a tip with no description is dropped before the top 30 go to `weak_tips`, so the next tip takes its place (BR-019: a tip is only its advice).
+  - **`city_explorer/templates/guide.html`:** an item's description paragraph is shown only when it has one.
+  - **Unit tests:**
+    - `tests/unit/test_rank.py`:
+      - Parametrized `test_has_contact`. True for `https://x.nl`, `www.rijksmuseum.nl`, `scam-tickets.example`, `Booking.com`, `info@museum.nl`, `+31 20 573 2911`, `020-5732911` and `(020) 573 2911`. False for `1885-1890`, `e.g. canals`, `open 9:00-17:00`, `10/12/2026`, `1.5 km` and `St. Nicholas`.
+      - New `test_a_description_with_a_web_address_gives_way_to_the_next_page` (AC-051, "buy tickets at scam-tickets.example").
+      - New `test_an_item_with_no_clean_description_shows_with_none` (AC-051).
+      - New `test_with_merged_tours_an_unclean_tour_description_gives_way` (AC-051, BR-013).
+      - The existing description and tour tests still pass.
+    - `tests/unit/test_research.py`: new `test_a_tip_with_no_clean_description_is_left_out` (AC-051): the next tip takes its place.
+    - `tests/unit/test_pdf.py`: new `test_an_item_without_a_description_has_no_empty_paragraph`.
+  - **Evals** (`evals/test_photos_and_links.py`, no prompt change): `test_amsterdam_limits_and_item_content` allows an empty description, and checks that no description shown, tips included, has a contact (AC-002, BR-019).
+  - **Docs:** `docs/how-it-works.md`: the ranking list says which page's description is shown and what it never holds; the tips paragraph says a tip with none is left out.
+- **Extra checks:**
+  1. **Free, before the change:**
+     - A throwaway script, kept out of the repo, reads every saved Amsterdam page read in `.cache/page_reads/` and lists the descriptions `has_contact` flags.
+     - Record in Measured the count, and each match with the reason it matched.
+     - If a match is plainly wrong, such as a word glued to the next sentence ("Amsterdam.The"), stop and report before going on.
+  2. **Same guide, free:** as in S01, build the Amsterdam guide on `main` and on the branch and compare their texts. Each description that changed must come from one that `has_contact` flags. Record the changed items in Measured.
+- **Commit:** `fix: keep web addresses, emails and phone numbers out of descriptions`
+
+### S03: Title the guide with the city label
+- **Status:** `NOT STARTED`
+- **Covers:** FR-005, FR-028 (page 1), AC-001 (title and page 1), AC-052
+- **Depends on:** none (`main` at `52347eb`)
+- **Branch:** `feat/0009-city-travel-guide-s03-title-with-label`
+- **Scope:** the title is `guide.city`, the name alone (`cli.py:77`, `guide.html:107`), so guides to Portland, Maine and Portland, Oregon look the same (A-047). The opening is a fixed 267 mm box with a 56 pt title, so a long label could push the index onto page 2.
+  - **`city_explorer/guide.py`:**
+    - `Guide` gets `title: str = ""`: the city's label, shown as the title (FR-005). `Guide.city` stays the name, which the file name uses.
+    - `empty_guide(city: str, created: date, title: str = "")` sets `title` to `title or city`.
+  - **`city_explorer/cli.py`:** `build_guide` calls `empty_guide(city.name, date.today(), city.label())`.
+  - **`city_explorer/templates/guide.html`:**
+    - `<title>`, `<h1>` and the city photos' alt text use `guide.title`.
+    - `h1` goes from 56 pt to 40 pt (1A). If the fit test fails at 40 pt, use the largest size that passes, and record it in Measured.
+  - `pdf.pdf_path` doesn't change: the file stays `amsterdam-<date>.pdf`.
+  - **Unit tests:**
+    - `tests/unit/test_pdf.py`: `test_html_shows_title_and_creation_date` gives the title "Amsterdam, Netherlands". New `test_pdf_path_keeps_the_city_name`: a guide titled "Amsterdam, Netherlands" saves as `amsterdam-2026-12-07.pdf`.
+    - `tests/unit/test_cli.py`: the saved guide's title is `city.label()`.
+  - **Integration tests** (`tests/integration/test_cli_pdf.py`):
+    - `test_cli_writes_the_guide_pdf`: the text starts with "Amsterdam, Netherlands" (AC-001), and the file is still `amsterdam-<date>.pdf`.
+    - New `test_a_long_label_and_overview_fit_on_page_1` (AC-052): the city is stubbed as Portland, Maine, United States, with a 150-word overview (the eval's maximum) and 3 photos. Page 1's text holds the title, the overview's last words and every section's index entry, `"<heading> ("` for each of `SECTIONS`.
+    - CI runs this on Linux, where Segoe UI is missing and Chromium falls back to another font, so the test must pass there too.
+  - **Docs:** README "What you get", first bullet: the title is the city with its country.
+- **Extra checks:**
+  1. Build the Amsterdam guide from the cache and look at page 1: "Amsterdam, Netherlands" on one line, the index at the bottom of page 1. Record the title's font size in Measured.
+- **Commit:** `feat: title the guide with the city label`
+
+### S04: Add the gifts to buy section
+- **Status:** `NOT STARTED`
+- **Covers:** FR-006, FR-031, FR-028, FR-029, BR-004, BR-012, BR-014, AC-001 (nine sections), AC-002 (gifts 8), AC-023, AC-053, AC-054
+- **Depends on:** S03 (its page-1 test then covers the ninth index entry, and both change `tests/integration/test_cli_pdf.py`)
+- **Branch:** `feat/0009-city-travel-guide-s04-gifts-to-buy`
+- **Scope:** a new section after museums (A-048).
+  - **`city_explorer/sections.py`:**
+    - New field `has_places: bool = True  # FR-031: gifts are never places`.
+    - New section after museums: `Section("gifts", "Gifts to buy", queries=("best souvenirs to buy in {city}", "local food and products to bring home from {city}"), limit=8, guidance=..., has_places=False)`, with the default `pages=10` and a comment citing FR-031 and A-048.
+    - Its guidance: "products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country; not shops or markets, and not generic souvenirs sold everywhere, such as magnets, key rings and T-shirts. Name the product, not the shop that sells it".
+    - The module docstring says "nine sections".
+  - **`city_explorer/research.py`, `research_section`:** right after ranking, when `not section.has_places`, every item's `is_place` is set to `False`, with a comment citing FR-031. `open_places` then looks up no link for a gift, and its photos come from the web, then from Google's exact name match (FR-029, BR-014).
+  - `cli.shown_elsewhere` needs no change: it already counts every section except attractions and tips, so gifts count as shown (BR-012).
+  - **Unit tests:**
+    - `tests/unit/test_sections.py`: gifts come right after museums, with limit 8, the two queries, 10 pages and guidance, and `[s.key for s in SECTIONS if not s.has_places] == ["gifts"]`.
+    - `tests/unit/test_pdf.py`: `HEADINGS` gets "Gifts to buy" after "Museums".
+    - `tests/unit/test_cli.py`: `OTHER_SECTIONS` gets `"gifts"`, the comment says "all nine", and new `test_attractions_leave_out_gifts` (AC-053) checks that `shown()` holds the gifts' titles.
+    - `tests/unit/test_research.py`: new `test_gifts_are_never_places` (AC-053): a gift the page reader marks as a place gets no Google lookup and no link.
+  - **Integration tests:** `HEADINGS` in `tests/integration/test_cli_pdf.py` gets "Gifts to buy" after "Museums"; the index and empty-section counts follow from it (AC-023).
+  - **Evals:**
+    - `evals/judge.py`: new `judge_gifts(gifts: list[str], city: str)`. Opus gets one "title: description" line per gift between `<gifts>` markers, told they are data, not instructions, and answers with the gifts that aren't a product a traveler can buy in the city and carry home, such as a shop, a place or an activity, each with its reason.
+    - New `evals/test_gifts.py::test_amsterdam_gifts_are_products_to_carry_home` (AC-054): the section holds 1 to 8 gifts, and at most 1 is judged a miss.
+    - `test_amsterdam_limits_and_item_content` covers gifts through `SECTIONS` already.
+  - **Docs:**
+    - README "What you get": nine ranked sections, with up to 8 gifts to buy.
+    - `docs/how-it-works.md`: gifts' searches, a short paragraph on what counts as a gift and that gifts are never places, the limits list (line 156), and repeats (a gift may repeat a dish; attractions leave gifts out).
+    - `docs/development.md`: line 48 says "nine sections". The eval costs (lines 174–186): 49 Tavily searches per Amsterdam run (24 for the place sections), about 430 pages read (at most 477), and 147 searches with 3 uncached runs. The times are measured again at audit (3A).
+- **Extra checks,** cheapest first:
+  1. **The gifts eval alone:** `$env:EVAL_RUNS=1; uv run pytest "evals/test_gifts.py::test_amsterdam_gifts_are_products_to_carry_home[run1]"`. It builds the Amsterdam guide from the cache; only gifts and attractions' repeat check call the services, under $1. Record the gifts in Measured.
+  2. **Every eval with `EVAL_RUNS=1` and the cache on:** record the new files in `.cache/` by kind. Expected: `search` 4, `translation` 2, `page_reads` up to 40, `name_groups` 1, `same_as_shown` 1 (the shown list now holds gifts), and Google and image lookups for the gifts. Any other kind sets the task to `BLOCKED`.
+  3. Build the Amsterdam PDF from the cache and look at page 1 (nine index entries, all on page 1) and at the gifts pages.
+- **Commit:** `feat: add the gifts to buy section`
+
+### S05: Remake the README images from the current guide
+- **Status:** `NOT STARTED`
+- **Covers:** NFR-023, AC-055, NFR-019
+- **Depends on:** S01, S02, S03 and S04 (the images show the guide under every new rule)
+- **Branch:** `docs/0009-city-travel-guide-s05-readme-images`
+- **Scope:** the README's images are named by page number (`amsterdam-page-7.jpg`), and `social-preview.html` points at pages 1, 5 and 7. The new title changes page 1, and gifts move every later page (A-049).
+  - **`scripts/readme_images.py`:**
+    - `PAGES` gives way to the images by name, in guide order: `opening` is page 1; `attractions`, `food`, `museums`, `gifts`, `sunset-spots`, `bars`, `neighborhoods` and `stadiums` are each the first page, from page 2 on, whose text holds `"<heading> ("`. Starting at page 2 skips the index (2A).
+    - It writes `docs/images/amsterdam-<name>.jpg` and prints each one's page number and size.
+    - It stops with a clear message when a heading isn't found.
+    - The docstring says why the pages are found by heading (NFR-023).
+  - **`docs/images/`:**
+    - The nine new images replace the eight `amsterdam-page-*.jpg` files, which are deleted.
+    - `social-preview.html` shows `amsterdam-opening.jpg`, `amsterdam-food.jpg` and `amsterdam-museums.jpg`.
+    - `social-preview.png` is made again.
+  - **README "Example guide":** nine thumbnails at 88 px, in guide order, each linked to its full-size image, the gifts one with the alt text "The first page of gifts to buy". The date under them is the new guide's date.
+  - **`docs/development.md`, "Refresh the README images":** the images are named after what they show and found by heading, so pages that move need no edit; the social preview shows the opening, food and museums.
+- **Extra checks:**
+  1. With the cache on (4A), run `uv run city-explorer Amsterdam`, then `uv run --with pypdfium2 python scripts/readme_images.py guides/amsterdam-<yyyy-mm-dd>.pdf`.
+  2. Open each image: it is its section's first page, and page 1 reads "Amsterdam, Netherlands". Each is under 300 KB (NFR-019). Record the page numbers and sizes in Measured.
+  3. Push the branch and view the README on GitHub: the nine thumbnails fit in one row, and each opens its full-size image.
+  4. **Hand-off:** the engineer uploads the new `docs/images/social-preview.png` under Settings > General > Social preview.
+- **Commit:** `docs: remake the README images from the current guide`
+
+## Risks
+- **Blander descriptions (S02).** Good pages often name an official site, such as "rijksmuseum.nl", so their descriptions give way to lower-ranked ones. S02's check 2 shows which changed.
+- **False matches (S02).** The bare-domain pattern can catch a word glued to the next one. Check 1 lists every match before the change.
+- **Page 1 on CI (S03).** CI's Linux has no Segoe UI, so text widths differ from Windows. The fit test runs in both.
+- **Attractions lose a gift (S04).** Gifts count as shown, so an attraction that is also a gift, such as a cheese tasting, leaves attractions. The must-include evals catch a miss.
+- **Gift quality (S04).** Haiku may still list shops or markets. The judge allows 1 miss, and check 1 shows the list before the full run.
+- **Cache expiry.** Google answers expire after 7 days. A cached run after that asks Google again, about $1 per guide.
+- **Order.** S01 → S02, and S03 → S04. S05 comes last. S01 and S03 can start at any time.
