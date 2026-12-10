@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- The guide pin: a map pin holding a page of the guide. -->
+  <path fill="#c0392b" d="M48 2C28 2 12 18 12 38c0 24 28 48 36 56 8-8 36-32 36-56C84 18 68 2 48 2z"/>
+  <rect fill="#ffffff" x="30" y="17" width="36" height="44" rx="4"/>
+  <rect fill="#1f2933" x="36" y="24" width="24" height="6" rx="2"/>
+  <rect fill="#c0392b" x="36" y="35" width="24" height="4" rx="2"/>
+  <rect fill="#c0392b" x="36" y="43" width="24" height="4" rx="2"/>
+  <rect fill="#c0392b" x="36" y="51" width="16" height="4" rx="2"/>
+</svg>

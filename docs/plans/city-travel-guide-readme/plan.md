@@ -103,7 +103,7 @@ This plan's requirements are kept here, not in the spec, because they serve read
 - **Commit:** `docs: show pages of the Amsterdam guide in the README`
 
 ### S03: Add the logo and the social preview
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** NFR-017, AC-045
 - **Depends on:** S02, because the social preview uses its page images
 - **Branch:** `docs/city-travel-guide-readme-s03-logo`
@@ -115,7 +115,7 @@ This plan's requirements are kept here, not in the spec, because they serve read
   - **`docs/images/social-preview.html` (new), concept 1, fanned pages:**
     - 1280 × 640 on a paper background (`#f7f5f2`);
     - the pin and "City Explorer" on the left, with the pitch under it;
-    - on the right, the images of pages 1, 5 and 6 from S02, fanned at about −7°, 1° and 9° with soft shadows;
+    - on the right, the images of pages 1, 5 and 7 from S02, fanned at about −7°, 1° and 9° with soft shadows;
     - the pin inlined from `logo.svg`'s shapes.
   - **`scripts/readme_images.py`:** a second function screenshots `social-preview.html` at 1280 × 640 with Playwright's Chromium to `docs/images/social-preview.png`. It runs after the page images, in the same command.
   - **`docs/development.md`:** under "Repository settings", one line saying to upload `docs/images/social-preview.png` under Settings > General > Social preview. Under "Refresh the README images", a note that the command also remakes the social preview.
