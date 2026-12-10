@@ -164,7 +164,8 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `ci: retry the Chromium install once`
 
 ### S06: Make Dependabot's weekly updates work
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** on 2026-12-10 the engineer's Dependabot page listed both ecosystems, `uv.lock` and `.github/workflows/checks.yml`, each with two version update jobs from 2026-12-09 and "No PRs affected". The log of `uv` job 1774173822 (2026-12-09 17:54 UTC) finished without an error on this Python 3.15 project, and shows `Filtered out 1 versions due to cooldown` for pypdf, whose 7.3.1 was then a day old. So nothing was wrong with the config, which is unchanged: Dependabot waits until a release is 3 days old. langsmith 0.16.10 was as new, and both pass 3 days on 2026-12-11. Local checks passed on 2026-12-10: all test commands. The extra check needs the merge, so it has not run yet.
 - **Covers:** NFR-012, AC-041 (audit findings 4 and 7)
 - **Depends on:** none (`main` at `bf01ff1`)
 - **Branch:** `ci/0006-city-travel-guide-ci-s06-dependabot-updates`

@@ -235,7 +235,10 @@ advisory was published. Then merge Dependabot's update first, or run
 
 Dependabot (`.github/dependabot.yml`) checks for new versions every week. It
 opens at most one pull request for the Python dependencies and one for the
-GitHub Actions, and both run the same checks.
+GitHub Actions, and both run the same checks. It waits until a release is 3 days
+old, its default cooldown, so a check can find nothing although a newer version
+exists. Security updates don't wait, and they open one pull request per package,
+because the groups cover version updates only.
 
 The evals don't run on GitHub, because they need the keys and cost money. Run
 them on your machine.
