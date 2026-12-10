@@ -1,6 +1,10 @@
-# City Explorer
+<p align="center">
+  <img src="docs/images/logo.svg" width="128" alt="City Explorer logo">
+</p>
 
-**Type a city. Get a ranked PDF travel guide.**
+<h1 align="center">City Explorer</h1>
+
+<p align="center"><strong>Type a city. Get a ranked PDF travel guide.</strong></p>
 
 ## What you get
 

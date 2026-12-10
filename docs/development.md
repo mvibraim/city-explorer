@@ -263,6 +263,9 @@ The ruleset requires each check by its name. If you rename a job in
 `checks.yml`, rename it in the ruleset too. Otherwise every pull request waits
 for a check that never runs (ADR-0012).
 
+Under **Settings > General > Social preview**, upload
+`docs/images/social-preview.png`, so a shared link to the repository shows it.
+
 ## Refresh the README images
 
 The README shows pages 1, 2, 5, 7, 8, 9 and 12 of an Amsterdam guide. `guides/` is
@@ -277,3 +280,7 @@ The images are written to `docs/images/`. Open each one before you commit it:
 the pages can move when the guide changes, and `PAGES` in the script says which
 ones to take. Each image should stay under 300 KB (NFR-019). Update the date
 under the images in the README.
+
+The same command then remakes the social preview, `social-preview.png`, from
+`docs/images/social-preview.html`, which shows pages 1, 5 and 7. If it changed,
+upload it again (see [Repository settings](#repository-settings)).

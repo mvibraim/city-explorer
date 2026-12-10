@@ -1,4 +1,5 @@
-"""Makes the README's page images from a guide PDF (S02, NFR-019).
+"""Makes the README's page images from a guide PDF, then the social preview
+that shows some of them (S02, S03, NFR-017, NFR-019).
 
 uv run --with pypdfium2 python scripts/readme_images.py guides/<guide>.pdf
 """
@@ -7,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pypdfium2
+from playwright.sync_api import sync_playwright
 
 # The opening, then the first page of attractions, food, museums, sunset spots
 # and bars, and the page with the soccer stadiums.
@@ -26,5 +28,18 @@ def save_pages(pdf_path: str) -> None:
         print(f"{path.name}: {path.stat().st_size // 1024} KB")
 
 
+def save_social_preview() -> None:
+    path = IMAGES / "social-preview.png"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        # The size GitHub recommends for a social preview.
+        page = browser.new_page(viewport={"width": 1280, "height": 640})
+        page.goto((IMAGES / "social-preview.html").resolve().as_uri())
+        page.screenshot(path=path)
+        browser.close()
+    print(f"{path.name}: {path.stat().st_size // 1024} KB")
+
+
 if __name__ == "__main__":
     save_pages(sys.argv[1])
+    save_social_preview()
