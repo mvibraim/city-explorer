@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from city_explorer import cache
 from city_explorer.city import City
 from city_explorer.config import READER_EFFORT, READER_MODEL, reader_model
+from city_explorer.log import say
 from city_explorer.search import Page
 from city_explorer.sections import Section
 
@@ -102,8 +103,10 @@ def make_prompt(page: Page, section: Section, city: City) -> str:
 @traceable
 def read_pages(
     pages: list[Page], section: Section, city: City
-) -> list[list[ExtractedItem]]:
-    """One list per page, in page order. A page that can't be read gives [].
+) -> list[list[ExtractedItem] | None]:
+    """One list per page, in page order. A page that can't be read gives None,
+    so it isn't mistaken for a page that lists nothing, and the terminal names it
+    with the error (NFR-021).
 
     Each read is saved on disk with no expiry (ADR-0006), keyed by the whole
     prompt, the reader model and effort, and the answer's schema, so a change to
@@ -139,8 +142,9 @@ def read_pages(
     answer_for = dict(zip(to_read, answers))
     for n in missing:
         answer = answer_for[prompts[n]]
-        if isinstance(answer, Exception):
-            lists[n] = []
+        if isinstance(answer, Exception):  # lists[n] stays None
+            failed = f"page read failed: {pages[n].url}: {answer}"
+            say(f"{section.heading} · {failed}", answer)
         else:
             lists[n] = answer.items
             cache.save(CACHE_KIND, keys[n], [i.model_dump() for i in answer.items])

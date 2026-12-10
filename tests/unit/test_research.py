@@ -126,6 +126,28 @@ def test_prints_one_progress_line_per_search(services, capsys):
     ]
 
 
+def test_a_page_that_fails_is_not_counted_as_read(services, monkeypatch, capsys):
+    # NFR-021, AC-048, FR-026: of the two pages found, the second can't be read
+    first_page = ranked("Rijksmuseum", "Van Gogh Museum")
+    monkeypatch.setattr(
+        research,
+        "search_pages",
+        lambda q, max_results: [
+            Page("https://a.com", "a"),
+            Page("https://b.com", "b"),
+        ],
+    )
+    monkeypatch.setattr(research, "read_pages", lambda pages, s, c: [first_page, None])
+
+    items = research.research_section(MUSEUMS, LONDON)
+
+    assert capsys.readouterr().out.splitlines() == [
+        'Museums · English · "best museums to visit in London" · 1 websites read'
+    ]
+    assert [s.url for s in services["grouped"]] == ["https://a.com"]
+    assert [i.title for i in items] == ["Rijksmuseum", "Van Gogh Museum"]
+
+
 def test_english_speaking_city_has_one_search(services, capsys):
     items = research.research_section(MUSEUMS, LONDON)
 
