@@ -147,7 +147,12 @@ This plan's requirements are kept here, not in the spec, because they are about 
 - **Commit:** `fix: report pages that fail to read`
 
 ### S03: Ask Opus through one cached helper
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10.
+  - 341 unit and 8 integration tests pass, and ruff is clean.
+  - Cached evals with `EVAL_RUNS=1`: 41 of 42, the one failure being the expected tips case.
+  - `.cache/overview/` held 3 files, not 2: Amsterdam, Buenos Aires and Munich. All were moved out before the eval run.
+  - The Amsterdam check: `.cache/` went from 2535 to 2536 files. The one new file is the Amsterdam overview, under the same name as before, so its key didn't change.
 - **Covers:** none (ADR-0002, ADR-0006)
 - **Depends on:** none (`main` at `b3a04f0`)
 - **Branch:** `refactor/0008-city-travel-guide-s03-ask-opus`

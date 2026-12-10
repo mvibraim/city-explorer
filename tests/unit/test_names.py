@@ -1,4 +1,4 @@
-from city_explorer import names
+from city_explorer import config
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
 from city_explorer.names import (
@@ -42,7 +42,7 @@ def stub_writer(monkeypatch, answer):
             seen["method"] = method
             return FakeStructured()
 
-    monkeypatch.setattr(names, "writer_model", FakeModel)
+    monkeypatch.setattr(config, "writer_model", FakeModel)
     return seen
 
 
