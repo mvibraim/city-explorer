@@ -2,6 +2,8 @@
 pages, group the names that mean the same item, and rank what they list
 (ADR-0001, FR-024 to FR-026)."""
 
+from collections.abc import Callable
+
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
@@ -62,16 +64,21 @@ def searches(section: Section, city: City) -> list[tuple[str, str]]:
 
 
 def research_section(
-    section: Section, city: City, shown: list[str] | None = None
+    section: Section, city: City, shown: Callable[[], list[str]] | None = None
 ) -> list[Item]:
     """The section's top items for `city`, most relevant first.
 
-    Items that are the same as one of the `shown` titles, from other sections,
-    are left out before the limit (BR-012). For practical tips, the weak tips
-    among the top 30 are left out before the limit (FR-018). Places get their
-    Google Maps link, Instagram link and photos, and those closed on Google are
-    left out (BR-008). Every item is then filled up to 3 photos from the web,
-    and the other items from Google's exact name match (FR-029).
+    `shown` returns the titles other sections show, and the items that are the
+    same as one of them are left out before the limit (BR-012). It is a function
+    because those sections may still be running: it is called only after this
+    section's search, reading and ranking, and waits for them then (S01 of plan
+    0008).
+
+    For practical tips, the weak tips among the top 30 are left out before the
+    limit (FR-018). Places get their Google Maps link, Instagram link and
+    photos, and those closed on Google are left out (BR-008). Every item is then
+    filled up to 3 photos from the web, and the other items from Google's exact
+    name match (FR-029).
     """
     sources = []
     seen_urls = set()  # a page found by two searches is read and counted once
@@ -99,7 +106,7 @@ def research_section(
         items = [i for n, i in enumerate(items, start=1) if n not in weak]
         return items[: section.limit]
     if shown:
-        repeats = set(same_as_shown([i.title for i in items], shown, city))
+        repeats = set(same_as_shown([i.title for i in items], shown(), city))
         items = [i for i in items if i.title not in repeats]
     # Maps links and photos; places closed on Google give their slot to the next
     # item (BR-008), before attractions count what is shown (BR-012).

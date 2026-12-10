@@ -155,9 +155,9 @@ neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.
 
 An item may show in several sections, such as a rooftop bar in both sunset
-spots and bars, except in attractions. Attractions are researched last and
-leave out anything already shown in another section except practical tips,
-dishes and their restaurants included:
+spots and bars, except in attractions. Attractions are researched alongside the
+other sections, and once those are done they leave out anything shown in one of
+them except practical tips, dishes and their restaurants included:
 Claude Opus checks, under any name or language, which attractions are the same
 as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
 attractions take their places, up to 20.

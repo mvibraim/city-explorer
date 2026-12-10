@@ -247,12 +247,42 @@ def test_items_shown_elsewhere_are_left_out_before_the_limit(monkeypatch):
 
     monkeypatch.setattr(research, "same_as_shown", fake_same_as_shown)
 
-    items = research.research_section(ATTRACTIONS, LONDON, ["Rijksmuseum"])
+    items = research.research_section(ATTRACTIONS, LONDON, lambda: ["Rijksmuseum"])
 
     assert asked == {"titles": names, "shown": ["Rijksmuseum"]}
     titles = [i.title for i in items]
     assert titles == [n for n in names if n not in ("Place 1", "Place 3")]
     assert len(titles) == 20
+
+
+def test_shown_is_asked_once_after_ranking(services, monkeypatch):
+    # NFR-020: a section searches, reads and ranks before it asks what the other
+    # sections show, so it only waits for them at its repeat check.
+    steps = []
+    rank_items = research.rank_items
+
+    def fake_rank_items(*args, **rules):
+        steps.append("ranked")
+        return rank_items(*args, **rules)
+
+    def shown():
+        steps.append("shown asked")
+        return ["Rijksmuseum"]
+
+    def fake_same_as_shown(titles, shown, city):
+        steps.append(f"repeats checked against {shown}")
+        return []
+
+    monkeypatch.setattr(research, "rank_items", fake_rank_items)
+    monkeypatch.setattr(research, "same_as_shown", fake_same_as_shown)
+
+    research.research_section(MUSEUMS, AMSTERDAM, shown)
+
+    assert steps == [
+        "ranked",
+        "shown asked",
+        "repeats checked against ['Rijksmuseum']",
+    ]
 
 
 def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
@@ -276,7 +306,7 @@ def test_places_are_checked_on_google_after_repeats_are_left_out(monkeypatch):
 
     monkeypatch.setattr(research, "open_places", fake_open_places)
 
-    items = research.research_section(ATTRACTIONS, LONDON, ["Rijksmuseum"])
+    items = research.research_section(ATTRACTIONS, LONDON, lambda: ["Rijksmuseum"])
 
     assert asked == {"titles": names[1:], "limit": 20, "with_photos": True}
     assert [i.title for i in items] == ["Place 3", "Place 4"]

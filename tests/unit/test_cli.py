@@ -43,7 +43,9 @@ def researched(monkeypatch):
     """Stub the research and record the sections researched, and for which city."""
     asked = []
 
-    def fake_research_section(section, city, shown=()):
+    def fake_research_section(section, city, shown=None):
+        if shown:
+            shown()
         asked.append((section.key, city.label()))
         return [Item("Rijksmuseum", "Dutch art.")] if section.key == "museums" else []
 
@@ -117,10 +119,9 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
 
     assert cli.main(["Amsterdam"]) == 0
 
-    # the others run together, in any order; attractions last (BR-012)
+    # all eight run together, in any order (NFR-020)
     keys = [key for key, _ in researched]
-    assert set(keys[:-1]) == OTHER_SECTIONS and len(keys) == 8
-    assert keys[-1] == "attractions"
+    assert sorted(keys) == sorted(OTHER_SECTIONS | {"attractions"})
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
     assert museums.items == [Item("Rijksmuseum", "Dutch art.")]
 
@@ -131,9 +132,11 @@ def test_the_other_sections_are_researched_together(monkeypatch, saved):
     stub_find_cities(monkeypatch, [AMSTERDAM])
     both_started = threading.Barrier(2, timeout=5)
 
-    def research_section(section, city, shown=()):
+    def research_section(section, city, shown=None):
         if section.key in ("museums", "sunset_spots"):
             both_started.wait()
+        if shown:
+            shown()
         return [Item(f"{section.key} item", "")]
 
     monkeypatch.setattr(cli, "research_section", research_section)
@@ -157,9 +160,11 @@ def test_the_overview_and_city_photos_run_with_the_sections(monkeypatch, saved):
         all_started.wait()
         return [CITY_PHOTO]
 
-    def research_section(section, city, shown=()):
+    def research_section(section, city, shown=None):
         if section.key == "museums":
             all_started.wait()
+        if shown:
+            shown()
         return []
 
     monkeypatch.setattr(cli, "write_overview", write_overview)
@@ -174,32 +179,56 @@ def test_the_overview_and_city_photos_run_with_the_sections(monkeypatch, saved):
     assert not museums.research_failed
 
 
-def test_attractions_start_after_every_other_section_finishes(monkeypatch, saved):
-    # BR-012: attractions need every other section's items.
+def test_attractions_start_before_the_other_sections_finish(monkeypatch, saved):
+    # NFR-020, AC-047: museums only finish once attractions have started.
     stub_find_cities(monkeypatch, [AMSTERDAM])
-    events = []
+    attractions_started = threading.Event()
 
-    def research_section(section, city, shown=()):
-        events.append(("start", section.key))
-        if section.key != "attractions":
-            time.sleep(0.05)  # give attractions a chance to start too early
-        events.append(("end", section.key))
-        return []
-
-    def research_food(section, city):
-        events.append(("start", "food"))
-        time.sleep(0.05)
-        events.append(("end", "food"))
+    def research_section(section, city, shown=None):
+        if section.key == "attractions":
+            attractions_started.set()
+        if section.key == "museums" and not attractions_started.wait(timeout=5):
+            raise TimeoutError("attractions haven't started")
+        if shown:
+            shown()
         return []
 
     monkeypatch.setattr(cli, "research_section", research_section)
-    monkeypatch.setattr(cli, "research_food", research_food)
 
     assert cli.main(["Amsterdam"]) == 0
 
-    attractions_start = events.index(("start", "attractions"))
-    ends = [events.index(("end", key)) for key in OTHER_SECTIONS]
-    assert all(end < attractions_start for end in ends)
+    failed = [s.section.key for s in saved[0].sections if s.research_failed]
+    assert failed == []
+
+
+def test_attractions_check_repeats_only_after_every_other_section_finishes(
+    monkeypatch, saved
+):
+    # BR-012, AC-047: the repeat check needs every other section's items.
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    finished = []
+    at_check = {}
+
+    def other_section(key):
+        time.sleep(0.05)  # still busy when attractions reach their check
+        finished.append(key)
+        return [Item(f"{key} item", "")]
+
+    def research_section(section, city, shown=None):
+        if not shown:
+            return other_section(section.key)
+        titles = shown()
+        at_check.update(finished=set(finished), titles=set(titles))
+        return []
+
+    monkeypatch.setattr(cli, "research_section", research_section)
+    monkeypatch.setattr(cli, "research_food", lambda s, c: other_section("food"))
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert at_check["finished"] == OTHER_SECTIONS
+    # tips don't count as shown
+    assert at_check["titles"] == {f"{key} item" for key in OTHER_SECTIONS - {"tips"}}
 
 
 def test_the_workers_are_set_in_config():
@@ -271,12 +300,13 @@ def test_items_without_a_photo_are_listed(monkeypatch, capsys, saved):
     def research_food(section, city):
         return [Item("Apple pie", "", restaurants=[Item("Winkel 43")])]
 
+    def research_section(section, city, shown=None):
+        if shown:
+            shown()
+        return found.get(section.key, [])
+
     monkeypatch.setattr(cli, "research_food", research_food)
-    monkeypatch.setattr(
-        cli,
-        "research_section",
-        lambda section, city, shown=(): found.get(section.key, []),
-    )
+    monkeypatch.setattr(cli, "research_section", research_section)
 
     assert cli.main(["Amsterdam"]) == 0
 
@@ -297,9 +327,11 @@ def test_failed_research_leaves_the_section_empty_and_is_listed(
     # AC-012: the other sections and the PDF still go ahead.
     stub_find_cities(monkeypatch, [AMSTERDAM])
 
-    def research_section(section, city, shown=()):
+    def research_section(section, city, shown=None):
         if section.key == "stadiums":
             raise RuntimeError("search service unavailable")
+        if shown:
+            shown()
         return [Item("Rijksmuseum", "Dutch art.")]
 
     monkeypatch.setattr(cli, "research_section", research_section)
@@ -324,15 +356,14 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
     }
     given = {}
 
-    def research_section(section, city, shown=()):
-        given[section.key] = list(shown)
+    def research_section(section, city, shown=None):
+        given[section.key] = shown() if shown else None
         return found.get(section.key, [Item("Dam Square", "")])
 
     monkeypatch.setattr(cli, "research_section", research_section)
 
     assert cli.main(["Amsterdam"]) == 0
 
-    assert list(given)[-1] == "attractions"
     assert given["attractions"] == [
         "Rijksmuseum",
         "LuminAir",
@@ -341,22 +372,22 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
         "Dam Square",  # neighborhoods
         "Dam Square",  # stadiums
     ]  # tips don't count as shown
-    assert all(shown == [] for key, shown in given.items() if key != "attractions")
+    assert all(shown is None for key, shown in given.items() if key != "attractions")
     sections = {s.section.key: s.items for s in saved[0].sections}
     # the same item may stay in both sunset spots and bars
     assert sections["sunset_spots"][0] == sections["bars"][0]
 
 
 def test_attractions_leave_out_dishes_and_restaurants(monkeypatch, saved):
-    # BR-012: food is researched before attractions, and counts as shown.
+    # BR-012: attractions wait for food too, which counts as shown.
     stub_find_cities(monkeypatch, [AMSTERDAM])
     given = {}
 
     def research_food(section, city):
         return [Item("Apple pie", "", restaurants=[Item("Winkel 43")])]
 
-    def research_section(section, city, shown=()):
-        given[section.key] = list(shown)
+    def research_section(section, city, shown=None):
+        given[section.key] = shown() if shown else None
         return []
 
     monkeypatch.setattr(cli, "research_food", research_food)
@@ -479,8 +510,10 @@ def test_the_summary_line_shows_the_time_and_each_services_answers(seconds, time
     )
 
 
-def research_that_looks_up_answers(section, city, shown=()):
+def research_that_looks_up_answers(section, city, shown=None):
     """Looks in the cache once, as the museums' search would."""
+    if shown:
+        shown()
     if section.key == "museums":
         cache.load("search", ["museums"])
     return []

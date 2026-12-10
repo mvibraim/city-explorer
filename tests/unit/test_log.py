@@ -53,7 +53,7 @@ def stubbed_run(monkeypatch, tmp_path):
     """`main` with the services stubbed, writing its files under tmp_path."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli, "find_cities", lambda name: [AMSTERDAM])
-    monkeypatch.setattr(cli, "research_section", lambda section, city, shown=(): [])
+    monkeypatch.setattr(cli, "research_section", lambda section, city, shown=None: [])
     monkeypatch.setattr(cli, "research_food", lambda section, city: [])
     monkeypatch.setattr(cli, "write_overview", lambda city: "About Amsterdam.")
     monkeypatch.setattr(cli, "city_photos", lambda city: [])
@@ -70,7 +70,9 @@ def test_a_failed_section_leaves_its_traceback_in_the_log(
     monkeypatch, capsys, stubbed_run
 ):
     # AC-030: the terminal shows one line; the log file has the whole traceback.
-    def research_section(section, city, shown=()):
+    def research_section(section, city, shown=None):
+        if shown:
+            shown()
         if section.key == "museums":
             fail()
         say(f"{section.heading} · 3 websites read")

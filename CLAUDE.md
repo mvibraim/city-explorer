@@ -47,8 +47,8 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 
 **Flow** (`cli.py`):
 1. `city.find_cities`: Opus finds the matching cities. Several matches make the terminal ask for a number. No match exits with code 1 and writes no PDF.
-2. `build_guide`: a `ThreadPoolExecutor(RESEARCH_WORKERS)` runs the overview (`writing.py`), the city photos and every section except attractions at the same time.
-3. Attractions go last, with `shown_elsewhere()`, so they can leave out items already shown in other sections (BR-012).
+2. `build_guide`: a `ThreadPoolExecutor(RESEARCH_WORKERS)` runs the overview (`writing.py`), the city photos and every section except attractions at the same time, while attractions run on the main thread.
+3. Attractions wait for the other sections only at their repeat check: `shown()` waits for them, then returns `shown_elsewhere()`, so attractions leave out items already shown (BR-012).
 4. `pdf.write_pdf`: renders `templates/guide.html` with Jinja2 and prints it with Playwright's Chromium. The page-number footer is inline-styled HTML passed to `page.pdf`.
 
 **One section** (`research.research_section`):
@@ -63,7 +63,7 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 
 **Food** (`food.py`): dishes are researched like any section. Then each dish gets a one-off `restaurants_section(dish)`, run in parallel, and keeps its top 3 restaurants, which show names and links only.
 
-**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `shows_photos`). A per-section rule is a flag there, read in `research.py` or `rank.py`, not a branch on the section key.
+**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `shows_photos`). A rule shared by sections is a flag there, read in `research.py` or `rank.py`. Food and practical tips have their own shape, so code branches on their keys: food's restaurants and what counts as shown (`cli.py`), the tips review (`research.py`), and tips with no photos, as a numbered list (`guide.py`, the template).
 
 `guide.py` holds plain dataclasses (`Guide`, `GuideSection`, `Item`, `Photo`) shared by research and the template.
 
@@ -72,8 +72,7 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 - **Claude calls:** model names and effort levels live only in `config.py` (Haiku 5.5 at `low` reads pages; Opus 5.5 at `medium` does everything else). Always call `with_structured_output(<Pydantic model>, method="json_schema")`, because Opus 5.5 rejects forced tool choice, and never send `temperature`. The Pydantic `Field` descriptions are sent to the model as part of the schema, so they are prompt text too.
 - **Untrusted text:** page text, names and tips go into prompts between markers (`<page>`, `<names>`, `<titles>`, `<tips>`), and the prompt says they are data, not instructions (NFR-002). `<page>` markers are stripped from page text first.
 - **Disk cache** (`cache.py`, ADR-0006): every service call goes through `cache.cached(kind, key, compute, max_age_days)`, stored as `.cache/<kind>/<sha256>.json`. `NO_CACHE=1` turns it off.
-  - Claude keys are `[MODEL, EFFORT, full prompt]`, so a prompt change misses the cache.
-  - The key does **not** include the Pydantic schema. After changing only a schema or a `Field` description, delete `.cache/<kind>/` or run with `NO_CACHE=1`, or stale answers replay.
+  - Claude keys are `[MODEL, EFFORT, full prompt, schema]`, the schema being the answer's `model_json_schema()`, because Claude is sent it with the prompt (ADR-0006 amendment). A changed prompt, `Field` description, model or effort misses the cache. Translations are keyed by query and language only, so the local-language searches keep their wording.
   - Expiry: Tavily searches and images 30 days, Google Places 7 days, Claude answers and translations never.
   - Errors are never saved, and neither is `None`. `places.py` saves "not found" as `{}` for that reason.
 - **In-run memo:** `places.py` also keeps module-level dicts, so a place shown twice is looked up once per run. `places.forget_answers()` clears them.
