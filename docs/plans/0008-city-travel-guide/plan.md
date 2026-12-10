@@ -122,7 +122,10 @@ This plan's requirements are kept here, not in the spec, because they are about 
 - **Commit:** `perf: research attractions alongside the other sections`
 
 ### S02: Report pages that fail to read
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10.
+  - 341 unit and 8 integration tests pass, and ruff is clean.
+  - Cached evals with `EVAL_RUNS=1`: 41 of 42, the one failure being the expected tips case. `.cache/` stayed at 2538 files.
 - **Covers:** NFR-021, AC-048, FR-026, NFR-007
 - **Depends on:** S01 (both change `research.py` and `tests/unit/test_research.py`)
 - **Branch:** `fix/0008-city-travel-guide-s02-failed-page-reads`

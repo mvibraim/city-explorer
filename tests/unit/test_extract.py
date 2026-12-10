@@ -52,11 +52,19 @@ def test_reads_pages_in_parallel_and_returns_one_list_per_page(monkeypatch):
     assert seen["schema"] is PageList
 
 
-def test_a_page_that_fails_gives_an_empty_list(monkeypatch):
-    stub_reader(monkeypatch, [RuntimeError("overloaded"), PageList(items=[RIJKS])])
+def test_a_page_that_fails_gives_none_and_says_so(monkeypatch, capsys, caplog):
+    # NFR-021, AC-048, NFR-007
+    error = RuntimeError("overloaded")
+    stub_reader(monkeypatch, [error, PageList(items=[RIJKS])])
     pages = [Page("https://a.com", "a"), Page("https://b.com", "b")]
 
-    assert extract.read_pages(pages, MUSEUMS, AMSTERDAM) == [[], [RIJKS]]
+    assert extract.read_pages(pages, MUSEUMS, AMSTERDAM) == [None, [RIJKS]]
+
+    assert capsys.readouterr().out.splitlines() == [
+        "Museums · page read failed: https://a.com: overloaded"
+    ]
+    [record] = [r for r in caplog.records if "page read failed" in r.getMessage()]
+    assert record.exc_info[1] is error  # the log holds the traceback
 
 
 def test_page_text_is_passed_as_data_between_markers(monkeypatch):
@@ -229,7 +237,7 @@ def test_pages_with_the_same_text_are_read_once_and_replay_the_same(
 
 def test_a_failed_read_is_not_saved(monkeypatch, disk_cache):
     stub_reader(monkeypatch, [RuntimeError("overloaded")])
-    assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[]]
+    assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [None]
 
     seen = stub_reader(monkeypatch, [PageList(items=[RIJKS])])
     assert extract.read_pages([PAGE_A], MUSEUMS, AMSTERDAM) == [[RIJKS]]

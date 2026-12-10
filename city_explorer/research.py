@@ -89,8 +89,10 @@ def research_section(
         # BR-018: only pages that name the namesake city's region or country
         pages = [p for p in new if city.page_is_about(p.text)]
         lists = read_pages(pages, section, city)
-        say(f'{section.heading} · {language} · "{query}" · {len(pages)} websites read')
-        sources += [Source(p.url, language, items) for p, items in zip(pages, lists)]
+        # NFR-021: a page that failed to read is neither counted nor ranked
+        read = [(p, items) for p, items in zip(pages, lists) if items is not None]
+        say(f'{section.heading} · {language} · "{query}" · {len(read)} websites read')
+        sources += [Source(p.url, language, items) for p, items in read]
     groups = group_names(sources, section, city)
     rules = {
         "drop_lgbt_venues": section.drops_lgbt_venues,

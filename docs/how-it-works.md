@@ -99,7 +99,9 @@ practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
 spec allows up to 15). A page found by two searches of a section is read once and counts
 once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
-order, and notes any place the page says has permanently closed. Attractions
+order, and notes any place the page says has permanently closed. A page that
+fails to read is named in the terminal with the error, and isn't counted as
+read. Attractions
 also cover what the city is famous for that few other places have, such as
 Amsterdam's coffeeshops. An attraction's description says what makes it
 special to the city when its page says so, such as the legal sex work in the
