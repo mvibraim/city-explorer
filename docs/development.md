@@ -184,6 +184,10 @@ Today an eval run costs about:
   service. With the default 3 runs and `NO_CACHE=1`, expect about 25 minutes
   and 135 Tavily searches. The Claude cost was not measured; run the evals with
   tracing on and read it in LangSmith.
+- grouping names (S04 of plan 0008): measured on 2026-12-10, the one Opus call
+  that groups the 821 names of Amsterdam's attractions took 84 seconds and
+  answered with 11.9 KB. When it also wrote out every name that stood alone, it
+  took 174 seconds and 38.7 KB.
 - photos from both sources (S20): measured on 2026-12-09 on top of a full
   cache, the Amsterdam guide made 7 more Tavily image searches, for the items
   with fewer than 3 photos, and no Google Places search, because the web filled

@@ -100,6 +100,31 @@ def test_prompt_groups_one_activity_under_its_different_names(monkeypatch):
     assert "bike rental, bike tour and cycling" in seen["prompt"]
 
 
+def test_prompt_asks_only_for_groups_of_two_or_more(monkeypatch):
+    # NFR-022, AC-049
+    seen = stub_writer(monkeypatch, NameGroups(groups=[]))
+
+    group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM)
+
+    assert "List only groups of two or more names" in seen["prompt"]
+    assert "exactly one group" not in seen["prompt"]
+
+
+def test_a_name_in_no_group_is_left_out_of_the_map(monkeypatch):
+    # AC-049: ranking then keeps the page reader's names for it
+    nine = NameGroup(
+        english_name="The Nine Streets",
+        local_name="De Negen Straatjes",
+        members=[1, 3],
+    )
+    stub_writer(monkeypatch, NameGroups(groups=[nine]))
+
+    groups = group_names(SOURCES, NEIGHBORHOODS, AMSTERDAM)
+
+    assert name_key(item("Jordaan")) not in groups
+    assert len(groups) == 2
+
+
 STADIUMS = next(s for s in SECTIONS if s.key == "stadiums")
 TOUR_RULE = "A stadium and its tour"
 

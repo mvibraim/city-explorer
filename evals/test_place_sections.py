@@ -132,7 +132,8 @@ def test_one_activity_under_different_names_is_one_group():
     bike = {groups[name_key(named(n))] for n in ("bike rental", "bike tour", "cycling")}
     bike.add(groups[name_key(named("fietsverhuur"))])
     assert len(bike) == 1, groups
-    assert groups[name_key(named("Vondelpark"))] not in bike
+    # a name that means no other is in no group (NFR-022)
+    assert groups.get(name_key(named("Vondelpark"))) not in bike
 
 
 def test_same_as_shown_finds_a_repeat_under_another_name():
@@ -168,7 +169,7 @@ def test_a_stadium_and_its_tour_are_one_group():
     assert len(arena) == 1, groups
     [name] = arena
     assert "tour" not in name.english.lower(), groups  # named after the stadium
-    assert groups[name_key(named("Olympic Stadium"))] != name, groups
+    assert groups.get(name_key(named("Olympic Stadium"))) != name, groups
 
 
 STADIUM_PAGE = """Football in Amsterdam

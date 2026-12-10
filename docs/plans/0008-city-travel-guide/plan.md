@@ -181,7 +181,17 @@ This plan's requirements are kept here, not in the spec, because they are about 
 - **Commit:** `refactor: ask Opus through one cached helper`
 
 ### S04: Ask Opus only for groups of two or more names
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10.
+  - 343 unit and 8 integration tests pass, and ruff is clean.
+  - Single-name groups removed from the saved answers (check 1): 1 of 105 top titles changes, "BIMHUIS" to "Bimhuis".
+  - The Amsterdam attractions grouping (check 2), 821 names:
+    - `main`: 438 groups, 304 of them with one name, 38.7 KB, 174 s.
+    - Branch: 127 groups, none with one name, 11.9 KB, 84 s.
+  - The three fixed-input grouping evals (check 3): 3 of 3.
+  - Cached evals with `EVAL_RUNS=1` (check 4): 42 of 42, the tips case included, in 2 min 53 s. A replay afterwards also passed 42 of 42.
+  - New files in `.cache/` from check 4: `page_reads` 35, `name_groups` 18, `place-photos` 6, `places` 4, `images` 2, `search` 2, `tips_review` 2, `same_as_shown` 1, `translation` 1.
+  - Amsterdam has the same 10 dishes. "Herring" is now "Raw herring", and "Croquettes" is now "Croquette".
 - **Covers:** NFR-022, AC-049, BR-003, BR-010, BR-013
 - **Depends on:** S03 (both change `names.py`)
 - **Branch:** `perf/0008-city-travel-guide-s04-groups-of-two-or-more`
