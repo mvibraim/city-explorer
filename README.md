@@ -127,7 +127,7 @@ costs less and takes less time.
 ## Built with CodeHelm
 
 This project was built with the [CodeHelm](https://github.com/mvibraim/codehelm)
-plugin for Claude Code, in its spec → plan → tasks → audit flow, with one
+plugin for Claude Code, in its specify → plan-tasks → implement → audit flow, with one
 reviewed pull request per task. You can read the
 [spec](docs/specs/city-travel-guide.md), the [plans](docs/plans/) and the
 [design decisions](docs/adr/).
