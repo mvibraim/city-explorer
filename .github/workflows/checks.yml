@@ -75,7 +75,13 @@ jobs:
       - run: uv sync --frozen
       # --with-deps also installs the Linux libraries and fonts that Chromium
       # needs to print the PDF (ADR-0004).
-      - run: uv run playwright install --with-deps chromium
+      # It normally takes about 20 s, but on main it once failed in 2 s and once
+      # hung for 10 minutes. So each try is stopped after 120 s, and a failed
+      # one is tried once more. timeout-minutes is the backstop.
+      - run: |
+          timeout 120 uv run playwright install --with-deps chromium ||
+            timeout 120 uv run playwright install --with-deps chromium
+        timeout-minutes: 5
       - run: uv run pytest tests/integration
 
   build:

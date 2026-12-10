@@ -148,7 +148,8 @@ Choices shared by every job in `.github/workflows/checks.yml`:
 - **Commit:** `docs: require the checks before merging`
 
 ### S05: Retry the Chromium install once
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** local checks passed on 2026-12-10: all test commands, `actionlint` on the workflow, and the step's retry logic rehearsed in `bash -e` with stand-in commands (a stalled or failed first try runs the second; two failures fail the step). The two extra checks need GitHub, so they have not run yet: they follow once the pull request is open.
 - **Covers:** NFR-010, AC-037 (audit finding 2)
 - **Depends on:** none (`main` at `bf01ff1`)
 - **Branch:** `ci/0006-city-travel-guide-ci-s05-retry-chromium-install`
