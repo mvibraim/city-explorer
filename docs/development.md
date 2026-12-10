@@ -219,14 +219,14 @@ to `main` (`.github/workflows/checks.yml`, ADR-0012):
 | Lint | `uv run ruff check --output-format=github .` |
 | Format | `uv run ruff format --check .` |
 | Unit tests | `uv run pytest tests/unit` |
-| Integration tests | `uv run playwright install --with-deps chromium`, then `uv run pytest tests/integration` |
+| Integration tests | `uv run playwright install --with-deps chromium` (up to two tries of 120 s each), then `uv run pytest tests/integration` |
 | Build | `uv lock --check`, then `uv build` |
 | Dependencies | `uv audit --preview-features audit-command` |
 
 The checks need no API key, and the tests stub every service, so they cost
 nothing. Integration tests downloads Chromium (about 150 MB) on each run, to
-print a real PDF. If Build fails on `uv lock --check`, run `uv lock` and commit
-`uv.lock`.
+print a real PDF. If that install fails or stalls, it is tried once more. If
+Build fails on `uv lock --check`, run `uv lock` and commit `uv.lock`.
 
 Dependencies fails when a package in `uv.lock` has a known vulnerability. It can
 fail on a pull request that didn't change the dependencies, because a new
@@ -235,7 +235,10 @@ advisory was published. Then merge Dependabot's update first, or run
 
 Dependabot (`.github/dependabot.yml`) checks for new versions every week. It
 opens at most one pull request for the Python dependencies and one for the
-GitHub Actions, and both run the same checks.
+GitHub Actions, and both run the same checks. It waits until a release is 3 days
+old, its default cooldown, so a check can find nothing although a newer version
+exists. Security updates don't wait, and they open one pull request per package,
+because the groups cover version updates only.
 
 The evals don't run on GitHub, because they need the keys and cost money. Run
 them on your machine.
