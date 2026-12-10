@@ -10,9 +10,9 @@ from pathlib import Path
 import pypdfium2
 from playwright.sync_api import sync_playwright
 
-# The opening, then the first page of attractions, food, museums, sunset spots
-# and bars, and the page with the soccer stadiums.
-PAGES = [1, 2, 5, 7, 8, 9, 12]
+# The opening, then the first page of attractions, food, museums, sunset spots,
+# bars and neighborhoods, and the page with the soccer stadiums.
+PAGES = [1, 2, 5, 7, 8, 9, 11, 12]
 WIDTH = 900  # sharp enough to read the photo credits, and small to download
 IMAGES = Path(__file__).parent.parent / "docs" / "images"
 

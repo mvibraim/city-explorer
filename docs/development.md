@@ -268,7 +268,7 @@ Under **Settings > General > Social preview**, upload
 
 ## Refresh the README images
 
-The README shows pages 1, 2, 5, 7, 8, 9 and 12 of an Amsterdam guide. `guides/` is
+The README shows pages 1, 2, 5, 7, 8, 9, 11 and 12 of an Amsterdam guide. `guides/` is
 ignored by Git, so make the PDF first, which calls the services like any run:
 
 ```
