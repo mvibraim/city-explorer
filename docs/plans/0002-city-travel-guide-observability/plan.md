@@ -1,7 +1,8 @@
-# Plan: city-travel-guide-observability
+# Plan: 0002-city-travel-guide-observability
 
 Approved: 2026-12-09 at commit `b041d3a` (first approved at `a65e69f`)
-Sources: `docs/specs/city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09. Amended on 2026-12-09, approved by the engineer, for the drift after the local-highlights, section-limits, any-city and CI plans merged. Amended again on 2026-12-09, after S03, to add S05 (agent environments), approved by the engineer. S05 reviewed and amended the same day, approved by the engineer: ADR-0013, a session's environment set with `$env:`, a unit test on `.env.example`, a check for a bad setting, and S05 after S04.
+Renamed: from `city-travel-guide-observability` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-observability/<task-id>` commits keep the old name.
+Sources: `docs/specs/0001-city-travel-guide.md` (unchanged) and the engineer's request of 2026-12-09. Amended on 2026-12-09, approved by the engineer, for the drift after the local-highlights, section-limits, any-city and CI plans merged. Amended again on 2026-12-09, after S03, to add S05 (agent environments), approved by the engineer. S05 reviewed and amended the same day, approved by the engineer: ADR-0013, a session's environment set with `$env:`, a unit test on `.env.example`, a check for a bad setting, and S05 after S04.
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
@@ -14,8 +15,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - Build / lint: `uv run ruff check .`, `uv run ruff format --check .`, `uv lock --check` and `uv build`
 - Evals: `uv run pytest evals`, each case passing 1 of 1 runs with the cache on (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`).
   - This plan changes no prompt, so the run replays from the cache: no Claude, Tavily or Google call, free, about 1–2 minutes.
-  - Expect 41 of 42. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. Any other failure sets the task to `BLOCKED`.
-  - At audit, run the same cached command. The uncached 3-of-3 run (NFR-003) belongs to the `city-travel-guide` audit, because this plan doesn't change what the AI does.
+  - Expect 41 of 42. `test_amsterdam_tips_are_practical_specific_and_varied[run1]` fails from the cache, as the engineer accepted in S24–S26 of `0001-city-travel-guide`. Any other failure sets the task to `BLOCKED`.
+  - At audit, run the same cached command. The uncached 3-of-3 run (NFR-003) belongs to the `0001-city-travel-guide` audit, because this plan doesn't change what the AI does.
   - With tracing on, an eval run also sends traces to LangSmith: one per Amsterdam guide, plus one per top-level traced step or Claude call in the fixed-input cases. S01 records the number.
 
 Each task's pull request also passes the seven required checks on GitHub: Lint, Format, Unit tests, Integration tests, Build, Dependencies and CodeQL. They run with no keys and no `.env` (ADR-0012).
@@ -269,4 +270,4 @@ Each task's pull request also passes the seven required checks on GitHub: Lint, 
 - **Agent addressing is in beta** (S05, ADR-0013): LangSmith may not offer it in every workspace, and it may change. A Dependabot update that changes it fails S05's unit test. Going back means restoring `LANGSMITH_PROJECT` in `.env`.
 - **A wrong destination traces nothing** (S05): `LANGSMITH_PROJECT` beside the agent variables, only one of the two, or an unknown environment. LangSmith warns in the terminal, and the guide is still written. S05's unit test guards `.env.example`, not the engineer's own `.env`.
 - **Old traces** (S05) stay in the `city-explorer` project.
-- **The cached tips failure** stays in every task's eval run, because the cache replays the same tips. It is checked by the `city-travel-guide` audit with `NO_CACHE=1`.
+- **The cached tips failure** stays in every task's eval run, because the cache replays the same tips. It is checked by the `0001-city-travel-guide` audit with `NO_CACHE=1`.

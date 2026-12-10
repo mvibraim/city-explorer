@@ -1,6 +1,6 @@
 # ADR-0002: Use Python 3.15, LangChain and two Claude models
 
-Status: Accepted · Date: 2026-12-07 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Accepted · Date: 2026-12-07 · Plan: `docs/plans/0001-city-travel-guide/plan.md`
 
 ## Context
 The engineer prefers Python and LangChain and is learning to build agents by reviewing the code, so the code must stay plain and short. A guide reads about 550 web pages (FR-024–FR-026, two languages, eight sections plus restaurants per food), so page reading dominates cost and time. Only a few calls need stronger judgment or writing: finding the city (FR-002), merging names (BR-003, BR-010), and writing the overview (FR-005, NFR-001) and tips (FR-018). As of 2026-12-07, every planned dependency publishes Windows wheels for Python 3.15.

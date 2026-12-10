@@ -1,7 +1,8 @@
-# Plan: city-travel-guide-local-highlights
+# Plan: 0003-city-travel-guide-local-highlights
 
 Approved: 2026-12-09 at commit `4de5eb001c552206cb0cf63cdbe3110acb972e2d`
-Sources: `docs/specs/city-travel-guide.md` (FR-010 amended, BR-015, AC-032 and A-038 added by this plan) and the engineer's request of 2026-12-09
+Renamed: from `city-travel-guide-local-highlights` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-local-highlights/<task-id>` commits keep the old name.
+Sources: `docs/specs/0001-city-travel-guide.md` (FR-010 amended, BR-015, AC-032 and A-038 added by this plan) and the engineer's request of 2026-12-09
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
@@ -21,7 +22,7 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
 - Build / lint: `uv run ruff check .` and `uv run ruff format --check .`
 - Evals: `uv run pytest evals`. They call the real services with the keys in `.env` and spend credits.
   - **In each task:** run them with `EVAL_RUNS=1` and the cache on (PowerShell: `$env:EVAL_RUNS=1; uv run pytest evals`), each case passing 1 of 1 runs. Only the steps the task changed call the services again, because a changed search or prompt misses the cache (ADR-0006).
-    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. This plan doesn't change tips research.
+    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `0001-city-travel-guide`. This plan doesn't change tips research.
     - Any other failure sets the task to `BLOCKED`.
   - **At audit:** run them with `NO_CACHE=1` and the default `EVAL_RUNS=3` (PowerShell: `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`), each case passing 3 of 3 runs (NFR-003).
     - Estimate: about 35 minutes, 135 Tavily searches and roughly $6–10.
@@ -136,4 +137,4 @@ This plan covers FR-010, FR-014, BR-015, AC-003 (attractions and sunset spots), 
 - **Longer descriptions** (S03): the new sentence may make attraction descriptions longer, so the cards take more room. The reader still writes one or two sentences (`ExtractedItem.description`).
 - **Overfitting to Amsterdam** (Q-003): the searches and guidance name no item, but they are checked on Amsterdam only. The engineer chose no second-city check (2026-12-09).
 - **Cache expiry:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A task's eval run after 2026-12-16 asks Google again, about $1 per guide. The cached Tavily searches last until 2027-01-07.
-- **The observability plan** (`city-travel-guide-observability`) is approved and not started. It changes different files; only the README may conflict. Either plan can go first.
+- **The observability plan** (`0002-city-travel-guide-observability`) is approved and not started. It changes different files; only the README may conflict. Either plan can go first.

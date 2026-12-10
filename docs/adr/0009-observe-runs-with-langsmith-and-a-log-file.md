@@ -1,13 +1,13 @@
 # ADR-0009: Observe runs with LangSmith traces and a local log file
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide-observability/plan.md`
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0002-city-travel-guide-observability/plan.md`
 
 ## Context
 The engineer wants to see what happens when the agent runs, with logs and metrics, to debug problems. Today the only record is the terminal's progress lines.
 - A failed step prints one line with the error's message and loses its traceback (`cli.py:51`).
 - Nothing is kept after the terminal closes.
 - The Claude cost per guide was never measured (README, "Evals"; Q-002).
-- The cause of the tips eval failure accepted in S24 of `city-travel-guide` was never found, because the reviewer's answer couldn't be seen.
+- The cause of the tips eval failure accepted in S24 of `0001-city-travel-guide` was never found, because the reviewer's answer couldn't be seen.
 
 Several facts shape the choice:
 - `langsmith` 0.16.9 is already installed through LangChain (ADR-0002), and LangChain sends each Claude call and Tavily search to LangSmith when tracing is on.

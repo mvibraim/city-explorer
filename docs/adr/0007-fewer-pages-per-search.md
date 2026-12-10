@@ -1,6 +1,6 @@
 # ADR-0007: Read 10 pages per search, and 6 for a dish's restaurants
 
-Status: Accepted · Date: 2026-12-08 · Plan: `docs/plans/city-travel-guide/plan.md`
+Status: Accepted · Date: 2026-12-08 · Plan: `docs/plans/0001-city-travel-guide/plan.md`
 
 ## Context
 Every search reads up to 15 pages, the most FR-024 allows. A guide makes 20 section searches and 20 restaurant searches (10 dishes, in English and the local language), so Haiku reads up to about 600 pages, half of them only to pick 3 restaurants per dish. The S09 eval run ran out of Anthropic credits on 2026-12-08. An earlier plan measured fewer pages on cached data before cutting. That task was dropped, because it needed the cache (S11–S14) first.

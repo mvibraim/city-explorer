@@ -1,7 +1,8 @@
-# Plan: city-travel-guide-any-city
+# Plan: 0005-city-travel-guide-any-city
 
 Approved: 2026-12-09 at commit `62483693132e3858ef06b47e77f6f08ef443d211` (amended twice for the blocked S01: only pages that name the city's region or country are read, BR-018)
-Sources: `docs/specs/city-travel-guide.md` (FR-002, FR-025 and AC-034 amended; BR-016 to BR-018, AC-033 to AC-036 and A-040 to A-044 added by this plan), the review of 2026-12-09 that checked whether the agent works for any city, and the engineer's request of 2026-12-09
+Renamed: from `city-travel-guide-any-city` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-any-city/<task-id>` commits keep the old name.
+Sources: `docs/specs/0001-city-travel-guide.md` (FR-002, FR-025 and AC-034 amended; BR-016 to BR-018, AC-033 to AC-036 and A-040 to A-044 added by this plan), the review of 2026-12-09 that checked whether the agent works for any city, and the engineer's request of 2026-12-09
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
@@ -29,7 +30,7 @@ This plan covers FR-002, FR-025, BR-009, BR-014, BR-016, BR-017, BR-018, AC-010,
 - Build / lint: `uv run ruff check .` and `uv run ruff format --check .`
 - Evals: `uv run pytest evals`. They call the real services with the keys in `.env` and spend credits.
   - **In each task:** first run the city evals alone (`$env:EVAL_RUNS=1; uv run pytest evals/test_city.py`), a few Opus calls and a few cents. Then run every eval with `EVAL_RUNS=1` and the cache on (`$env:EVAL_RUNS=1; uv run pytest evals`), each case passing 1 of 1 runs.
-    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `city-travel-guide`. This plan doesn't change tips research.
+    - Expect `test_amsterdam_tips_are_practical_specific_and_varied[run1]` to fail from the cache, as the engineer accepted in S24–S26 of `0001-city-travel-guide`. This plan doesn't change tips research.
     - Any other failure sets the task to `BLOCKED`.
   - **The Amsterdam check, in each task:** count the files in `.cache/`, leaving out `.cache/cities/`, before and after the full eval run. The count must not change. A new file means one of Amsterdam's searches or prompts changed, which this plan must not do. If it changes, set the task to `BLOCKED` and list the new files' kinds.
   - **At audit:** run the city evals with `NO_CACHE=1` and the default `EVAL_RUNS=3` (`$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals/test_city.py`), each case passing 3 of 3 runs. That is about 30 Opus calls, under $1.
@@ -167,4 +168,4 @@ This plan covers FR-002, FR-025, BR-009, BR-014, BR-016, BR-017, BR-018, AC-010,
 - **Non-Latin names may still miss Google** (S03). Google may write a name in one script and the page reader in another, such as a romanized name against a Japanese entry. Those items still show without a link, as BR-009 asks.
 - **Overfitting to Amsterdam** (Q-003): this plan makes the code city-agnostic where review found it wasn't, but only the diagnostics and the city evals look at other cities. No eval builds a guide for one.
 - **Cache expiry:** the cached Google answers were saved on 2026-12-09 and expire after 7 days. A task's eval run after 2026-12-16 asks Google again, about $1 per guide. This doesn't add files, so the Amsterdam check still holds.
-- **The observability plan** (`city-travel-guide-observability`) is approved and not started. It changes different files; only the README may conflict. Either plan can go first.
+- **The observability plan** (`0002-city-travel-guide-observability`) is approved and not started. It changes different files; only the README may conflict. Either plan can go first.

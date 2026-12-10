@@ -1,6 +1,6 @@
 # ADR-0012: Check every pull request with GitHub Actions, without keys or paid services
 
-Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/city-travel-guide-ci/plan.md`
+Status: Accepted · Date: 2026-12-09 · Plan: `docs/plans/0006-city-travel-guide-ci/plan.md`
 
 ## Context
 The repository has no CI. Ruff, the unit tests, the integration test and the build run only on the engineer's machine, and only when someone remembers. Nothing stops a pull request that fails them from merging into `main` (NFR-009, NFR-011).

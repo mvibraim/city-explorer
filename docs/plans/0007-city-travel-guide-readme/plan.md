@@ -1,6 +1,7 @@
-# Plan: city-travel-guide-readme
+# Plan: 0007-city-travel-guide-readme
 
 Approved: 2026-12-10 at commit `db73124a9f2c08a33e0fea7df02a2e20aaacf053`
+Renamed: from `city-travel-guide-readme` on 2026-12-10, when CodeHelm 4.9.0 began numbering plans. Its task branches and `Task: city-travel-guide-readme/<task-id>` commits keep the old name.
 Sources: the engineer's request of 2026-12-09 ("mention that was created using codehelm plugin, with a link to the repo; simplify it and shows images from amsterdam guide, as example, to be easy to understand and eye catch; suggest logos and social logos, add a logo in the readme") and their answers of 2026-12-10:
 - Details move to `docs/` (1A).
 - The Amsterdam pages show with their photos and credits, food pages included (2A).
@@ -8,7 +9,7 @@ Sources: the engineer's request of 2026-12-09 ("mention that was created using c
 - Social preview concept 1, fanned pages, not in CodeHelm's style (4).
 - All proposed requirements approved (5).
 
-`docs/specs/city-travel-guide.md` is unchanged.
+`docs/specs/0001-city-travel-guide.md` is unchanged.
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
 ## Goal
@@ -69,7 +70,7 @@ This plan's requirements are kept here, not in the spec, because they serve read
       - names are grouped and rankings combined;
       - traps, closed places and repeats are left out;
       - photos and links come from Google Maps and the web.
-    - "Built with CodeHelm": the project was built with the [CodeHelm](https://github.com/mvibraim/codehelm) plugin for Claude Code, in its spec → plan → tasks → audit flow, one reviewed pull request per task. It links `docs/specs/city-travel-guide.md`, `docs/plans/` and `docs/adr/`.
+    - "Built with CodeHelm": the project was built with the [CodeHelm](https://github.com/mvibraim/codehelm) plugin for Claude Code, in its spec → plan → tasks → audit flow, one reviewed pull request per task. It links `docs/specs/0001-city-travel-guide.md`, `docs/plans/` and `docs/adr/`.
     - "Docs": a short list linking `docs/how-it-works.md`, `docs/development.md`, the spec, the plans and the ADRs.
   - **`docs/adr/0014-short-readme-details-in-docs.md`:** already written with this plan.
 - **Extra checks:**
