@@ -16,6 +16,22 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
 - Links to Google Maps and, when a place's website names one, to Instagram.
   Each dish lists its top 3 restaurants.
 
+## Example guide
+
+<p align="center">
+  <a href="docs/images/amsterdam-page-1.jpg"><img src="docs/images/amsterdam-page-1.jpg" width="110" alt="The first page: an overview of Amsterdam and 3 photos"></a>
+  <a href="docs/images/amsterdam-page-2.jpg"><img src="docs/images/amsterdam-page-2.jpg" width="110" alt="The first page of touristic attractions"></a>
+  <a href="docs/images/amsterdam-page-5.jpg"><img src="docs/images/amsterdam-page-5.jpg" width="110" alt="The first page of food"></a>
+  <a href="docs/images/amsterdam-page-7.jpg"><img src="docs/images/amsterdam-page-7.jpg" width="110" alt="The first page of museums"></a>
+  <a href="docs/images/amsterdam-page-8.jpg"><img src="docs/images/amsterdam-page-8.jpg" width="110" alt="The first page of sunset spots"></a>
+  <a href="docs/images/amsterdam-page-9.jpg"><img src="docs/images/amsterdam-page-9.jpg" width="110" alt="The first page of bars, parties, concerts and festivals"></a>
+  <a href="docs/images/amsterdam-page-12.jpg"><img src="docs/images/amsterdam-page-12.jpg" width="110" alt="The page of soccer stadiums"></a>
+</p>
+<p align="center">
+  <sub>Example: pages of the Amsterdam guide of 9 December 2026. Click one to enlarge it.<br>
+  Photos belong to the people and sites credited under them.</sub>
+</p>
+
 ## Setup
 
 You need [uv](https://docs.astral.sh/uv/). Python 3.15 needs a recent uv, so

@@ -81,25 +81,25 @@ This plan's requirements are kept here, not in the spec, because they serve read
 - **Commit:** `docs: shorten the README and move the details to docs`
 
 ### S02: Show pages of the Amsterdam guide in the README
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Covers:** NFR-016, NFR-019, AC-044 (the images), AC-046 (image sizes)
 - **Depends on:** S01
 - **Branch:** `docs/city-travel-guide-readme-s02-amsterdam-pages`
 - **Scope:**
   - **`scripts/readme_images.py` (new, about 25 lines):**
-    - It takes the PDF path and renders pages 1, 4, 5 and 6 with pypdfium2.
+    - It takes the PDF path and renders pages 1, 2, 5, 7, 8, 9 and 12 with pypdfium2.
     - It writes them as `docs/images/amsterdam-page-1.jpg` and so on, 900 px wide, JPEG quality 85, using Pillow, which is already a dependency.
     - It runs as `uv run --with pypdfium2 python scripts/readme_images.py guides/amsterdam-2026-12-09.pdf`.
-    - The page numbers are a constant at the top, with a comment saying why those pages: the opening, attraction cards, the start of food and food with "Where to try it".
+    - The page numbers are a constant at the top, with a comment saying why those pages: the opening, the first page of attractions, food, museums, sunset spots and bars, and the page with the soccer stadiums (engineer's change, 2026-12-10).
   - **`README.md`:**
-    - Right under the pitch, a 2×2 grid of the four pages: opening and attractions, then the two food pages. Each is an `<img>` at about 49% width, linked to its full-size file.
-    - Under the grid, one line: "From the Amsterdam guide of 9 December 2026. Photos belong to the people and sites credited under them."
+    - In an "Example guide" section between "What you get" and "Setup", one row of thumbnails of the seven pages, in that order. Each is an `<img>` 110 px wide, linked to its full-size file. They are an example that catches the eye, not something to read in place (engineer's change, 2026-12-10).
+    - Under the row, one line: "Example: pages of the Amsterdam guide of 9 December 2026. Click one to enlarge it. Photos belong to the people and sites credited under them." It is small and centered.
     - The README stays at most 150 lines.
   - **`docs/development.md`:** a "Refresh the README images" section with the command, and a note that `guides/` is ignored by Git, so the PDF has to be made first with `uv run city-explorer Amsterdam`.
 - **Extra checks:**
   1. Run the script on `guides/amsterdam-2026-12-09.pdf`. Each image is under 300 KB. If one isn't, lower the quality to 80 and record that.
   2. Open each image: the credit lines under the photos and the rank numbers can be read at full size.
-  3. View the README rendered, in VS Code's preview or on the pushed branch on GitHub. The grid shows two images per row, and each opens its full-size file.
+  3. View the README rendered, in VS Code's preview or on the pushed branch on GitHub. The seven images show in one row, and each opens its full-size file.
 - **Commit:** `docs: show pages of the Amsterdam guide in the README`
 
 ### S03: Add the logo and the social preview
