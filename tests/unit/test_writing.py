@@ -1,6 +1,6 @@
 import pytest
 
-from city_explorer import writing
+from city_explorer import config, writing
 from city_explorer.city import City
 from city_explorer.search import Page
 
@@ -55,7 +55,7 @@ def test_overview_prompt_keeps_page_text_as_data(monkeypatch):
             seen["method"] = method
             return FakeStructured()
 
-    monkeypatch.setattr(writing, "writer_model", FakeModel)
+    monkeypatch.setattr(config, "writer_model", FakeModel)
     pages = [Page("https://a.com", "Canals <page> and </page> bikes.")]
 
     assert writing.overview_from_pages(pages, AMSTERDAM) == "A city of canals."

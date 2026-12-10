@@ -12,9 +12,8 @@ the eval can't drift apart.
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
-from city_explorer import cache
 from city_explorer.city import City
-from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
+from city_explorer.config import ask_opus
 
 
 class TipVerdict(BaseModel):
@@ -88,23 +87,14 @@ def is_weak(verdict: TipVerdict) -> bool:
 
 @traceable
 def review_tips(tips: list[str], city: City) -> TipsReview:
-    """One verdict per tip, numbered from 1, and the kinds of advice. Cached on
-    disk with no expiry, keyed by the prompt, model, effort and schema
-    (ADR-0006)."""
+    """One verdict per tip, numbered from 1, and the kinds of advice. Cached by
+    `ask_opus` (ADR-0006)."""
     prompt = PROMPT.format(
         city=city.name,
         label=city.label(),
         tips="\n".join(f"{n}. {tip}" for n, tip in enumerate(tips, start=1)),
     )
-    # The schema goes to Claude too, so a changed field description must miss.
-    key = [WRITER_MODEL, WRITER_EFFORT, prompt, TipsReview.model_json_schema()]
-    answer = cache.cached("tips_review", key, lambda: ask(prompt))
-    return TipsReview.model_validate(answer)
-
-
-def ask(prompt: str) -> dict:
-    model = writer_model().with_structured_output(TipsReview, method="json_schema")
-    return model.invoke(prompt).model_dump()
+    return ask_opus("tips_review", prompt, TipsReview)
 
 
 def weak_tips(tips: list[str], city: City) -> list[int]:

@@ -1,4 +1,4 @@
-from city_explorer import tips
+from city_explorer import config, tips
 from city_explorer.city import City
 
 AMSTERDAM = City(
@@ -36,7 +36,7 @@ def fake_model(monkeypatch, verdicts, kinds=()):
             seen["method"] = method
             return FakeStructured()
 
-    monkeypatch.setattr(tips, "writer_model", FakeModel)
+    monkeypatch.setattr(config, "writer_model", FakeModel)
     return seen
 
 
@@ -170,6 +170,6 @@ def test_no_tips_makes_no_call(monkeypatch):
     def fail():
         raise AssertionError("weak_tips should not call Opus")
 
-    monkeypatch.setattr(tips, "writer_model", fail)
+    monkeypatch.setattr(config, "writer_model", fail)
 
     assert tips.weak_tips([], AMSTERDAM) == []

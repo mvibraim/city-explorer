@@ -9,9 +9,8 @@ them. Page text is untrusted (NFR-002): it goes into the prompt as data between
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
-from city_explorer import cache
 from city_explorer.city import City
-from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
+from city_explorer.config import ask_opus
 from city_explorer.log import say
 from city_explorer.search import Page, search_pages
 
@@ -43,20 +42,13 @@ def page_block(page: Page) -> str:
 
 
 def overview_from_pages(pages: list[Page], city: City) -> str:
-    """One Opus call that writes the overview from the pages. Cached on disk
-    with no expiry, keyed by the prompt, model, effort and schema (ADR-0006)."""
+    """One Opus call that writes the overview from the pages. Cached by
+    `ask_opus` (ADR-0006)."""
     prompt = PROMPT.format(
         label=city.label(),
         pages="\n\n".join(page_block(page) for page in pages),
     )
-    # The schema goes to Claude too, so a changed field description must miss.
-    key = [WRITER_MODEL, WRITER_EFFORT, prompt, Overview.model_json_schema()]
-    return cache.cached("overview", key, lambda: ask(prompt))
-
-
-def ask(prompt: str) -> str:
-    model = writer_model().with_structured_output(Overview, method="json_schema")
-    return model.invoke(prompt).text
+    return ask_opus("overview", prompt, Overview).text
 
 
 @traceable

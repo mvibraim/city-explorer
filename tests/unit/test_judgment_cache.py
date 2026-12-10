@@ -5,7 +5,7 @@ changed prompt calls Opus again."""
 import pytest
 from pydantic import Field
 
-from city_explorer import city, names, tips, writing
+from city_explorer import city, config, names, tips, writing
 from city_explorer.city import City, CityMatches
 from city_explorer.extract import ExtractedItem
 from city_explorer.names import NameGroup, NameGroups, Repeats
@@ -35,8 +35,8 @@ def disk(disk_cache):
     return disk_cache
 
 
-def counting_writer(monkeypatch, module, answer):
-    """Stub Opus in `module`; returns the list of prompts it was sent."""
+def counting_writer(monkeypatch, answer):
+    """Stub Opus; returns the list of prompts it was sent."""
     prompts = []
 
     class FakeStructured:
@@ -48,7 +48,7 @@ def counting_writer(monkeypatch, module, answer):
         def with_structured_output(self, schema, method):
             return FakeStructured()
 
-    monkeypatch.setattr(module, "writer_model", FakeModel)
+    monkeypatch.setattr(config, "writer_model", FakeModel)
     return prompts
 
 
@@ -59,7 +59,7 @@ def item(name):
 
 
 def test_find_cities_is_cached(monkeypatch):
-    prompts = counting_writer(monkeypatch, city, CityMatches(cities=[AMSTERDAM]))
+    prompts = counting_writer(monkeypatch, CityMatches(cities=[AMSTERDAM]))
 
     assert city.find_cities("Amsterdam") == [AMSTERDAM]
     assert city.find_cities("Amsterdam") == [AMSTERDAM]
@@ -73,7 +73,7 @@ def test_group_names_is_cached(monkeypatch):
     answer = NameGroups(
         groups=[NameGroup(english_name="Jordaan", local_name="Jordaan", members=[1])]
     )
-    prompts = counting_writer(monkeypatch, names, answer)
+    prompts = counting_writer(monkeypatch, answer)
     sources = [Source("https://a.com", "English", [item("Jordaan")])]
 
     expected = {name_key(item("Jordaan")): Name("Jordaan", "Jordaan")}
@@ -86,7 +86,7 @@ def test_group_names_is_cached(monkeypatch):
 
 
 def test_same_as_shown_is_cached(monkeypatch):
-    prompts = counting_writer(monkeypatch, names, Repeats(numbers=[1]))
+    prompts = counting_writer(monkeypatch, Repeats(numbers=[1]))
     titles = ["Anne Frank Huis", "Damrak"]
     shown = ["Anne Frank House"]
 
@@ -108,7 +108,7 @@ def test_review_tips_is_cached(monkeypatch):
         reason="Because.",
     )
     answer = tips.TipsReview(tips=[verdict], kinds=["sightseeing"])
-    prompts = counting_writer(monkeypatch, tips, answer)
+    prompts = counting_writer(monkeypatch, answer)
 
     assert tips.review_tips(["Book ahead."], AMSTERDAM) == answer
     assert tips.review_tips(["Book ahead."], AMSTERDAM) == answer
@@ -119,7 +119,7 @@ def test_review_tips_is_cached(monkeypatch):
 
 
 def test_the_overview_is_cached(monkeypatch):
-    prompts = counting_writer(monkeypatch, writing, writing.Overview(text="Canals."))
+    prompts = counting_writer(monkeypatch, writing.Overview(text="Canals."))
     pages = [Page("https://a.com", "Canals and bikes.")]
 
     assert writing.overview_from_pages(pages, AMSTERDAM) == "Canals."
@@ -131,17 +131,17 @@ def test_the_overview_is_cached(monkeypatch):
 
 
 def test_the_key_holds_the_model_and_effort(monkeypatch):
-    prompts = counting_writer(monkeypatch, city, CityMatches(cities=[AMSTERDAM]))
+    prompts = counting_writer(monkeypatch, CityMatches(cities=[AMSTERDAM]))
     city.find_cities("Amsterdam")
 
-    monkeypatch.setattr(city, "WRITER_EFFORT", "high")
+    monkeypatch.setattr(config, "WRITER_EFFORT", "high")
     city.find_cities("Amsterdam")
 
     assert len(prompts) == 2
 
 
 def test_a_changed_schema_misses_the_cache(monkeypatch):
-    prompts = counting_writer(monkeypatch, city, CityMatches(cities=[AMSTERDAM]))
+    prompts = counting_writer(monkeypatch, CityMatches(cities=[AMSTERDAM]))
     city.find_cities("Amsterdam")
 
     # The schema is sent to Claude with the prompt, so a new field description

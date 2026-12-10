@@ -5,8 +5,7 @@ import re
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
-from city_explorer import cache
-from city_explorer.config import WRITER_EFFORT, WRITER_MODEL, writer_model
+from city_explorer.config import ask_opus
 
 
 class City(BaseModel):
@@ -76,15 +75,5 @@ List every city the text could mean that a traveler might visit:
 @traceable
 def find_cities(name: str) -> list[City]:
     """The cities that `name` could mean: none, one, or several to choose from.
-    Cached on disk with no expiry, keyed by the prompt, model, effort and
-    schema (ADR-0006)."""
-    prompt = PROMPT.format(name=name)
-    # The schema goes to Claude too, so a changed field description must miss.
-    key = [WRITER_MODEL, WRITER_EFFORT, prompt, CityMatches.model_json_schema()]
-    answer = cache.cached("cities", key, lambda: ask(prompt))
-    return CityMatches.model_validate(answer).cities
-
-
-def ask(prompt: str) -> dict:
-    model = writer_model().with_structured_output(CityMatches, method="json_schema")
-    return model.invoke(prompt).model_dump()
+    Cached by `ask_opus` (ADR-0006)."""
+    return ask_opus("cities", PROMPT.format(name=name), CityMatches).cities
