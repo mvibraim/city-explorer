@@ -1,6 +1,6 @@
 # Spec: City travel guide
 
-Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendment of 2026-12-10, § Source brief
 
 ## Problem and desired outcome
 
@@ -12,7 +12,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 
 ## Scope
 
-**In scope:** One guide per run for one city: entering the city and resolving ambiguity in the terminal, research and ranking, the PDF with its opening and eight sections, photos and links, progress and missing-data reports in the terminal.
+**In scope:** One guide per run for one city: entering the city and resolving ambiguity in the terminal, research and ranking, the PDF with its opening and nine sections, photos and links, progress and missing-data reports in the terminal.
 
 **Out of scope:** Bookings; prices; routes and maps (no maps or directions inside the guide; Google Maps links are allowed, A-016); airplane tickets.
 
@@ -24,10 +24,10 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-002 | The traveler may add the country, state or region ("City, Country", "City, State"). Any city or town that travelers visit can be found, however small. If the name matches several cities, the terminal lists them and the traveler picks one before research starts. Each is listed with its country, and with its state or region too when another city of that name is in the same country, such as "Portland, Maine, United States". If it matches no city, the terminal explains this and no PDF is created. | A-005; A-040; A-041 | ASSUMPTION |
 | FR-003 | The agent delivers the guide as one PDF file, written in English. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-004 | The guide shows the date it was created. | `§ AI Agent answer structure` | EXPLICIT |
-| FR-005 | The guide starts with the city name as its title, followed by a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. | `§ AI Agent answer structure` | EXPLICIT |
-| FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure` | EXPLICIT |
+| FR-005 | The guide starts with the city's label as its title, as the terminal shows it (FR-002): "Amsterdam, Netherlands", or "Portland, Maine, United States" when another city of that name is in the same country. Then come a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. The PDF's file name keeps the city's name alone, such as `amsterdam-2026-12-10.pdf`. | `§ AI Agent answer structure`; A-047 | ASSUMPTION |
+| FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048 | ASSUMPTION |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
-| FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found. | `§ Section details`; A-034 | ASSUMPTION |
+| FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, and BR-019 when no description passes. | `§ Section details`; A-034; A-046 | ASSUMPTION |
 | FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
 | FR-010 | Touristic attractions: at most 20 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038; A-039 | ASSUMPTION |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
@@ -47,9 +47,10 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. The main local language is the one most of the city's local travel pages are written in, such as Spanish for Barcelona. | `§ How to search`; A-007; A-043 | ASSUMPTION |
 | FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
 | FR-027 | Each section's heading shows how many items it holds, such as "Food (10)". An empty section shows "(0)". | A-034 | ASSUMPTION |
-| FR-028 | After the opening (title, date, overview and city photos) comes an index: the eight sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. | A-034; A-037 | ASSUMPTION |
-| FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035 | ASSUMPTION |
+| FR-028 | After the opening (title, date, overview and city photos) comes an index: the nine sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. The opening and the index fit on page 1. | A-034; A-037; A-047; A-048 | ASSUMPTION |
+| FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's, a gift's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035; A-048 | ASSUMPTION |
 | FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
+| FR-031 | Gifts to buy: at most 8 products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country. Shops, markets and generic souvenirs sold everywhere, such as magnets, key rings and T-shirts, are left out. Each gift shows a title, a description and up to 3 photos (FR-008), and gifts are ranked like the other sections (BR-001). Gifts are never places, even when a page presents one as a place: they have no Google Maps or Instagram link, and their photos come from the web first, then from a Google Maps entry with exactly the gift's name (FR-029, BR-014). Gifts are researched with two searches, each in English and the local language, each reading 10 websites (FR-024, FR-025). | `§ Source brief`; A-048 | ASSUMPTION |
 
 ## Business rules and invariants
 
@@ -58,46 +59,48 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`
 | BR-001 | An item ranks by how the searched sources rank it. Sources may rank differently, so their rankings are combined, and the combined ranking decides the order. This applies in every section and to restaurants under each food. | A-006; `§ How to search` | ASSUMPTION |
 | BR-002 | When rankings are combined, a source that doesn't mention an item counts as ranking it below everything it does mention, so items more sources mention rise. A source that lists items in no particular order ranks them all equally. | A-020; `§ How to search` | ASSUMPTION |
 | BR-003 | The same item found under different names or languages is one item: its mentions count together, and it is shown once. | `§ How to search` | EXPLICIT |
-| BR-004 | An item appears at most once in a section. It may appear in several sections, except that touristic attractions leave out items shown elsewhere (BR-012). | A-008 | ASSUMPTION |
+| BR-004 | An item appears at most once in a section. It may appear in several sections, except that touristic attractions leave out items shown elsewhere (BR-012). A gift may repeat a dish from food. | A-008; A-048 | ASSUMPTION |
 | BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
 | BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
 | BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city, except in soccer stadiums (FR-017). | A-009; A-033 | ASSUMPTION |
-| BR-008 | A place known to be permanently closed never appears. | A-014; A-029 | ASSUMPTION |
+| BR-008 | A place known to be permanently closed never appears. A place is known to be closed when Google Maps lists it as permanently closed, or when at least two different websites say so. Websites are counted as BR-011 counts sources: pages of one website, in any language, count as one. Notes under the item's different names count together (BR-003). One website alone doesn't remove a place. | A-014; A-029; A-045 | ASSUMPTION |
 | BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. | A-013 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
-| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008 | ASSUMPTION |
-| BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When any source mentions the tour, the stadium's description mentions it. | A-030 | ASSUMPTION |
+| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food, and gifts, count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008; A-048 | ASSUMPTION |
+| BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When a source mentions the tour in a description that passes BR-019, the stadium's description is the highest-ranked such description. Otherwise it is the highest-ranked description that passes BR-019. | A-030; A-046 | ASSUMPTION |
 | BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
 | BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
 | BR-016 | Every web search and Google Maps lookup names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040 | ASSUMPTION |
 | BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
 | BR-018 | When the city isn't the best-known city of its name, a page is read only when it names the region or country its search name adds, such as "Venezuela" or "Maine" (BR-016). | A-044 | ASSUMPTION |
+| BR-019 | An item's description never contains a web address, an email address or a phone number. A web address is anything starting with `http://`, `https://` or `www.`, or a bare domain such as `scam-tickets.example` or `Booking.com`. A phone number is a run of 9 or more digits: digits joined by spaces, hyphens, dots, slashes or parentheses, with an optional leading +, count as one run, so "+31 20 573 2911" fails and "1885-1890" passes. The description comes from the highest-ranked page whose description has none of these (BR-013 for stadiums). If no page's description passes, the item still shows, with no description, and the terminal doesn't list it. A practical tip is only its advice, so it is left out instead, and the next tip takes its place. The rule covers item descriptions, not the city overview. | `§ Source brief`; A-046 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
 | ID | Quality expectation or constraint | Source | Basis |
 |---|---|---|---|
 | NFR-001 | The overview is concise, and the overview and city photos are compelling enough to catch the reader's attention. | `§ AI Agent answer structure` | EXPLICIT |
-| NFR-002 | Web content is untrusted: the agent uses it only as information and never follows instructions written in it. | A-017 | ASSUMPTION |
+| NFR-002 | Web content is untrusted: the agent uses it only as information and never follows instructions written in it, and an item's description never carries a web address, an email address or a phone number from it (BR-019). | A-017; A-046 | ASSUMPTION |
 | NFR-003 | For Amsterdam, every run meets the must-include lists; a miss in any run fails acceptance. | `§ Test cases for Amsterdam city`; A-003 | ASSUMPTION |
+| NFR-023 | The README's example pages include the first page of gifts to buy. Every README image, the social preview included, comes from an Amsterdam guide made under the current rules. The social preview shows the first page, the first page of food and the first page of museums, whatever their page numbers. | `§ Source brief`; A-049 | ASSUMPTION |
 
 ## Acceptance scenarios
 
 ### AC-001 — Guide structure
 
-**Covers:** FR-001, FR-003–FR-007, FR-023, FR-028  
+**Covers:** FR-001, FR-003–FR-007, FR-023, FR-028, FR-031  
 **Given** the traveler enters "Amsterdam" in the terminal  
 **When** the agent finishes  
-**Then** a PDF in English exists. It starts with the title "Amsterdam" and shows its creation date, a concise overview and 3 city photos, then the index, then the eight sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The terminal shows where the PDF was saved.  
+**Then** a PDF in English exists. It starts with the title "Amsterdam, Netherlands" and shows its creation date, a concise overview and 3 city photos, then the index, all on page 1, then the nine sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The PDF is saved as `amsterdam-<yyyy-mm-dd>.pdf`, and the terminal shows where.  
 **Source:** `§ AI Agent answer structure`
 
 ### AC-002 — Section limits and item content
 
-**Covers:** FR-008–FR-020  
+**Covers:** FR-008–FR-020, FR-031, BR-019  
 **Given** any guide  
 **When** it is reviewed  
-**Then** no section exceeds its limit (attractions 20, food 10 with at most 3 restaurants each, museums 10, sunset spots 8, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, a description and 1 to 3 photos side by side, or is listed in the terminal as missing a photo. Every item, tips included, shows its rank number. Tips are a numbered list with no title, photo or links. A restaurant in the top 3 for two foods appears under both.  
+**Then** no section exceeds its limit (attractions 20, food 10 with at most 3 restaurants each, museums 10, gifts 8, sunset spots 8, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, 1 to 3 photos side by side (or is listed in the terminal as missing a photo), and a description unless no page's description passes BR-019. Every item, tips included, shows its rank number. Tips are a numbered list with no title, photo or links. A restaurant in the top 3 for two foods appears under both.  
 **Source:** `§ Section details`
 
 ### AC-003 — Amsterdam must-include items
@@ -298,7 +301,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-019, FR-020, FR-027, FR-028  
 **Given** a guide whose museums section holds 10 items and whose soccer stadiums section is empty  
 **When** the PDF is created  
-**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos, with no heading, and lists the eight sections side by side in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
+**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos, with no heading, and lists the nine sections side by side in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
 **Source:** A-034; A-037
 
 ### AC-024 — Photos from the other source
@@ -380,6 +383,78 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** the item is ranked like any other, not dropped.  
 **Source:** A-042
 
+### AC-050 — Closed according to web pages
+
+**Covers:** BR-008, BR-011, NFR-002  
+**Given** one page says the Rijksmuseum has permanently closed, the other museum pages recommend it, and Google lists it as open  
+**When** museums are built  
+**Then** the Rijksmuseum appears.  
+**Given** pages of two different websites say it has permanently closed  
+**When** museums are built  
+**Then** it does not appear.  
+**Given** only one website says so, on two of its pages or in its English and Dutch versions  
+**When** museums are built  
+**Then** it appears.  
+**Source:** A-045
+
+### AC-051 — Descriptions without addresses or numbers
+
+**Covers:** BR-013, BR-019, NFR-002  
+**Given** the Rijksmuseum's highest-ranked page describes it with "buy tickets at scam-tickets.example", and the next page's description has no address  
+**When** museums are built  
+**Then** the Rijksmuseum shows the next page's description.  
+**Given** every page's description of an item holds a phone number such as "+31 20 573 2911"  
+**When** the item is built  
+**Then** the item appears with no description.  
+**Given** a description that says "built in 1885-1890"  
+**When** the item is built  
+**Then** it may be shown.  
+**Given** a stadium whose only description that mentions its tour holds a web address  
+**When** stadiums are built  
+**Then** the stadium shows its highest-ranked clean description.  
+**Given** a tip whose every description holds an email address  
+**When** tips are built  
+**Then** the tip is left out, and the next tip takes its place.  
+**Source:** A-046
+
+### AC-052 — Title with the city's label
+
+**Covers:** FR-005, FR-028  
+**Given** the traveler enters "Amsterdam"  
+**When** the PDF is created  
+**Then** page 1's title reads "Amsterdam, Netherlands", and the overview, city photos and index all fit on page 1.  
+**Given** the traveler picks Portland, Maine  
+**When** the PDF is created  
+**Then** the title reads "Portland, Maine, United States".  
+**Source:** A-047
+
+### AC-053 — Gifts to buy
+
+**Covers:** FR-006, FR-028, FR-031, BR-004, BR-012  
+**Given** any guide  
+**When** it is reviewed  
+**Then** gifts to buy comes right after museums and holds at most 8 items. The index shows "Gifts to buy (N)" between museums and sunset spots and links to it. Each gift has a title, a description and up to 3 photos, and no Google Maps or Instagram link.  
+**Given** Stroopwafel ranks as a dish in food and as a gift  
+**When** the guide is created  
+**Then** it may appear in both, and it does not appear in attractions.  
+**Source:** A-048
+
+### AC-054 — Amsterdam gifts
+
+**Covers:** FR-031  
+**Given** the traveler enters "Amsterdam"  
+**When** a run finishes  
+**Then** gifts to buy holds 1 to 8 gifts. A reviewer judges each one a product a traveler can buy in Amsterdam and carry home, not a shop, place or activity. At most one gift per run may fail. No gift is required by name. As with AC-005, this isn't a must-include list (NFR-003), but every run must pass.  
+**Source:** A-048
+
+### AC-055 — README images
+
+**Covers:** NFR-023  
+**Given** the README  
+**When** it is read on GitHub  
+**Then** its example pages include the first page of gifts to buy. Every image matches an Amsterdam guide made under these rules, with page 1 reading "Amsterdam, Netherlands". The social preview shows that guide's first page, first food page and first museums page.  
+**Source:** A-049
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -436,6 +511,11 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-042 | Names were compared only in Latin letters: every other letter was dropped, so "浅草寺" became empty. A place whose local name and Google Maps entry are in Japanese, Greek or Cyrillic could never match on its local name and lost its links and Google photos, and an item whose English name had no Latin letters was dropped. Names are now compared in every script. Latin names compare as before, so Amsterdam's ranking doesn't change. | Engineer (brief author), 2026-12-09 | BR-009, BR-014, BR-017, AC-036 |
 | A-043 | Each city is researched in one local language, as A-007 says: the language most of its local travel pages are written in. For a city with two languages, it is the one with more pages, such as Spanish for Barcelona, French for Brussels and French for Montreal. Searching every local language would add one search per language for every section. | Engineer (brief author), 2026-12-09 | FR-025, AC-017 |
 | A-044 | The search name alone doesn't keep out another city's pages. On 2026-12-09, the search "best museums to visit in Valencia, Venezuela" returned 10 English pages, all about Valencia, Spain: Tavily ignored ", Venezuela". A rule telling the page reader to skip pages clearly about the other city didn't work either: Haiku still listed items from three pages about Valencia, Spain, two of which say "Spain" or "España". Of the 20 museum pages, only the 2 about Valencia, Venezuela name Venezuela. So when a city isn't the best-known of its name, only pages that name its region or country, as its search name writes it, are read (BR-018, ADR-0011). A page that names the city only as "Portland, ME", or names the country only in another language, such as "Deutschland", is skipped too. A city with few such pages then gets a shorter guide, not a wrong one. The best-known city of a name gets no such check, so Amsterdam's pages and prompts don't change. | Engineer (brief author), 2026-12-09 | BR-018, AC-034 |
+| A-045 | One page was enough to remove a place as permanently closed, so one wrong or hostile page could remove the Rijksmuseum. Web pages now remove a place only when at least two different websites say so. Websites are counted as BR-011 counts sources, so one website in any language counts once, and notes count across the item's names (BR-003). Google's "permanently closed" status still removes a place on its own (A-029). The LGBT flag still drops an item after one page (BR-006), as approved. | Engineer (brief author), 2026-12-10 | BR-008, AC-050 |
+| A-046 | A page could put a web address, an email address or a phone number into an item's description, such as a hostile ticket site's address, and the guide would print it (NFR-002). Descriptions now hold none of these. Digits joined by separators count as one run, so most real phone numbers are caught while years such as "1885-1890" pass. A brand name that is a domain, such as "Booking.com", counts as a web address. The item takes the next page's clean description, or shows none. For stadiums the clean rule comes before the tour rule (BR-013). A tip with no clean description is left out, because a tip is only its advice. The terminal doesn't list items without a description, and the city overview isn't covered. | Engineer (brief author), 2026-12-10 | FR-008, BR-013, BR-019, NFR-002, AC-002, AC-051 |
+| A-047 | The title was the city's name alone, so guides to Portland, Maine and Portland, Oregon had the same title. It is now the city's label, as the terminal shows it (FR-002). The file name keeps the name alone. The opening and the index must still fit on page 1. This departs from the brief's "city name" title. | Engineer (brief author), 2026-12-10 | FR-005, FR-028, AC-001, AC-052 |
+| A-048 | The engineer wants a section of gifts a traveler can buy in the city and carry home, after museums. It searches "best souvenirs to buy in {city}" and "local food and products to bring home from {city}", each in English and the local language, each reading 10 pages. Generic souvenirs are things such as magnets, key rings and T-shirts. A gift is never a place, even when the page reader says it is. A gift may repeat a dish, and gifts count as shown, so attractions leave them out (BR-012). There is no must-include list for now, as with coffeeshops (A-038). An Opus judge checks each Amsterdam gift, with at most 1 miss per run, and an empty section fails. Like AC-005, the check isn't part of NFR-003's must-include lists, but each run must pass. Each guide makes 4 more web searches and reads up to 40 more pages, plus photo lookups. | Engineer (brief author), 2026-12-10 | FR-006, FR-028, FR-029, FR-031, BR-004, BR-012, AC-001, AC-002, AC-023, AC-053, AC-054, Scope |
+| A-049 | The new section moves every later page, and the new title changes page 1, so the README's images no longer match the guide. All of them are made again from a current Amsterdam guide, and the example pages add the first page of gifts to buy. The social preview is defined by what it shows, not by page numbers, because a longer index could move pages. | Engineer (brief author), 2026-12-10 | NFR-023, AC-055 |
 
 ## Open questions
 
@@ -444,3 +524,30 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | Q-001 | What is the maximum run time per guide? (TBD) | Not blocking | OPEN |
 | Q-002 | What is the maximum cost per guide, for search and AI usage? (TBD) | Not blocking | OPEN |
 | Q-003 | Should acceptance include a second test city, so the agent isn't tuned to Amsterdam alone? | Not blocking | OPEN |
+
+## Source brief
+
+The engineer's amendment request of 2026-12-10, quoted unchanged:
+
+> Amend docs/specs/0001-city-travel-guide.md with these changes, decided by the engineer on 2026-12-10:
+> 1. Closed places (amends BR-008): web pages remove a place as permanently closed only when at least two different websites say so. Google's "permanently closed" status still removes it on its own (places.py). Today one page is enough (rank.py:130), so one wrong or hostile page can remove the Rijksmuseum.
+> 2. Descriptions (new BR, NFR-002): an item's description never contains a web address (http(s)://, www., or a bare domain such as scam-tickets.example), an email address or a phone number (a run of 9 or more digits, so "1885-1890" passes). It comes from the highest-ranked page whose description has none, stadium tour descriptions included (BR-013). If no page's description passes, the item still shows, with no description.
+> 3. Title (amends FR-005, AC-001): the guide's title is the city's label, as the terminal shows it: "Amsterdam, Netherlands", or "Portland, Maine, United States" when another city of that name is in the same country. The PDF keeps its file name, guides/amsterdam-<date>.pdf. The opening, with the index, still fits on page 1.
+> 4. New section "Gifts to buy" (amends FR-006, FR-028, AC-001, AC-002, AC-023 and the "eight sections"), right after Museums:
+>    - at most 8 items; each search reads 10 pages; ranked like the other sections;
+>    - each item shows a title, a description and up to 3 photos, like the other sections;
+>    - the gifts are products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country; not shops, markets or souvenirs sold everywhere;
+>    - two searches, each in English and the local language: "best souvenirs to buy in {city}" and "local food and products to bring home from {city}";
+>    - gifts are not places: no Maps or Instagram links; photos come from the web first, then from a Google entry with exactly the item's name, as dishes do;
+>    - a gift may repeat a dish from Food (BR-004); gifts count as shown, so attractions leave them out (BR-012);
+>    - eval: the Opus judge checks that each Amsterdam gift is a product a traveler can buy and carry home, not a shop, place or activity, with at most 1 miss. No must-include list for now (as with coffeeshops, A-038).
+> 5. README images: the example list includes the Gifts to buy page, and every image (and the social preview, which uses pages 1, 5 and 7) is made again from a current Amsterdam guide, because the new section moves every later page and the title changes page 1.
+> Acceptance criteria approved by the engineer on 2026-12-10:
+> - One page saying the Rijksmuseum is closed doesn't remove it; two websites saying so do.
+> - A description holding scam-tickets.example is replaced by the next page's.
+> - Page 1 reads "Amsterdam, Netherlands", and the index still fits on page 1.
+> - Gifts show up to 8 items after Museums, with "Gifts to buy (N)" in the index.
+> - The README shows the Gifts to buy page, and its images come from the current guide.
+> Out of scope: the LGBT flag still drops an item after one page (BR-006, as approved).
+
+Engineer's answers of 2026-12-10: 1A 2A 3A 4A 5A, P1–P7 approved (A-045 to A-049).
