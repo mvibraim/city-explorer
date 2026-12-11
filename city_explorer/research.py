@@ -100,6 +100,11 @@ def research_section(
         "merge_tours": section.merges_tours,
     }
     items = rank_items(sources, None, groups, **rules)
+    if not section.has_places:
+        # FR-031: a gift is never a place, whatever the page reader says, so it
+        # gets no Maps or Instagram link, and its photos come from the web first.
+        for item in items:
+            item.is_place = False
     if section.key == "tips":
         # FR-018: drop the weak tips among the top ones; the ranking keeps the
         # order, so a dropped tip's slot goes to the next-ranked tip.

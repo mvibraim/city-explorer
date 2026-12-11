@@ -82,9 +82,10 @@ is embedded as it is.
 Each section has a fixed list of English searches: three for attractions ("top
 things to do", "famous landmarks" and "unique things the city is famous for"),
 two for neighborhoods ("best neighborhoods to
-explore" and "where to stay") and sunset spots ("best places to watch the
-sunset" and "best rooftop bars and sky bars to watch the sunset"), one for the
-others. Each search names the city by its search name, such as "Valencia, Venezuela",
+explore" and "where to stay"), sunset spots ("best places to watch the
+sunset" and "best rooftop bars and sky bars to watch the sunset") and gifts
+("best souvenirs to buy" and "local food and products to bring home"), one for
+the others. Each search names the city by its search name, such as "Valencia, Venezuela",
 so it can't mean another city of the same name; the city's name alone is used
 when it is the best-known city of that name, such as "Amsterdam" or "Valencia"
 for Valencia, Spain. Web photo searches and Google lookups do the same.
@@ -94,8 +95,8 @@ such as "Venezuela", are read, and the overview uses only those. Its sections
 may be shorter or empty when the web has few pages about it. Each search runs in English
 and again in the city's local language, the one most of its local travel pages
 are written in (Dutch for Amsterdam, Spanish for Barcelona), and reads at most
-10 websites for food, a dish's restaurants, museums, sunset spots, bars and
-practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
+10 websites for food, a dish's restaurants, museums, gifts, sunset spots, bars
+and practical tips, 15 for attractions, and 7 for neighborhoods and stadiums (the
 spec allows up to 15). A page found by two searches of a section is read once and counts
 once. Claude Haiku reads
 every page and lists the items it recommends or warns against, in the page's
@@ -155,6 +156,14 @@ Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
 shows its top 3 restaurants by name, most relevant first. A restaurant may show
 under several dishes. Food adds about 22 searches to a guide.
 
+Gifts to buy are products a traveler can buy in the city and carry home to
+give someone: local food and drinks that travel well, crafts, and souvenirs
+unique to the city or country. Shops, markets and souvenirs sold everywhere,
+such as magnets, key rings and T-shirts, are left out. A gift is never a place,
+even when a page presents it as one: it has no Google Maps or Instagram link,
+and its photos come from the web first, then from a Google entry with exactly
+its name.
+
 Practical tips ("practical tips for visiting Amsterdam") are ranked the same
 way, but a tip that warns travelers is still a tip, so warnings don't drop it.
 A tip is only its description, so a tip with none that passes the rule on web
@@ -166,17 +175,17 @@ repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
 a dropped tip's place. The PDF shows the tips as a numbered list.
 
 Each section keeps its top items, up to its limit: 20 attractions, 10 foods,
-10 museums, 8 sunset spots, 10 bars, parties, concerts and festivals, 6
-neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
+10 museums, 8 gifts, 8 sunset spots, 10 bars, parties, concerts and festivals,
+6 neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.
 
 An item may show in several sections, such as a rooftop bar in both sunset
-spots and bars, except in attractions. Attractions are researched alongside the
-other sections, and once those are done they leave out anything shown in one of
-them except practical tips, dishes and their restaurants included:
-Claude Opus checks, under any name or language, which attractions are the same
-as a shown item, such as "Anne Frank Huis" and "Anne Frank House". The next
-attractions take their places, up to 20.
+spots and bars, or a dish that is also a gift. Attractions are the exception.
+They are researched alongside the other sections, and once those are done they
+leave out anything shown in one of them, gifts, dishes and their restaurants
+included. Practical tips don't count. Claude Opus checks, under any name or
+language, which attractions are the same as a shown item, such as "Anne Frank
+Huis" and "Anne Frank House". The next attractions take their places, up to 20.
 
 ## The cache
 

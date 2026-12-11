@@ -10,6 +10,7 @@ def test_section_limits():
         "attractions": 20,
         "food": 10,
         "museums": 10,
+        "gifts": 8,  # FR-031
         "sunset_spots": 8,
         "bars": 10,
         "neighborhoods": 6,
@@ -25,6 +26,7 @@ def test_section_pages():
         "attractions": 15,
         "food": 10,
         "museums": 10,
+        "gifts": 10,
         "sunset_spots": 10,
         "bars": 10,
         "neighborhoods": 7,
@@ -74,6 +76,29 @@ def test_attractions_guidance_asks_what_makes_an_item_special():
     guidance = BY_KEY["attractions"].guidance
     for phrase in ["what makes the item special to the city", "when the page says so"]:
         assert phrase in guidance, phrase
+
+
+def test_gifts_come_right_after_museums():
+    # FR-006, FR-031, A-048
+    keys = [s.key for s in SECTIONS]
+    assert keys[keys.index("museums") + 1] == "gifts"
+    assert BY_KEY["gifts"].heading == "Gifts to buy"
+    assert BY_KEY["gifts"].queries == (
+        "best souvenirs to buy in {city}",
+        "local food and products to bring home from {city}",
+    )
+
+
+def test_gifts_guidance_asks_for_products_to_carry_home():
+    # FR-031
+    guidance = BY_KEY["gifts"].guidance.lower()
+    for phrase in ["carry home", "not shops or markets", "magnets", "name the product"]:
+        assert phrase in guidance, phrase
+
+
+def test_only_gifts_are_never_places():
+    # FR-031
+    assert [s.key for s in SECTIONS if not s.has_places] == ["gifts"]
 
 
 def test_only_bars_drops_lgbt_venues():
