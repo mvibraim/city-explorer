@@ -79,6 +79,18 @@ def test_each_dish_lists_its_restaurants_in_order():
     assert html.index("Winkel 43") < html.index("Café Papeneiland")
 
 
+def test_an_item_without_a_description_has_no_empty_paragraph():
+    # BR-019: an item whose pages had no clean description still shows
+    guide = make_guide()
+    museums = next(p for p in guide.sections if p.section.key == "museums")
+    museums.items = [Item("Rijksmuseum")]
+
+    html = render_html(guide)
+
+    assert "Rijksmuseum</h3>" in html
+    assert "<p></p>" not in html
+
+
 def test_overview_shows_under_the_title_and_date():
     # FR-005
     guide = make_guide()

@@ -518,6 +518,18 @@ def test_tips_never_exceed_10_however_many_are_weak(monkeypatch):
     assert [i.title for i in items] == [f"Tip {n}" for n in range(4, 14)]
 
 
+def test_a_tip_with_no_clean_description_is_left_out(monkeypatch):
+    # BR-019, AC-051: a tip is only its advice, so the next one takes its place
+    tips = ranked(*[f"Tip {n}" for n in range(1, 13)])
+    tips[1].description = "Write to deals@scam.example for tickets."
+    asked = one_page_listing(monkeypatch, tips)
+
+    items = research.research_section(TIPS, LONDON)
+
+    assert "" not in asked[0]  # it isn't sent to be reviewed either
+    assert [i.title for i in items] == [f"Tip {n}" for n in [1, *range(3, 12)]]
+
+
 def test_other_sections_do_not_check_for_weak_tips(monkeypatch):
     asked = one_page_listing(monkeypatch, ranked("Rijksmuseum"))
 

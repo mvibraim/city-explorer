@@ -132,7 +132,7 @@
       {% if item.photos %}{{ photo_row(item.photos, item.title) }}{% endif %}
       <div class="text">
       <h3><span class="rank">{{ loop.index }}.</span> {{ item.title }}</h3>
-      <p>{{ item.description }}</p>
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
       {% if item.maps_url %}
       <p class="links"><a href="{{ item.maps_url }}">Google Maps</a>{{ instagram(item) }}</p>
       {% elif item.instagram_url %}

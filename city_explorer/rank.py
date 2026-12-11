@@ -1,5 +1,5 @@
 """Combine the rankings of many sources into one (BR-001 to BR-006, BR-008,
-BR-010, BR-011).
+BR-010, BR-011, BR-019).
 
 Each source adds 1 / (60 + rank) to every item it recommends, so items ranked
 high by many sources rise, and a source that leaves an item out adds nothing to
@@ -11,6 +11,9 @@ Straatjes", are grouped first (see names.py), so their mentions count together.
 
 An item is dropped as permanently closed only when two websites say so. An LGBT
 venue, where those are dropped, takes one page.
+
+An item's description is the highest-ranked one with no web address, email
+address or phone number in it.
 """
 
 import re
@@ -28,6 +31,16 @@ K = 60  # the usual constant for this method, reciprocal rank fusion
 # BR-008, A-045: one page may be wrong or hostile, and could remove the
 # Rijksmuseum, so a second website has to say the place has closed.
 CLOSED_WEBSITES = 2
+# What a description must never hold (BR-019).
+CONTACT = re.compile(
+    r"https?://|www\."
+    # A bare domain: a dot with no space, then 2 or more letters. This also
+    # catches every email address, by the domain after its @.
+    r"|[\w-]+\.[^\W\d_]{2,}"
+    # A phone number: 9 or more digits with only separators between them.
+    r"|\d(?:[\s./()-]*\d){8}",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -75,6 +88,18 @@ def name_key(item: ExtractedItem) -> str:
     return f"{normalize(item.english_name)} / {normalize(item.local_name)}"
 
 
+def has_contact(text: str) -> bool:
+    """Whether the text holds a web address ("https://x.nl", "www.x.nl",
+    "Booking.com"), an email address ("info@museum.nl") or a phone number
+    ("+31 20 573 2911", but not the years "1885-1890").
+
+    A page could put a hostile ticket site's address in a description, and the
+    guide would print it (BR-019, A-046). Code checks this, not a prompt, so a
+    page can't talk its way past it.
+    """
+    return CONTACT.search(text) is not None
+
+
 def one_per_website(sources: list[Source]) -> list[Source]:
     """Drop local-language pages from websites also found in English (BR-011)."""
     english = {website(s.url) for s in sources if s.language == "English"}
@@ -110,9 +135,11 @@ def rank_items(
     With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
     dropped (BR-006, bars only). Without `drop_traps`, a warning counts as a
     recommendation, as for practical tips (BR-005 skipped).
-    With `merge_tours` (BR-013, stadiums only), a group's description is the
-    highest-ranked one that mentions a tour, if any, and the group is a place
-    when any of its mentions is, so a stadium keeps its Maps link and photo.
+    An item's description is the highest-ranked one that passes has_contact, or
+    "" when none does (BR-019).
+    With `merge_tours` (BR-013, stadiums only), a passing description that
+    mentions a tour comes first, and the group is a place when any of its
+    mentions is, so a stadium keeps its Maps link and photo.
     """
     groups = groups or {}
     score: dict[str, Fraction] = {}
@@ -121,7 +148,7 @@ def rank_items(
     closed: dict[str, set[str]] = {}  # websites saying each item has closed
     dropped: set[str] = set()  # LGBT venues, only when asked: one page is enough
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
-    tour: dict[str, tuple[Fraction, ExtractedItem]] = {}  # merge_tours only
+    mentions: dict[str, list[tuple[Fraction, ExtractedItem]]] = {}  # recommending
     places: set[str] = set()  # merge_tours only
 
     def warns(item: ExtractedItem) -> bool:
@@ -149,13 +176,11 @@ def rank_items(
         for item, rank in ranks(recommendations):
             name = name_of(item)
             key = normalize(name.english)
-            if key and merge_tours:
-                # Every mention counts here, even a source's second name for
-                # the group, such as the stadium and then its tour.
-                if item.is_place:
-                    places.add(key)
-                if mentions_tour(item) and (key not in tour or rank < tour[key][0]):
-                    tour[key] = (rank, item)
+            # Every mention may give the description, even a source's second
+            # name for a group, such as the stadium and then its tour.
+            mentions.setdefault(key, []).append((rank, item))
+            if merge_tours and item.is_place:
+                places.add(key)
             if not key or key in seen:
                 continue
             seen.add(key)
@@ -175,17 +200,30 @@ def rank_items(
     items = []
     for key in order[:limit]:
         _, item, name = best[key]  # the source that ranks the item highest
-        description = tour[key][1].description if key in tour else item.description
         items.append(
             Item(
                 name.title(),
-                description,
+                pick_description(mentions[key], merge_tours),
                 name.english,
                 local_name=name.local,
                 is_place=item.is_place or key in places,
             )
         )
     return items
+
+
+def pick_description(
+    mentions: list[tuple[Fraction, ExtractedItem]], merge_tours: bool
+) -> str:
+    """The highest-ranked description with no contact details in it, or "" when
+    every one has some (BR-019). With `merge_tours`, one that mentions a tour
+    comes first (BR-013)."""
+    # The sort keeps equal ranks in the order seen, so a tie goes to the first.
+    in_rank_order = [item for _, item in sorted(mentions, key=lambda m: m[0])]
+    clean = [item for item in in_rank_order if not has_contact(item.description)]
+    if merge_tours:
+        clean = [item for item in clean if mentions_tour(item)] or clean
+    return clean[0].description if clean else ""
 
 
 def mentions_tour(item: ExtractedItem) -> bool:
