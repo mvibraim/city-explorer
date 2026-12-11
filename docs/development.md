@@ -286,19 +286,21 @@ Under **Settings > General > Social preview**, upload
 
 ## Refresh the README images
 
-The README shows pages 1, 2, 5, 7, 8, 9, 11 and 12 of an Amsterdam guide. `guides/` is
-ignored by Git, so make the PDF first, which calls the services like any run:
+The README shows an Amsterdam guide's first page, then the first page of every
+section but practical tips. `guides/` is ignored by Git, so make the PDF first,
+which calls the services like any run:
 
 ```
 uv run city-explorer Amsterdam
 uv run --with pypdfium2 python scripts/readme_images.py guides/amsterdam-<yyyy-mm-dd>.pdf
 ```
 
-The images are written to `docs/images/`. Open each one before you commit it:
-the pages can move when the guide changes, and `PAGES` in the script says which
-ones to take. Each image should stay under 300 KB (NFR-019). Update the date
-under the images in the README.
+The images are written to `docs/images/`, named after what they show, such as
+`amsterdam-museums.jpg`. The script finds each section's page by its heading, so
+pages that move need no edit (NFR-023). Open each image before you commit it.
+Each one should stay under 300 KB (NFR-019). Update the date under the images in
+the README.
 
 The same command then remakes the social preview, `social-preview.png`, from
-`docs/images/social-preview.html`, which shows pages 1, 5 and 7. If it changed,
-upload it again (see [Repository settings](#repository-settings)).
+`docs/images/social-preview.html`, which shows the opening, food and museums. If
+it changed, upload it again (see [Repository settings](#repository-settings)).

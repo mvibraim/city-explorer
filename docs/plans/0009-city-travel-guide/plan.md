@@ -234,7 +234,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Commit:** `fix: keep the page out of item descriptions`
 
 ### S05: Remake the README images from the current guide
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-11. Unit 373 passed, integration 9 passed, evals with `EVAL_RUNS=1` and the cache on 46 of 46 passed. Check 1: the guide of 2026-12-11, 14 pages, built fully from the cache. Check 2: opening page 1 (178 KB), attractions 2 (189 KB), food 5 (218 KB), museums 7 (193 KB), gifts 8 (185 KB), sunset spots 9 (237 KB), bars 11 (183 KB), neighborhoods 12 (197 KB), stadiums 13 (183 KB). The social preview is 351 KB. Checks 3 and 4 need the pushed branch, so they are the engineer's.
 - **Covers:** NFR-023, AC-055, NFR-019
 - **Depends on:** S01, S02, S03, S04 and S06 (the images show the guide under every new rule)
 - **Branch:** `docs/0009-city-travel-guide-s05-readme-images`
