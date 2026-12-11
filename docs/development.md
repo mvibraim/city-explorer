@@ -45,7 +45,7 @@ warning, and the guide is still written. Traces from before the agent stay in th
 A run's trace, named `main`, shows:
 - the city lookup (`find_cities`);
 - the guide (`build_guide`), with the overview, the city photos and each of the
-  eight sections, named after their headings;
+  nine sections, named after their headings;
 - under Food, each dish's restaurants, as `Food · <dish>`;
 - inside each section, its research steps (see below);
 - the PDF (`write_pdf`);
@@ -171,19 +171,20 @@ The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 45 Tavily searches (20 for the place
-  sections, 22 for food and its restaurants, 2 for practical tips, all half in
-  English and half in Dutch, and 1 English search for the overview), about 390
-  pages read by Haiku (at most 437), and short Opus calls to translate queries,
-  group names, find the attractions shown elsewhere, review the tips and write
-  the overview.
-  Measured on 2026-12-10: a whole eval run with `NO_CACHE=1` and `EVAL_RUNS=1`
-  took 8 minutes 15 seconds, of which building the guide took 6 minutes 57
-  seconds, with every section researched in parallel, attractions included.
-  Replaying a run from the cache takes about a minute and a half and calls no
-  service. With the default 3 runs and `NO_CACHE=1`, expect about 25 minutes
-  and 135 Tavily searches. The Claude cost was not measured; run the evals with
-  tracing on and read it in LangSmith.
+- the Amsterdam guide, once per run: 49 Tavily searches (24 for the place
+  sections and gifts, 22 for food and its restaurants, 2 for practical tips,
+  all half in English and half in Dutch, and 1 English search for the
+  overview), about 430 pages read by Haiku (at most 477), and short Opus calls
+  to translate queries, group names, find the attractions shown elsewhere,
+  review the tips and write the overview.
+  Measured on 2026-12-10, before the gifts section: a whole eval run with
+  `NO_CACHE=1` and `EVAL_RUNS=1` took 8 minutes 15 seconds, of which building
+  the guide took 6 minutes 57 seconds, with every section researched in
+  parallel, attractions included. Replaying a run from the cache takes about a
+  minute and a half and calls no service. With the default 3 runs and
+  `NO_CACHE=1`, expect at least 25 minutes and 147 Tavily searches. The Claude
+  cost was not measured; run the evals with tracing on and read it in
+  LangSmith.
 - grouping names (S04 of plan 0008): measured on 2026-12-10, the one Opus call
   that groups the 821 names of Amsterdam's attractions took 84 seconds and
   answered with 11.9 KB. When it also wrote out every name that stood alone, it
@@ -197,6 +198,7 @@ Today an eval run costs about:
   2026-12-09 on top of a full cache, the Amsterdam guide grew from 11 pages and
   12.7 MB to 12 pages and 14.9 MB, with one more Opus call to find the
   attractions shown elsewhere and Google lookups with photos for the new items.
+- judging the gifts: one Opus call per run, a few cents.
 - reviewing the tips and the overview: one Opus call each per run, plus 5
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between

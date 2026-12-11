@@ -1,6 +1,6 @@
 import pytest
 
-from city_explorer import research
+from city_explorer import places, research
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
 from city_explorer.food import restaurants_section
@@ -384,6 +384,33 @@ def test_photos_come_from_google_then_the_web_then_google(services, monkeypatch)
     research.research_section(MUSEUMS, AMSTERDAM)
 
     assert order == ["open_places", "web", "google"]
+
+
+def test_gifts_are_never_places(monkeypatch):
+    # FR-031, AC-053: even a gift the page reader marks as a place gets no
+    # Google lookup for a place, and so no link; its photos come as an item's do
+    gifts = ranked("Delft Blue pottery")
+    gifts[0].is_place = True
+    one_page_listing(monkeypatch, gifts)
+
+    def fail(*args):
+        raise AssertionError("a gift is not a place")
+
+    monkeypatch.setattr(places, "find_place", fail)
+    with_photos = []
+    monkeypatch.setattr(
+        research, "add_web_photos", lambda items, city: with_photos.append("web")
+    )
+    monkeypatch.setattr(
+        research, "add_google_photos", lambda items, city: with_photos.append("google")
+    )
+    section = next(s for s in SECTIONS if s.key == "gifts")
+
+    [gift] = research.research_section(section, LONDON)
+
+    assert gift.is_place is False
+    assert gift.maps_url == "" and gift.instagram_url == ""
+    assert with_photos == ["web", "google"]  # FR-029
 
 
 def test_restaurants_under_dishes_get_no_web_photos(monkeypatch):

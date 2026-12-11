@@ -9,6 +9,7 @@ HEADINGS = [
     "Touristic attractions",
     "Food",
     "Museums",
+    "Gifts to buy",
     "Sunset spots",
     "Bars, parties, concerts and festivals",
     "Neighborhoods",

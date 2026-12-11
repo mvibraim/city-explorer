@@ -149,7 +149,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Commit:** `feat: title the guide with the city label`
 
 ### S04: Add the gifts to buy section
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10. Unit and integration 381 passed together. Check 1: passed, with 8 gifts: Stroopwafels, Wooden clogs, Delft Blue pottery, Tulip bulbs, Gouda cheese, Hagelslag chocolate sprinkles, Dutch licorice and Jenever. It took 3 minutes. Check 2: 43 of 43 evals passed. New files in `.cache/`: `search` 4, `translation` 2, `page_reads` 35, `name_groups` 1, `same_as_shown` 1 and `images` 7; no new Google answer. Check 3: the guide built fully from the cache has 14 pages, all nine index entries are on page 1, and gifts are on pages 8 and 9, each with 3 photos and no link.
 - **Covers:** FR-006, FR-031, FR-028, FR-029, BR-004, BR-012, BR-014, AC-001 (nine sections), AC-002 (gifts 8), AC-023, AC-053, AC-054
 - **Depends on:** S03 (its page-1 test then covers the ninth index entry, and both change `tests/integration/test_cli_pdf.py`)
 - **Branch:** `feat/0009-city-travel-guide-s04-gifts-to-buy`

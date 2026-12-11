@@ -107,6 +107,7 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
 OTHER_SECTIONS = {
     "food",
     "museums",
+    "gifts",
     "sunset_spots",
     "bars",
     "neighborhoods",
@@ -120,7 +121,7 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
 
     assert cli.main(["Amsterdam"]) == 0
 
-    # all eight run together, in any order (NFR-020)
+    # all nine run together, in any order (NFR-020)
     keys = [key for key, _ in researched]
     assert sorted(keys) == sorted(OTHER_SECTIONS | {"attractions"})
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
@@ -367,6 +368,7 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
 
     assert given["attractions"] == [
         "Rijksmuseum",
+        "Dam Square",  # gifts
         "LuminAir",
         "LuminAir",
         "Waterhole",
@@ -397,6 +399,28 @@ def test_attractions_leave_out_dishes_and_restaurants(monkeypatch, saved):
     assert cli.main(["Amsterdam"]) == 0
 
     assert given["attractions"] == ["Apple pie", "Winkel 43"]
+
+
+def test_attractions_leave_out_gifts(monkeypatch, saved):
+    # BR-012, AC-053: gifts count as shown; a gift may repeat a dish (BR-004)
+    stub_find_cities(monkeypatch, [AMSTERDAM])
+    given = {}
+
+    def research_food(section, city):
+        return [Item("Stroopwafel", "")]
+
+    def research_section(section, city, shown=None):
+        given[section.key] = shown() if shown else None
+        return [Item("Stroopwafel", "")] if section.key == "gifts" else []
+
+    monkeypatch.setattr(cli, "research_food", research_food)
+    monkeypatch.setattr(cli, "research_section", research_section)
+
+    assert cli.main(["Amsterdam"]) == 0
+
+    assert given["attractions"] == ["Stroopwafel", "Stroopwafel"]  # food, gifts
+    sections = {s.section.key: s.items for s in saved[0].sections}
+    assert sections["food"] == sections["gifts"] == [Item("Stroopwafel", "")]
 
 
 def test_practical_tips_dont_count_as_shown():

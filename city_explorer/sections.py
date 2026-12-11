@@ -1,4 +1,4 @@
-"""The eight sections of the guide, in the order they appear (FR-006).
+"""The nine sections of the guide, in the order they appear (FR-006).
 
 Every section is researched with its `queries`, and each search also runs in the
 city's language (ADR-0005).
@@ -18,6 +18,7 @@ class Section:
     drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
     merges_tours: bool = False  # BR-013: only the stadiums section
     shows_photos: bool = True  # restaurants under dishes show their names only
+    has_places: bool = True  # FR-031: gifts are never places
     pages: int = 10  # pages each search reads, under FR-024's 15 (ADR-0007)
 
 
@@ -61,6 +62,24 @@ SECTIONS = [
         queries=("best museums to visit in {city}",),
         limit=10,  # FR-013
         guidance="the city's most famous museums",
+    ),
+    Section(
+        "gifts",
+        "Gifts to buy",
+        # FR-031, A-048: things to carry home. A gift may also be a dish in
+        # food, and attractions leave gifts out (BR-012).
+        queries=(
+            "best souvenirs to buy in {city}",
+            "local food and products to bring home from {city}",
+        ),
+        limit=8,  # FR-031
+        # "Name the product" keeps a shop from standing in for what it sells.
+        guidance="products a traveler can buy in the city and carry home to give "
+        "someone: local food and drinks that travel well, crafts, and souvenirs "
+        "unique to the city or country; not shops or markets, and not generic "
+        "souvenirs sold everywhere, such as magnets, key rings and T-shirts. Name "
+        "the product, not the shop that sells it",
+        has_places=False,
     ),
     Section(
         "sunset_spots",
