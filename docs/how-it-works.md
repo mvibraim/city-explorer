@@ -124,6 +124,12 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 - A website found in both languages counts once, using its English page, so
   its translation doesn't add weight.
 - Equal scores go to the item more pages mention, then by name.
+- An item's description comes from the page that ranks it highest, among those
+  whose description holds no web address (`https://…`, `www.…` or a domain such
+  as `Booking.com`), email address or phone number (9 or more digits, so years
+  such as "1885-1890" pass). So a page can't get its ticket site's address
+  printed in the guide. When no page's description passes, the item shows with
+  none.
 - An item is dropped when more pages warn against it ("tourist trap", "skip
   it", "overrated") than recommend it.
 - An item is dropped as permanently closed only when pages of two different
@@ -136,7 +142,8 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 - In soccer stadiums only, a stadium's tour is part of the stadium: pages
   that list "Ajax stadium tour" count for Johan Cruijff ArenA, only the
   stadium shows, and its description is the highest-ranked one that mentions
-  the tour.
+  the tour and passes the rule above, or failing that the highest-ranked one
+  that passes it.
 
 Places outside the city count when pages recommend them to its visitors, such
 as Keukenhof for Amsterdam. Soccer stadiums are the exception: only stadiums in
@@ -150,7 +157,9 @@ under several dishes. Food adds about 22 searches to a guide.
 
 Practical tips ("practical tips for visiting Amsterdam") are ranked the same
 way, but a tip that warns travelers is still a tip, so warnings don't drop it.
-Then Claude Opus reviews the top 30 tips in one call and drops the weak ones: a
+A tip is only its description, so a tip with none that passes the rule on web
+addresses, emails and phone numbers is left out, and the next one takes its
+place. Then Claude Opus reviews the top 30 tips in one call and drops the weak ones: a
 tip a traveler can't act on, either to prepare for the trip or during the visit;
 advice that fits any city; a tip that doesn't make sense on its own; or one that
 repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes

@@ -103,7 +103,9 @@ def research_section(
     if section.key == "tips":
         # FR-018: drop the weak tips among the top ones; the ranking keeps the
         # order, so a dropped tip's slot goes to the next-ranked tip.
-        items = items[:TIPS_TO_CHECK]
+        # BR-019: a tip is only its advice, so one with no clean description
+        # goes too, before the top ones are counted.
+        items = [i for i in items if i.description][:TIPS_TO_CHECK]
         weak = set(weak_tips([i.description for i in items], city))
         items = [i for n, i in enumerate(items, start=1) if n not in weak]
         return items[: section.limit]

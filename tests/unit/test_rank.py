@@ -1,7 +1,14 @@
 import pytest
 
 from city_explorer.extract import ExtractedItem
-from city_explorer.rank import Name, Source, name_key, normalize, rank_items
+from city_explorer.rank import (
+    Name,
+    Source,
+    has_contact,
+    name_key,
+    normalize,
+    rank_items,
+)
 
 
 def item(name, position=None, description="", **flags):
@@ -175,6 +182,71 @@ def test_description_comes_from_the_source_that_ranks_the_item_highest():
     result = {i.title: i.description for i in rank_items(sources, limit=10)}
 
     assert result["A"] == "first place text"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "https://x.nl",
+        "www.rijksmuseum.nl",
+        "scam-tickets.example",
+        "Booking.com",
+        "info@museum.nl",
+        "+31 20 573 2911",
+        "020-5732911",
+        "(020) 573 2911",
+    ],
+)
+def test_has_contact(text):
+    # BR-019: web addresses, email addresses and phone numbers
+    assert has_contact(f"Buy tickets at {text} today.")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1885-1890",
+        "e.g. canals",
+        "open 9:00-17:00",
+        "10/12/2026",
+        "1.5 km",
+        "St. Nicholas",
+    ],
+)
+def test_has_no_contact(text):
+    # BR-019, AC-051: years, times, dates and abbreviations pass
+    assert not has_contact(f"Built in {text} by the water.")
+
+
+SCAM = "Great art, buy tickets at scam-tickets.example."
+
+
+def test_a_description_with_a_web_address_gives_way_to_the_next_page():
+    # BR-019, AC-051
+    sources = [
+        source("https://s1.com/a", [item("Rijksmuseum", 1, SCAM)]),
+        source(
+            "https://s2.com/a",
+            [item("X", 1), item("Rijksmuseum", 2, "Dutch masters.")],
+        ),
+    ]
+
+    result = {i.title: i.description for i in rank_items(sources, limit=10)}
+
+    assert result["Rijksmuseum"] == "Dutch masters."
+
+
+def test_an_item_with_no_clean_description_shows_with_none():
+    # BR-019, AC-051
+    sources = [
+        source("https://s1.com/a", [item("Rijksmuseum", 1, "Call +31 20 573 2911.")]),
+        source("https://s2.com/a", [item("Rijksmuseum", 1, SCAM)]),
+    ]
+
+    result = rank_items(sources, limit=10)
+
+    assert titles(result) == ["Rijksmuseum"]
+    assert result[0].description == ""
 
 
 def test_whether_an_item_is_a_place_comes_from_the_same_source():
@@ -424,6 +496,18 @@ def test_with_merged_tours_no_description_mentions_a_tour():
     result = {i.title: i.description for i in rank_items(sources, 10, merge_tours=True)}
 
     assert result == {"A": "first", "B": "best"}  # "touristy" isn't a tour
+
+
+def test_with_merged_tours_an_unclean_tour_description_gives_way():
+    # BR-013, BR-019, AC-051: the clean rule comes before the tour rule
+    sources = [
+        source("https://s1.com/a", [item("A", 1, "Take a tour: www.tours.example")]),
+        source("https://s2.com/a", [item("X", 1), item("A", 2, "The home ground.")]),
+    ]
+
+    result = {i.title: i.description for i in rank_items(sources, 10, merge_tours=True)}
+
+    assert result["A"] == "The home ground."
 
 
 def test_without_merged_tours_ranking_doesnt_change():

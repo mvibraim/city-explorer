@@ -83,7 +83,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Commit:** `fix: drop a place as closed only when two websites say so`
 
 ### S02: Keep web addresses, emails and phone numbers out of descriptions
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10. Unit 366 passed, integration 8 passed. Check 1, before the change: the Amsterdam build reads 401 saved pages with 3,899 descriptions, and `has_contact` flags 4, all real web addresses in practical tips: `tourbuzz.nl` ("check the tourbuzz.nl app"), `Leukstetickets.nl` ("for example through Leukstetickets.nl"), `9292.nl` ("Check 9292.nl") and `Booking.com` ("Book Hotels Through Booking.com"). Check 2: the guide built on `main` and on the branch has the same text apart from photo source captions, so no description changed. Evals with `EVAL_RUNS=1` and the cache on: 42 of 42 passed, no new files in `.cache/`.
 - **Covers:** BR-019, BR-013, NFR-002, FR-008, AC-051, AC-002 (descriptions)
 - **Depends on:** S01 (both change `rank.py` and `tests/unit/test_rank.py`)
 - **Branch:** `fix/0009-city-travel-guide-s02-clean-descriptions`
