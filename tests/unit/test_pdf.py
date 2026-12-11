@@ -26,9 +26,13 @@ def test_sections_follow_the_spec_order():
 
 
 def test_html_shows_title_and_creation_date():
-    html = render_html(make_guide())
+    # FR-005: the title is the city's label
+    guide = empty_guide("Amsterdam", date(2026, 12, 7), "Amsterdam, Netherlands")
 
-    assert "<h1>Amsterdam</h1>" in html
+    html = render_html(guide)
+
+    assert "<title>Amsterdam, Netherlands</title>" in html
+    assert "<h1>Amsterdam, Netherlands</h1>" in html
     assert "7 December 2026" in html
 
 
@@ -59,6 +63,13 @@ def test_slugify():
 
 def test_pdf_path_uses_slug_and_date(tmp_path):
     assert pdf_path(make_guide(), tmp_path) == tmp_path / "amsterdam-2026-12-07.pdf"
+
+
+def test_pdf_path_keeps_the_city_name(tmp_path):
+    # FR-005: the label is the title only, not the file name
+    guide = empty_guide("Amsterdam", date(2026, 12, 7), "Amsterdam, Netherlands")
+
+    assert pdf_path(guide, tmp_path) == tmp_path / "amsterdam-2026-12-07.pdf"
 
 
 def test_each_dish_lists_its_restaurants_in_order():

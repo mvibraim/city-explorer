@@ -122,7 +122,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Commit:** `fix: keep web addresses, emails and phone numbers out of descriptions`
 
 ### S03: Title the guide with the city label
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-10. Unit 367 passed, integration 9 passed. The title is 40 pt, and the fit test passes at that size. In the Amsterdam guide built from the cache, "Amsterdam, Netherlands" is on one line and the index is at the bottom of page 1. Evals with `EVAL_RUNS=1` and the cache on: 42 of 42 passed, no new files in `.cache/`.
 - **Covers:** FR-005, FR-028 (page 1), AC-001 (title and page 1), AC-052
 - **Depends on:** none (`main` at `52347eb`)
 - **Branch:** `feat/0009-city-travel-guide-s03-title-with-label`

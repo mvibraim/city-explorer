@@ -95,6 +95,7 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
 
     out = capsys.readouterr().out
     assert saved[0].city == "Amsterdam"
+    assert saved[0].title == AMSTERDAM.label()  # FR-005
     assert "Guide saved to" in out
     assert "amsterdam-2026-12-07.pdf" in out
     assert "Empty sections:" in out

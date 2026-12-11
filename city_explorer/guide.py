@@ -59,11 +59,14 @@ class GuideSection:
 
 @dataclass
 class Guide:
-    city: str
+    city: str  # the name alone, which the PDF's file name uses
     created: date
     sections: list[GuideSection]
     overview: str = ""  # the city's story and what travelers love (FR-005)
     photos: list[Photo] = field(default_factory=list)  # the city's photos (FR-005)
+    # The city's label, such as "Portland, Maine, United States", so guides to
+    # two cities of one name don't share a title (FR-005).
+    title: str = ""
 
     def empty_sections(self) -> list[str]:
         """Headings of the sections that have no items, each marked when its
@@ -87,6 +90,8 @@ class Guide:
         ]
 
 
-def empty_guide(city: str, created: date) -> Guide:
-    """A guide with every section present and empty."""
-    return Guide(city, created, [GuideSection(section) for section in SECTIONS])
+def empty_guide(city: str, created: date, title: str = "") -> Guide:
+    """A guide with every section present and empty, titled with the city's
+    name when no `title` is given."""
+    sections = [GuideSection(section) for section in SECTIONS]
+    return Guide(city, created, sections, title=title or city)

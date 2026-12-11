@@ -74,7 +74,7 @@ def build_guide(city: City) -> Guide:
     (BR-012), so they wait for the other sections, but only once their own pages
     are read and ranked, which is most of their time (NFR-020).
     """
-    guide = empty_guide(city.name, date.today())
+    guide = empty_guide(city.name, date.today(), city.label())
     attractions = next(p for p in guide.sections if p.section.key == "attractions")
     others = [p for p in guide.sections if p is not attractions]
     # Leaving the `with` block waits for every job to finish. This pool carries
