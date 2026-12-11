@@ -9,6 +9,7 @@ from city_explorer.city import City
 from city_explorer.extract import ExtractedItem
 from city_explorer.guide import Photo
 from city_explorer.search import Page
+from city_explorer.sections import SECTIONS
 
 # A 1x1 PNG, so Chromium really embeds an image in the PDF.
 PNG = (
@@ -138,7 +139,7 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert "Soccer stadiums · English · " in out  # every place section is searched
 
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
-    assert text.lstrip().startswith("Amsterdam")  # the chosen city's name
+    assert text.lstrip().startswith("Amsterdam, Netherlands")  # FR-005, AC-001
     assert f"{today.day} {today:%B %Y}" in text
     assert "Overview · English · " in out
     overview = text.index("Amsterdam is a city of canals and bikes.")
@@ -150,6 +151,35 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert positions == sorted(positions)
     assert text.count("Museums (4)") == 2  # in the index and on the heading
     assert text.count("Nothing found for this section.") == len(HEADINGS) - 3
+
+
+def test_a_long_label_and_overview_fit_on_page_1(tmp_path, monkeypatch):
+    # FR-028, AC-052: the title, overview, photos and index share page 1
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    portland = City(
+        name="Portland",
+        region="Maine",
+        search_name="Portland, Maine",
+        country="United States",
+        language="English",
+    )
+    monkeypatch.setattr(cli, "find_cities", lambda name: [portland])
+    # 150 words, the longest overview the eval allows
+    sentence = "Travelers love the working harbor, old brick streets and lighthouses. "
+    ending = "Come hungry, stay very curious and watch the evening tide."
+    overview = sentence * 14 + ending
+    assert len(overview.split()) == 150
+    monkeypatch.setattr(cli, "write_overview", lambda city: overview)
+
+    assert cli.main(["portland"]) == 0
+
+    pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
+    first_page = " ".join(pdf.pages[0].extract_text().split())  # lines may wrap
+    assert first_page.startswith("Portland, Maine, United States")
+    assert "watch the evening tide." in first_page
+    for section in SECTIONS:
+        assert f"{section.heading} (" in first_page
 
 
 def test_tips_show_their_advice_without_a_title(tmp_path, monkeypatch):
