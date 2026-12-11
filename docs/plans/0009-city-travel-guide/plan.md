@@ -192,7 +192,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Commit:** `feat: add the gifts to buy section`
 
 ### S06: Keep the page out of item descriptions
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-11. Unit 373 passed, integration 9 passed. Check 1, before the prompt change: the judge found 19 of the 83 Amsterdam descriptions mentioning their page, and flagged no fact BR-020 allows. Check 2: both fixed-page cases passed. Check 3: evals with `EVAL_RUNS=1` and the cache on, 46 of 46 passed in 5 minutes 20 seconds. The judge found 1 of 83: Foodhallen, "recommended alongside the Albert Cuyp Market". New files in `.cache/`: `page_reads` 447, `name_groups` 19, `same_as_shown` 1, `tips_review` 2, `places` 10, `place-photos` 12 and `images` 5; no `search`, `translation`, `cities` or `overview`.
 - **Covers:** BR-020, FR-008, FR-019, AC-056
 - **Depends on:** none (`main` at `cc1d83c`)
 - **Branch:** `fix/0009-city-travel-guide-s06-descriptions-about-the-item`

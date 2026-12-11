@@ -117,6 +117,18 @@ def test_prompt_asks_which_items_are_places(monkeypatch):
     assert "Dishes, drinks, activities, events and tips are not places" in prompt
 
 
+def test_prompt_says_descriptions_are_about_the_item(monkeypatch):
+    # BR-020
+    seen = stub_reader(monkeypatch, [PageList(items=[])])
+
+    extract.read_pages([Page("https://a.com", "text")], MUSEUMS, AMSTERDAM)
+
+    prompt = seen["prompts"][0]
+    assert "about the item itself" in prompt
+    assert "Book online in advance" in prompt
+    assert "Michelin-starred" in prompt
+
+
 def test_items_are_recommended_open_and_not_lgbt_unless_the_page_says_otherwise():
     assert RIJKS.warns_against is False
     assert RIJKS.permanently_closed is False
