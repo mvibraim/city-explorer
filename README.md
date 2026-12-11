@@ -25,17 +25,18 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
 ## Example guide
 
 <p align="center">
-  <a href="docs/images/amsterdam-page-1.jpg"><img src="docs/images/amsterdam-page-1.jpg" width="96" alt="The first page: an overview of Amsterdam and 3 photos"></a>
-  <a href="docs/images/amsterdam-page-2.jpg"><img src="docs/images/amsterdam-page-2.jpg" width="96" alt="The first page of touristic attractions"></a>
-  <a href="docs/images/amsterdam-page-5.jpg"><img src="docs/images/amsterdam-page-5.jpg" width="96" alt="The first page of food"></a>
-  <a href="docs/images/amsterdam-page-7.jpg"><img src="docs/images/amsterdam-page-7.jpg" width="96" alt="The first page of museums"></a>
-  <a href="docs/images/amsterdam-page-8.jpg"><img src="docs/images/amsterdam-page-8.jpg" width="96" alt="The first page of sunset spots"></a>
-  <a href="docs/images/amsterdam-page-9.jpg"><img src="docs/images/amsterdam-page-9.jpg" width="96" alt="The first page of bars, parties, concerts and festivals"></a>
-  <a href="docs/images/amsterdam-page-11.jpg"><img src="docs/images/amsterdam-page-11.jpg" width="96" alt="The first page of neighborhoods"></a>
-  <a href="docs/images/amsterdam-page-12.jpg"><img src="docs/images/amsterdam-page-12.jpg" width="96" alt="The page of soccer stadiums"></a>
+  <a href="docs/images/amsterdam-opening.jpg"><img src="docs/images/amsterdam-opening.jpg" width="88" alt="The first page: an overview of Amsterdam and 3 photos"></a>
+  <a href="docs/images/amsterdam-attractions.jpg"><img src="docs/images/amsterdam-attractions.jpg" width="88" alt="The first page of touristic attractions"></a>
+  <a href="docs/images/amsterdam-food.jpg"><img src="docs/images/amsterdam-food.jpg" width="88" alt="The first page of food"></a>
+  <a href="docs/images/amsterdam-museums.jpg"><img src="docs/images/amsterdam-museums.jpg" width="88" alt="The first page of museums"></a>
+  <a href="docs/images/amsterdam-gifts.jpg"><img src="docs/images/amsterdam-gifts.jpg" width="88" alt="The first page of gifts to buy"></a>
+  <a href="docs/images/amsterdam-sunset-spots.jpg"><img src="docs/images/amsterdam-sunset-spots.jpg" width="88" alt="The first page of sunset spots"></a>
+  <a href="docs/images/amsterdam-bars.jpg"><img src="docs/images/amsterdam-bars.jpg" width="88" alt="The first page of bars, parties, concerts and festivals"></a>
+  <a href="docs/images/amsterdam-neighborhoods.jpg"><img src="docs/images/amsterdam-neighborhoods.jpg" width="88" alt="The first page of neighborhoods"></a>
+  <a href="docs/images/amsterdam-stadiums.jpg"><img src="docs/images/amsterdam-stadiums.jpg" width="88" alt="The first page of soccer stadiums"></a>
 </p>
 <p align="center">
-  <sub>Example: pages of the Amsterdam guide of 9 December 2026. Click one to enlarge it.<br>
+  <sub>Example: pages of the Amsterdam guide of 11 December 2026. Click one to enlarge it.<br>
   Photos belong to the people and sites credited under them.</sub>
 </p>
 
