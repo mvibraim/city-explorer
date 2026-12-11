@@ -112,4 +112,13 @@ jobs:
       # Asks the vulnerability database about each package in uv.lock, so it
       # needs no install. The flag silences uv's warning that audit is still
       # experimental.
-      - run: uv audit --preview-features audit-command
+      # The 4 ignored advisories are orjson 3.13.0's, published on 2026-12-10
+      # with no fixed release to upgrade to. LangChain and LangSmith need
+      # orjson, so it can't be removed. --ignore-until-fixed stops ignoring
+      # each one as soon as a fix exists, so this check fails again then.
+      - run: >
+          uv audit --preview-features audit-command
+          --ignore-until-fixed PYSEC-2026-4403
+          --ignore-until-fixed PYSEC-2026-4404
+          --ignore-until-fixed PYSEC-2026-4405
+          --ignore-until-fixed PYSEC-2026-4406

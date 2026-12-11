@@ -221,7 +221,7 @@ to `main` (`.github/workflows/checks.yml`, ADR-0012):
 | Unit tests | `uv run pytest tests/unit` |
 | Integration tests | `uv run playwright install --with-deps chromium` (up to two tries of 120 s each), then `uv run pytest tests/integration` |
 | Build | `uv lock --check`, then `uv build` |
-| Dependencies | `uv audit --preview-features audit-command` |
+| Dependencies | `uv audit --preview-features audit-command`, with the ignored advisories below |
 
 The checks need no API key, and the tests stub every service, so they cost
 nothing. Integration tests downloads Chromium (about 150 MB) on each run, to
@@ -232,6 +232,12 @@ Dependencies fails when a package in `uv.lock` has a known vulnerability. It can
 fail on a pull request that didn't change the dependencies, because a new
 advisory was published. Then merge Dependabot's update first, or run
 `uv lock --upgrade-package <name>` on its own branch.
+
+When there is no fixed version yet, the advisory can be ignored until there is
+one, with `--ignore-until-fixed <ID>` in `checks.yml`. Ignored now:
+- `PYSEC-2026-4403` to `PYSEC-2026-4406`, in `orjson` 3.13.0, which LangChain
+  and LangSmith need (2026-12-10). Once a fix is out, the check fails again:
+  upgrade `orjson` and remove the four flags.
 
 Dependabot (`.github/dependabot.yml`) checks for new versions every week. It
 opens at most one pull request for the Python dependencies and one for the
