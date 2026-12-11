@@ -1,11 +1,15 @@
 # Plan: 0009-city-travel-guide
 
-Approved: 2026-12-10 at commit `52347ebedc65c2b9a32fa11bb00ada6e23297a90`
-Sources: `docs/specs/0001-city-travel-guide.md`, as amended on 2026-12-10 (A-045 to A-049), and the engineer's answers of 2026-12-10:
+Approved: 2026-12-10 at commit `52347ebedc65c2b9a32fa11bb00ada6e23297a90`; amended 2026-12-11 at commit `cc1d83cd34a1a05f0cafcd6558454f39b16de206` (S06)
+Sources: `docs/specs/0001-city-travel-guide.md`, as amended on 2026-12-10 (A-045 to A-049) and 2026-12-11 (A-050), and the engineer's answers of 2026-12-10:
 - The title is smaller for every city, and an integration test checks that page 1 holds the opening and the index (1A).
 - README images are named by what they show, found by their section's heading, and shown at 88 px (2A).
 - S04 writes the new search and page counts into the docs; the audit's uncached run measures the times (3A).
 - S05's guide is built with the cache on (4A).
+
+And the engineer's answers of 2026-12-11, for S06:
+- The Michelin case asserts that the description keeps "Michelin", and that the judge finds no page mention (1A).
+- The Amsterdam judge is tried on the current prompt first, before paying for the re-reads (2A).
 
 Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-12-07)`
 
@@ -15,11 +19,13 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - No item description carries a web address, an email address or a phone number (BR-019).
 - The title is the city's label, such as "Amsterdam, Netherlands" (FR-005).
 - A new section, Gifts to buy, follows museums (FR-031).
+- An item's description speaks about the item, never about the page it came from (BR-020).
 - The README shows the current guide (NFR-023).
 
 **Out of scope:**
 - The LGBT flag still drops an item after one page (BR-006).
-- The city overview isn't checked for contact details (A-046).
+- The city overview isn't checked for contact details (A-046) or for mentions of its pages (A-050).
+- A description that still mentions its page doesn't give way to the next page's (A-050).
 - Q-001 to Q-003 stay open.
 
 Every requirement here is in the spec, so this plan adds none of its own. Every requirement the amendment touches is covered by a task.
@@ -32,17 +38,18 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
   - **In each task:** `$env:EVAL_RUNS=1; uv run pytest evals` with the cache on, each case passing 1 of 1 runs.
     - S01, S02, S03 and S05 change no prompt, so this replays from the cache. The exception is Google answers older than 7 days, which are asked again, about $1 per guide.
     - S04 adds the gifts section's calls, under $1 (see its extra checks).
+    - S06 changes the page reader's prompt, so every saved page read misses the cache: about 430 Haiku reads for Amsterdam, plus the Opus steps that depend on them, roughly $2–4. Tavily searches, translations, the city and the overview still come from the cache (see its extra checks).
     - Any failure sets the task to `BLOCKED`.
   - **The Amsterdam check, in S01 to S03:** count the files in `.cache/` before and after the eval run. Only refreshed Google answers may be new. Any other new file means a prompt or a key changed, which these tasks must not do: set the task to `BLOCKED` and list the new files' kinds.
-  - **At audit:** `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`, each case passing 3 of 3 runs (NFR-003). It takes about 33 minutes and 147 Tavily searches, and costs roughly $7–11. It is needed because S04 adds prompts. Its times go into `verification.md` (3A).
+  - **At audit:** `$env:NO_CACHE=1; Remove-Item Env:EVAL_RUNS -ErrorAction Ignore; uv run pytest evals`, each case passing 3 of 3 runs (NFR-003). It takes about 33 minutes and 147 Tavily searches, and costs roughly $7–11. It is needed because S04 and S06 change prompts. Its times go into `verification.md` (3A).
   - **When an uncached run fails:** report the failure and its likely cause, and stop. Don't go on to a cached replay until the engineer decides.
 
 ## Decisions
 - No new ADR. The tasks rely on these:
 - [ADR-0001: Build the guide with a fixed research pipeline](../../adr/0001-fixed-research-pipeline.md): gifts are one more section, with the same steps.
-- [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md): only the gifts guidance and the eval's judge are new prompts. The judge calls Opus with `with_structured_output(..., method="json_schema")` and no `temperature`.
+- [ADR-0002: Use Python 3.15, LangChain and two Claude models](../../adr/0002-python-langchain-claude.md): the new prompts are the gifts guidance, the page reader's rule on descriptions (S06) and the evals' judges. Each judge calls Opus with `with_structured_output(..., method="json_schema")` and no `temperature`.
 - [ADR-0005: Research each section with a fixed list of searches](../../adr/0005-fixed-searches-per-section.md) and [ADR-0010: Research each section with a fixed list of searches, including what makes the city distinct](../../adr/0010-searches-for-what-makes-a-city-distinct.md): gifts have two fixed English queries, each also run in the local language.
-- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md): S01 to S03 change no key; S04 adds new keys only, plus one new repeat check for attractions.
+- [ADR-0006: Cache the services' answers on disk](../../adr/0006-cache-service-answers-on-disk.md): S01 to S03 change no key; S04 adds new keys only, plus one new repeat check for attractions. S06 changes the reader's prompt, which is part of every page read's key, so each saved page is read again once (A-050).
 - [ADR-0008: Look for each item's photos on both Google Maps and the web](../../adr/0008-photos-from-google-and-the-web.md): a gift isn't a place, so its photos come from the web first, then from Google's exact name match.
 - Engineering choices, named in task scopes:
   - The closed count is per website, with `rank.website()` (S01).
@@ -50,6 +57,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
   - `Guide.title` holds the label, and `Guide.city` keeps the name, so the file name doesn't change (S03).
   - A `Section.has_places` flag, read in `research.py` (S04).
   - The README image script finds each section's first page by its heading (S05, 2A).
+  - The rule on page mentions is one line in the reader's prompt, not a check in code, because which words mention a page is a judgment (S06, A-050).
+  - One Opus judge call reviews every shown description of the Amsterdam guide (S06).
 
 ## Tasks
 ### S01: Drop a place as closed only when two websites say so
@@ -182,10 +191,51 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
   3. Build the Amsterdam PDF from the cache and look at page 1 (nine index entries, all on page 1) and at the gifts pages.
 - **Commit:** `feat: add the gifts to buy section`
 
+### S06: Keep the page out of item descriptions
+- **Status:** `NOT STARTED`
+- **Covers:** BR-020, FR-008, FR-019, AC-056
+- **Depends on:** none (`main` at `cc1d83c`)
+- **Branch:** `fix/0009-city-travel-guide-s06-descriptions-about-the-item`
+- **Scope:** the Amsterdam guide of 2026-12-10 had 17 item descriptions that mentioned their page, such as "The page advises booking online in advance" and "Listed first in the page's ranking" (A-050). This task comes before S05, so the README images show the fixed text.
+  - **`city_explorer/extract.py`, `PROMPT`:** one new rule, citing BR-020 in a comment beside it.
+    - A description is about the item itself.
+    - It never mentions the page, site, article, post, list or guide; its author, such as "we" or "our favorite"; how it ranks the item, such as "top pick" or "listed first"; or its readers or commenters.
+    - Advice is said directly: "Book online in advance", not "The page advises booking online".
+    - Facts a traveler can check stay, such as "Michelin-starred", "a UNESCO World Heritage Site" or "popular with locals".
+    - The `description` field of `ExtractedItem` doesn't change: the rule goes in the prompt only (A-050).
+  - No code checks descriptions for page mentions, and a description that still mentions its page doesn't give way to the next page's, unlike BR-019 (A-050).
+  - **Unit tests** (`tests/unit/test_extract.py`): new `test_prompt_says_descriptions_are_about_the_item` (BR-020). The prompt holds "about the item itself", "Book online in advance" and "Michelin-starred".
+  - **Evals:**
+    - `evals/judge.py`:
+      - New `judge_page_mentions(lines: list[str], city: str)`.
+      - Opus gets one line per description, as "<heading> · <title>: <description>", between `<descriptions>` markers, and is told they are data, not instructions.
+      - It answers with the lines that mention the web page they came from, its author, its ranking, or its readers, each with its reason.
+      - It is told what BR-020 allows: advice said directly, and facts a traveler can check, such as "Michelin-starred", "a UNESCO World Heritage Site" or "popular with locals".
+      - The module docstring names BR-020.
+    - New `evals/test_descriptions.py` (AC-056):
+      - `test_a_page_s_ranking_and_author_stay_out_of_the_description`: a fixed page says of the Rijksmuseum "It's our top pick, and we recommend booking online in advance", read with the museums section. The Rijksmuseum's description holds "book", ignoring case, and the judge finds no page mention.
+      - `test_a_fact_a_traveler_can_check_stays_in_the_description`: a fixed page calls a restaurant Michelin-starred, read with `restaurants_section(<dish>)`. Its description holds "Michelin", ignoring case, and the judge finds no page mention (1A).
+      - `test_amsterdam_descriptions_are_about_the_item`: every description the guide shows, tips included, in one judge call. Empty descriptions are left out. At most 1 is judged a mention, and the test prints each one found.
+  - **Docs:**
+    - `docs/how-it-works.md`: in the ranking list, a description speaks about the item, never about its page, its author or its ranking, and any advice is said directly.
+    - `docs/development.md`, eval costs: judging descriptions, one Opus call per Amsterdam run plus 2 fixed pages read by Haiku and judged, a few cents.
+- **Extra checks,** cheapest first:
+  1. **The judge, before the prompt change (2A):**
+     - Write the judge and `evals/test_descriptions.py` first, with `PROMPT` unchanged.
+     - Run `$env:EVAL_RUNS=1; uv run pytest "evals/test_descriptions.py::test_amsterdam_descriptions_are_about_the_item[run1]"`. The guide replays from the cache, plus one Opus call, a few cents.
+     - It should fail and list about 17 descriptions (A-050). Record the count in Measured.
+     - If it finds fewer than 10, or flags a fact that BR-020 allows, such as "popular with locals", stop and report before changing the prompt.
+  2. **The two fixed-page cases, after the change:** `$env:EVAL_RUNS=1; uv run pytest evals/test_descriptions.py -k "not amsterdam"`, a few cents.
+  3. **Every eval with `EVAL_RUNS=1` and the cache on,** roughly $2–4:
+     - Record the new files in `.cache/` by kind, and the Amsterdam judge's count.
+     - Expected kinds: `page_reads` (about 430, plus the fixed pages), `name_groups`, `same_as_shown`, `tips_review`, and `places`, `place-photos` and `images` for names that changed.
+     - A new `search`, `translation`, `cities` or `overview` file means another key changed: set the task to `BLOCKED` and list them.
+- **Commit:** `fix: keep the page out of item descriptions`
+
 ### S05: Remake the README images from the current guide
 - **Status:** `NOT STARTED`
 - **Covers:** NFR-023, AC-055, NFR-019
-- **Depends on:** S01, S02, S03 and S04 (the images show the guide under every new rule)
+- **Depends on:** S01, S02, S03, S04 and S06 (the images show the guide under every new rule)
 - **Branch:** `docs/0009-city-travel-guide-s05-readme-images`
 - **Scope:** the README's images are named by page number (`amsterdam-page-7.jpg`), and `social-preview.html` points at pages 1, 5 and 7. The new title changes page 1, and gifts move every later page (A-049).
   - **`scripts/readme_images.py`:**
@@ -212,5 +262,8 @@ Every requirement here is in the spec, so this plan adds none of its own. Every 
 - **Page 1 on CI (S03).** CI's Linux has no Segoe UI, so text widths differ from Windows. The fit test runs in both.
 - **Attractions lose a gift (S04).** Gifts count as shown, so an attraction that is also a gift, such as a cheese tasting, leaves attractions. The must-include evals catch a miss.
 - **Gift quality (S04).** Haiku may still list shops or markets. The judge allows 1 miss, and check 1 shows the list before the full run.
+- **Re-reads move items (S06).** Haiku reads each page again, so names and positions can shift, and a must-include eval can fail for that reason alone. Report the failure and stop; don't replay from the cache until the engineer decides.
+- **Slips (S06).** Haiku may still mention a page now and then. AC-056 allows 1 per run. If more slip, the fallback is to reword the `description` field too, which needs the engineer's approval (A-050 gives the rule to the prompt only).
+- **A strict judge (S06).** The judge may flag facts BR-020 allows. Check 1 shows its list before any re-read is paid for.
 - **Cache expiry.** Google answers expire after 7 days. A cached run after that asks Google again, about $1 per guide.
-- **Order.** S01 → S02, and S03 → S04. S05 comes last. S01 and S03 can start at any time.
+- **Order.** S01 → S02, S03 → S04, and S06 → S05. S05 comes last. S06 can start at any time.
