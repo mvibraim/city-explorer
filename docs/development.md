@@ -199,6 +199,8 @@ Today an eval run costs about:
   12.7 MB to 12 pages and 14.9 MB, with one more Opus call to find the
   attractions shown elsewhere and Google lookups with photos for the new items.
 - judging the gifts: one Opus call per run, a few cents.
+- judging descriptions: one Opus call per run on the Amsterdam guide, plus 2
+  fixed pages read by Haiku and judged by Opus, a few cents.
 - reviewing the tips and the overview: one Opus call each per run, plus 5
   fixed-tips reviews, a few cents. The Amsterdam tips pass with at most one
   weak tip per run, because the same reviewer can disagree with itself between

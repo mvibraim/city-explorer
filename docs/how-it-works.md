@@ -131,6 +131,12 @@ recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
   such as "1885-1890" pass). So a page can't get its ticket site's address
   printed in the guide. When no page's description passes, the item shows with
   none.
+- A description speaks about the item, never about the page it came from, its
+  author, its ranking or its readers, and any advice is said directly: "Book
+  online in advance", not "The page advises booking online". Facts you can
+  check stay, such as "Michelin-starred" or "popular with locals". The page
+  reader is told this, and nothing checks it afterwards, so a rare slip may
+  show.
 - An item is dropped when more pages warn against it ("tourist trap", "skip
   it", "overrated") than recommend it.
 - An item is dropped as permanently closed only when pages of two different

@@ -60,6 +60,8 @@ class PageList(BaseModel):
     )
 
 
+# The rule on descriptions keeps "the page says" out of the guide (BR-020). It is
+# a prompt, not a check in code, because what mentions a page is a judgment.
 PROMPT = """You read a web page for a travel guide to {label}.
 List {guidance} that the page recommends or warns against.
 
@@ -83,6 +85,12 @@ Rules:
   for the best (in a countdown list, the last item shown is often number 1). If
   the list has no order, leave every position empty.
 - Write descriptions in English, even when the page is in another language.
+- Each description is about the item itself. Never mention the page, site,
+  article, post, list or guide you are reading; its author, such as "we" or "our
+  favorite"; how it ranks the item, such as "top pick" or "listed first"; or its
+  readers or commenters. Say advice directly: "Book online in advance", not "The
+  page advises booking online". Keep facts a traveler can check, such as
+  "Michelin-starred", "a UNESCO World Heritage Site" or "popular with locals".
 
 <page>
 {text}
