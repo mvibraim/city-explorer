@@ -1,6 +1,6 @@
 # Spec: City travel guide
 
-Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendment of 2026-12-10, § Source brief
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10 and 2026-12-11, § Source brief
 
 ## Problem and desired outcome
 
@@ -27,7 +27,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendment of 2026-12-
 | FR-005 | The guide starts with the city's label as its title, as the terminal shows it (FR-002): "Amsterdam, Netherlands", or "Portland, Maine, United States" when another city of that name is in the same country. Then come a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. The PDF's file name keeps the city's name alone, such as `amsterdam-2026-12-10.pdf`. | `§ AI Agent answer structure`; A-047 | ASSUMPTION |
 | FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048 | ASSUMPTION |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
-| FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, and BR-019 when no description passes. | `§ Section details`; A-034; A-046 | ASSUMPTION |
+| FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, BR-019 when no description passes, and BR-020 for what a description is about. | `§ Section details`; A-034; A-046; A-050 | ASSUMPTION |
 | FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
 | FR-010 | Touristic attractions: at most 20 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038; A-039 | ASSUMPTION |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
@@ -75,6 +75,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendment of 2026-12-
 | BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
 | BR-018 | When the city isn't the best-known city of its name, a page is read only when it names the region or country its search name adds, such as "Venezuela" or "Maine" (BR-016). | A-044 | ASSUMPTION |
 | BR-019 | An item's description never contains a web address, an email address or a phone number. A web address is anything starting with `http://`, `https://` or `www.`, or a bare domain such as `scam-tickets.example` or `Booking.com`. A phone number is a run of 9 or more digits: digits joined by spaces, hyphens, dots, slashes or parentheses, with an optional leading +, count as one run, so "+31 20 573 2911" fails and "1885-1890" passes. The description comes from the highest-ranked page whose description has none of these (BR-013 for stadiums). If no page's description passes, the item still shows, with no description, and the terminal doesn't list it. A practical tip is only its advice, so it is left out instead, and the next tip takes its place. The rule covers item descriptions, not the city overview. | `§ Source brief`; A-046 | ASSUMPTION |
+| BR-020 | An item's description is about the item itself. It never mentions the web page it came from: the page, site, article, post, list or guide; its author, such as "we" or "our favorite"; how it ranks the item, such as "top pick" or "listed first"; or its readers or commenters. Useful advice from the page stays, said directly: "Book online in advance", not "The page advises booking online". A page's opinion becomes a plain statement about the item, never "our favorite". Facts a traveler can check stay, such as "Michelin-starred", "a UNESCO World Heritage Site" or "popular with locals". The rule covers item descriptions, practical tips included, but not the city overview. | `§ Source brief`; A-050 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -455,6 +456,20 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** its example pages include the first page of gifts to buy. Every image matches an Amsterdam guide made under these rules, with page 1 reading "Amsterdam, Netherlands". The social preview shows that guide's first page, first food page and first museums page.  
 **Source:** A-049
 
+### AC-056 — Descriptions about the item, not the page
+
+**Covers:** FR-008, FR-019, BR-020  
+**Given** a page that says of the Rijksmuseum "It's our top pick, and we recommend booking online in advance"  
+**When** museums are researched  
+**Then** the description read from that page advises booking online in advance. It doesn't mention the page, its author or its ranking.  
+**Given** a page that calls a restaurant Michelin-starred  
+**When** the restaurant's dish is researched  
+**Then** the description may say it is Michelin-starred.  
+**Given** the traveler enters "Amsterdam"  
+**When** a run finishes  
+**Then** a reviewer finds at most 1 item description, tips included, that mentions its page, the page's author or its ranking. As with AC-005, this isn't a must-include list (NFR-003), but every run must pass.  
+**Source:** A-050
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -516,6 +531,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-047 | The title was the city's name alone, so guides to Portland, Maine and Portland, Oregon had the same title. It is now the city's label, as the terminal shows it (FR-002). The file name keeps the name alone. The opening and the index must still fit on page 1. This departs from the brief's "city name" title. | Engineer (brief author), 2026-12-10 | FR-005, FR-028, AC-001, AC-052 |
 | A-048 | The engineer wants a section of gifts a traveler can buy in the city and carry home, after museums. It searches "best souvenirs to buy in {city}" and "local food and products to bring home from {city}", each in English and the local language, each reading 10 pages. Generic souvenirs are things such as magnets, key rings and T-shirts. A gift is never a place, even when the page reader says it is. A gift may repeat a dish, and gifts count as shown, so attractions leave them out (BR-012). There is no must-include list for now, as with coffeeshops (A-038). An Opus judge checks each Amsterdam gift, with at most 1 miss per run, and an empty section fails. Like AC-005, the check isn't part of NFR-003's must-include lists, but each run must pass. Each guide makes 4 more web searches and reads up to 40 more pages, plus photo lookups. | Engineer (brief author), 2026-12-10 | FR-006, FR-028, FR-029, FR-031, BR-004, BR-012, AC-001, AC-002, AC-023, AC-053, AC-054, Scope |
 | A-049 | The new section moves every later page, and the new title changes page 1, so the README's images no longer match the guide. All of them are made again from a current Amsterdam guide, and the example pages add the first page of gifts to buy. The social preview is defined by what it shows, not by page numbers, because a longer index could move pages. | Engineer (brief author), 2026-12-10 | NFR-023, AC-055 |
+| A-050 | The Amsterdam guide of 2026-12-10 had 17 item descriptions that mentioned their page, such as "The page advises booking online in advance" and "Listed first in the page's ranking". About 15 percent of the page reads saved from earlier runs do the same. A description now speaks about the item, with any advice said directly (BR-020). The rule is given to the page reader only. Unlike BR-019, a description that still mentions its page doesn't give way to the next page's, so a rare slip may show, and AC-056 allows 1 per run. Naming who else praises an item, such as "popular with locals", stays, because it tells the traveler something about the item. The overview isn't covered, because it showed no such problem. Every saved page read is read again once, about 430 pages for the Amsterdam guide. | Engineer (brief author), 2026-12-11 | FR-008, BR-020, AC-056 |
 
 ## Open questions
 
@@ -551,3 +567,9 @@ The engineer's amendment request of 2026-12-10, quoted unchanged:
 > Out of scope: the LGBT flag still drops an item after one page (BR-006, as approved).
 
 Engineer's answers of 2026-12-10: 1A 2A 3A 4A 5A, P1–P7 approved (A-045 to A-049).
+
+The engineer's amendment request of 2026-12-11, quoted unchanged:
+
+> 0001-city-travel-guide: an item description is about the item itself and never mentions the web page it came from, its author or its ranking. Useful advice stays, said directly, such as Book online in advance instead of The page advises booking online. Today 17 descriptions in the Amsterdam guide mention their page, and about 15 percent of all cached page reads do. The likely fix is one rule in the page reader prompt in city_explorer/extract.py, planned as a new task S06 in plan 0009-city-travel-guide, before S05, so the README images show the fixed text.
+
+Engineer's answers of 2026-12-11: 1A 2A 3A 4B, P1 approved (A-050).
