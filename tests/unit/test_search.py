@@ -108,3 +108,61 @@ def test_a_search_error_is_not_cached(monkeypatch, disk_cache):
     stub_tavily(monkeypatch, {"results": [{"url": "https://a.com", "content": "a"}]})
 
     assert search.search_pages("q") == [Page("https://a.com", "a")]
+
+
+def test_an_instagram_search_asks_instagram_for_5_results_and_keeps_url_and_title(
+    monkeypatch,
+):
+    # FR-032
+    seen = stub_tavily(
+        monkeypatch,
+        {
+            "results": [
+                {
+                    "url": "https://www.instagram.com/picalagartosmad/",
+                    "title": "Picalagartos (@picalagartosmad)",
+                    "content": "text",
+                    "raw_content": None,
+                }
+            ]
+        },
+    )
+
+    found = search.instagram_results("Picalagartos Madrid instagram")
+
+    assert found == [
+        {
+            "url": "https://www.instagram.com/picalagartosmad/",
+            "title": "Picalagartos (@picalagartosmad)",
+        }
+    ]
+    assert seen["settings"]["max_results"] == 5
+    assert seen["settings"]["include_domains"] == ["instagram.com"]
+    assert not seen["settings"]["include_raw_content"]
+    assert seen["args"] == {"query": "Picalagartos Madrid instagram"}
+
+
+def test_an_instagram_search_that_finds_nothing_is_an_empty_list(monkeypatch):
+    stub_tavily(monkeypatch, ToolException("No search results found for 'q'."))
+
+    assert search.instagram_results("q") == []
+
+
+def test_an_instagram_search_is_cached_as_its_own_kind(monkeypatch, disk_cache):
+    asked = []
+
+    class FakeTavily:
+        def __init__(self, **settings):
+            pass
+
+        def invoke(self, args):
+            asked.append(args["query"])
+            return {"results": [{"url": "https://www.instagram.com/a/", "title": "A"}]}
+
+    monkeypatch.setattr(search, "TavilySearch", FakeTavily)
+
+    search.instagram_results("q")
+    search.instagram_results("q")
+
+    assert asked == ["q"]
+    assert len(list((disk_cache / "instagram").glob("*.json"))) == 1

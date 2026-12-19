@@ -62,7 +62,7 @@ The steps inside a section, in order:
 | `rank_items` | ranks the items |
 | `review_tips` | drops weak tips (practical tips only) |
 | `same_as_shown` | drops items other sections show (attractions only) |
-| `open_places` | adds Maps links, Instagram links and Google photos |
+| `open_places` | adds Maps links, Instagram links (`instagram_results` is a Tavily search) and Google photos |
 | `add_web_photos` | adds photos from the web |
 | `add_google_photos` | adds Google photos to items that aren't places |
 
@@ -185,6 +185,10 @@ Today an eval run costs about:
   `NO_CACHE=1`, expect at least 25 minutes and 147 Tavily searches. The Claude
   cost was not measured; run the evals with tracing on and read it in
   LangSmith.
+- Instagram searches (S03 of plan 0010): measured on 2026-12-19, building Madrid and Amsterdam 
+  on top of a full cache made 75 new `instagram` searches in all, about 37 per city, kept 
+  30 days. The eval run adds 2 for `evals/test_links.py`. With `NO_CACHE=1`, each run of
+  the Amsterdam guide makes about 37 more Tavily searches per run, so the audit adds about 110 to the 147.
 - grouping names (S04 of plan 0008): measured on 2026-12-10, the one Opus call
   that groups the 821 names of Amsterdam's attractions took 84 seconds and
   answered with 11.9 KB. When it also wrote out every name that stood alone, it

@@ -1,11 +1,13 @@
 """Google Places API (New): each place's Maps link, Instagram link and photos,
-and permanently closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
+and permanently closed places (ADR-0003, ADR-0015, FR-005, FR-009, FR-032,
+BR-008, BR-009).
 
 A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the names the item's pages use
 (BR-021), so an uncertain link or photo is left out. The Instagram link comes
 from the place's own website: its only profile, or the one named like the place
-when the site links to several (BR-022). A place shows
+when the site links to several (BR-022). When the site gives none, an Instagram
+search finds the one profile whose name or handle matches (FR-032). A place shows
 its first 3 Google photos, and the web fills the rest (photos.py). An item
 that isn't a place, such as a dish, takes Google photos only after the web, and
 only from an entry whose name is exactly the item's (FR-029, BR-014).
@@ -30,6 +32,7 @@ from city_explorer.config import google_maps_key
 from city_explorer.guide import MAX_PHOTOS, Item, Photo, add_photos
 from city_explorer.log import say
 from city_explorer.rank import normalize
+from city_explorer.search import instagram_results
 
 SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 PHOTO_URL = "https://places.googleapis.com/v1/{name}/media"
@@ -106,9 +109,19 @@ def city_place(label: str) -> dict:
 def names_match(found: str, item: Item) -> bool:
     """True when Google's name and any name the item's pages use match, ignoring
     case and accents, one containing the other (BR-009, BR-021)."""
+    return any_name_matches(found, all_names(item))
+
+
+def all_names(item: Item) -> list[str]:
+    """Every name the item's pages use, its shown names first."""
+    return [item.english_name, item.local_name, *item.other_names]
+
+
+def any_name_matches(found: str, names: list[str]) -> bool:
+    """True when `found` and any of the names match, ignoring case and accents,
+    one containing the other (BR-021)."""
     found = normalize(found)
-    all_names = [item.english_name, item.local_name, *item.other_names]
-    names = [normalize(name) for name in all_names]
+    names = [normalize(name) for name in names]
     return any(found and name and (name in found or found in name) for name in names)
 
 
@@ -162,7 +175,11 @@ def instagram_url(website: str, names: list[str]) -> str:
         profiles = {p for p in profiles if handle_matches(p, names)}
     if len(profiles) != 1:
         return ""
-    return f"https://www.instagram.com/{next(iter(profiles))}/"
+    return profile_url(next(iter(profiles)))
+
+
+def profile_url(handle: str) -> str:
+    return f"https://www.instagram.com/{handle}/"
 
 
 def find_website_profiles(website: str) -> set[str]:
@@ -177,6 +194,52 @@ def find_website_profiles(website: str) -> set[str]:
             return set()
         profiles = instagram_profiles(response.text)
     return profiles
+
+
+def profile_name(title: str) -> str:
+    """The profile name in a result's title, the text before " (@", such as
+    "Picalagartos" in "Picalagartos (@picalagartosmad)"; "" when it has none."""
+    return title.split(" (@")[0].strip() if " (@" in title else ""
+
+
+def short_name(item: Item) -> str:
+    """The shortest name the item's pages use that is shorter than its English
+    name and has at least 4 letters or digits; "" when none is (FR-032)."""
+    shorter = [
+        name
+        for name in all_names(item)
+        if len(name) < len(item.english_name)
+        and len(normalize(name).replace(" ", "")) >= MIN_MATCH
+    ]
+    return min(shorter, key=len, default="")
+
+
+def counting_profiles(query: str, names: list[str]) -> set[str]:
+    """The distinct profiles, in lower case, among an Instagram search's results
+    whose profile name or handle matches a name (FR-032). The same profile shown
+    twice counts once, and posts and reels don't count."""
+    counting = set()
+    for result in instagram_results(query):
+        for handle in instagram_profiles(result["url"]):
+            name = profile_name(result.get("title", ""))
+            if any_name_matches(name, names) or handle_matches(handle, names):
+                counting.add(handle)
+    return counting
+
+
+def searched_profile(item: Item, google_name: str, city: City) -> str:
+    """The item's Instagram profile from a search for its English name and city,
+    then, when no profile counts, for its shortest name. Exactly one counting
+    profile gives its URL; two or more end the lookup with "" (FR-032, BR-009)."""
+    names = [*all_names(item), google_name]
+    for name in (item.english_name, short_name(item)):
+        if not name:
+            continue
+        # BR-016: the search name can't mean another city of the same name
+        found = counting_profiles(f"{name} {city.search_name} instagram", names)
+        if found:  # a tie is uncertain, so no second search either
+            return profile_url(found.pop()) if len(found) == 1 else ""
+    return ""
 
 
 @traceable
@@ -255,10 +318,13 @@ def open_places(
         if place:
             item.maps_url = place.get("googleMapsUri", "")
             google_name = place.get("displayName", {}).get("text", "")
-            names = [item.english_name, item.local_name, *item.other_names]
-            item.instagram_url = instagram_url(
-                place.get("websiteUri", ""), [*names, google_name]
-            )
+            names = [*all_names(item), google_name]
+            item.instagram_url = instagram_url(place.get("websiteUri", ""), names)
+            if not item.instagram_url:
+                try:
+                    item.instagram_url = searched_profile(item, google_name, city)
+                except Exception as error:  # noqa: BLE001  the item keeps no link
+                    say(f"Instagram · search failed for {item.title}: {error}", error)
             if with_photos:
                 item.photos = download_photos(place.get("photos", [])[:MAX_PHOTOS])
         kept.append(item)
