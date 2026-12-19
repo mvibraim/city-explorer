@@ -41,9 +41,18 @@ order until the section is full:
   does: `picalagartosmad` fits "Picalagartos", `azoteagrupo` does not. Spaces,
   dots, underscores, case and accents are ignored, and a name or handle under 4
   characters never matches. Links to posts, reels and the explore page don't
-  count. A site with several profiles and no single match, or with none, or that
-  doesn't load, gives no link. When Google lists an Instagram profile as the website, that
-  profile is used.
+  count. When Google lists an Instagram profile as the website, that profile is
+  used.
+- A place found on Google whose website gives no profile (none, no single match,
+  or a site that doesn't load) is searched on Instagram: "<English name> <city>
+  instagram", with 5 results from instagram.com. A result counts when it is a
+  profile and its profile name, the text before " (@" in its title, such as
+  "Picalagartos", matches one of the place's names or Google's name, or when its
+  handle matches as above. The place gets the profile only when exactly one
+  distinct profile counts, so the same profile twice counts once. When none
+  counts, one more search uses the place's shortest name of at least 4 letters or
+  digits, such as "Picalagartos Madrid instagram". Two counting profiles end the
+  lookup with no link, because the right one is uncertain.
 - Each search, website and photo is fetched once per run. A place shown
   twice, such as a restaurant under two dishes, reuses the first answers. A
   failed search is asked again the next time.

@@ -38,6 +38,13 @@ def no_google(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_instagram_search(monkeypatch):
+    """The Instagram search finds nothing, so no test calls Tavily; test_places.py
+    stubs its own results."""
+    monkeypatch.setattr(places, "instagram_results", lambda query: [])
+
+
+@pytest.fixture(autouse=True)
 def no_cache(monkeypatch):
     """Every test runs with the disk cache off (ADR-0006); `disk_cache` turns
     it back on in a fresh folder."""

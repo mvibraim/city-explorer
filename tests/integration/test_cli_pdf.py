@@ -110,6 +110,19 @@ def stub_services(monkeypatch):
         return None
 
     monkeypatch.setattr(places, "find_place", fake_find_place)
+
+    # The Rijksmuseum's website gives no profile, so its Instagram is searched.
+    def fake_instagram(query):
+        if query != "Rijksmuseum Amsterdam instagram":
+            return []
+        return [
+            {
+                "url": "https://www.instagram.com/rijksmuseum/",
+                "title": "Rijksmuseum (@rijksmuseum)",
+            }
+        ]
+
+    monkeypatch.setattr(places, "instagram_results", fake_instagram)
     monkeypatch.setattr(places, "download_photo", lambda photo: PHOTO)
     monkeypatch.setattr(cli, "city_photos", lambda city: [PHOTO, PHOTO, PHOTO])
     monkeypatch.setattr(
@@ -232,6 +245,7 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
         for annotation in page.get("/Annots", [])
     ]
     assert links.count("https://maps.google.com/?cid=1") == 1
+    assert links.count("https://www.instagram.com/rijksmuseum/") == 1  # FR-032
     assert any(page.images for page in pdf.pages)  # the photos are embedded
     text = "\n".join(page.extract_text() for page in pdf.pages)
     # the 3 city photos and the Rijksmuseum's, each with its credit

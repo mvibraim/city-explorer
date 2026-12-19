@@ -755,3 +755,201 @@ def test_google_lookups_use_the_search_name(google):
     assert "Teatro Municipal, Valencia, Venezuela" in queries
     assert "Hallaca, Valencia, Venezuela" in queries
     assert "Valencia, Venezuela" in queries  # the city's own area
+
+
+# Instagram search (FR-032, AC-059)
+
+
+def profile(handle, title):
+    return {"url": f"https://www.instagram.com/{handle}/", "title": title}
+
+
+def instagram_says(monkeypatch, answers):
+    """Stub the Instagram search: each query answers from `answers`, or finds
+    nothing. Returns the queries asked, in order."""
+    asked = []
+
+    def fake(query):
+        asked.append(query)
+        answer = answers.get(query, [])
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(places, "instagram_results", fake)
+    return asked
+
+
+MADRID = City(
+    name="Madrid",
+    region="",
+    search_name="Madrid",
+    country="Spain",
+    language="Spanish",
+)
+
+
+def open_picalagartos(google, website=None):
+    google["found"]["Picalagartos Sky Bar, Madrid"] = place(
+        "Picalagartos · Restaurant & Azotea Bar", website=website
+    )
+    item = a_place("Picalagartos Sky Bar")
+    item.other_names = ["Picalagartos"]
+    [item] = places.open_places([item], MADRID, 3)
+    return item
+
+
+PICALAGARTOS = "https://www.instagram.com/picalagartosmad/"
+
+
+def test_a_profile_found_by_its_profile_name_is_linked(google, monkeypatch):
+    # AC-059: the handle doesn't hold "Picalagartos Sky Bar"; the profile name matches
+    title = "Picalagartos (@picalagartosmad) • Instagram photos and videos"
+    instagram_says(
+        monkeypatch,
+        {"Picalagartos Sky Bar Madrid instagram": [profile("x", "Other (@x)")]}
+        | {"Picalagartos Madrid instagram": [profile("picalagartosmad", title)]},
+    )
+
+    assert open_picalagartos(google).instagram_url == PICALAGARTOS
+
+
+def test_a_profile_found_by_its_handle_is_linked(google, monkeypatch):
+    # FR-032: the title has no profile name, the handle holds the name
+    instagram_says(
+        monkeypatch,
+        {
+            "Picalagartos Sky Bar Madrid instagram": [
+                profile("picalagartosmad", "Instagram photos and videos")
+            ]
+        },
+    )
+
+    assert open_picalagartos(google).instagram_url == PICALAGARTOS
+
+
+def test_a_second_search_with_the_shortest_name_finds_the_profile(google, monkeypatch):
+    # AC-059: the English name's search comes first and finds no counting profile
+    asked = instagram_says(
+        monkeypatch,
+        {
+            "Picalagartos Madrid instagram": [
+                profile("picalagartosmad", "Picalagartos (@picalagartosmad)")
+            ]
+        },
+    )
+
+    assert open_picalagartos(google).instagram_url == PICALAGARTOS
+    assert asked == [
+        "Picalagartos Sky Bar Madrid instagram",
+        "Picalagartos Madrid instagram",
+    ]
+
+
+def test_two_counting_profiles_give_no_link_and_no_second_search(google, monkeypatch):
+    # AC-059, BR-009
+    asked = instagram_says(
+        monkeypatch,
+        {
+            "Picalagartos Sky Bar Madrid instagram": [
+                profile("picalagartosmad", "Picalagartos (@picalagartosmad)"),
+                profile("picalagartossevilla", "Picalagartos (@picalagartossevilla)"),
+            ]
+        },
+    )
+
+    assert open_picalagartos(google).instagram_url == ""
+    assert asked == ["Picalagartos Sky Bar Madrid instagram"]
+
+
+def test_the_same_profile_twice_counts_once(google, monkeypatch):
+    # AC-059
+    google["found"]["Mercado San Miguel, Madrid"] = place("Mercado San Miguel")
+    instagram_says(
+        monkeypatch,
+        {
+            "Mercado San Miguel Madrid instagram": [
+                profile("MERCADOSANMIGUEL", "Mercado San Miguel (@MERCADOSANMIGUEL)"),
+                profile("mercadosanmiguel", "Mercado San Miguel (@mercadosanmiguel)"),
+            ]
+        },
+    )
+
+    [item] = places.open_places([a_place("Mercado San Miguel")], MADRID, 3)
+
+    assert item.instagram_url == "https://www.instagram.com/mercadosanmiguel/"
+
+
+def test_no_counting_result_gives_no_link(google, monkeypatch):
+    # AC-059: posts, other places and no results, after both searches
+    asked = instagram_says(
+        monkeypatch,
+        {
+            "Picalagartos Sky Bar Madrid instagram": [
+                {"url": "https://www.instagram.com/p/abc/", "title": "Picalagartos"},
+                profile("azoteagrupo", "Azotea Grupo (@azoteagrupo)"),
+            ]
+        },
+    )
+
+    assert open_picalagartos(google).instagram_url == ""
+    assert len(asked) == 2
+
+
+@pytest.mark.parametrize(
+    "english, others, short",
+    [
+        ("Picalagartos Sky Bar", ["Picalagartos", "Pica"], "Pica"),
+        ("Picalagartos Sky Bar", ["Bar"], ""),  # under 4 characters
+        ("Winkel 43", ["Winkel 43"], ""),  # not shorter
+        ("Winkel 43", [], ""),
+    ],
+)
+def test_short_name(english, others, short):
+    item = a_place(english)
+    item.other_names = others
+
+    assert places.short_name(item) == short
+
+
+@pytest.mark.parametrize(
+    "title, name",
+    [
+        ("Picalagartos (@picalagartosmad)", "Picalagartos"),
+        ("Picalagartos (@picalagartosmad) • Instagram photos", "Picalagartos"),
+        ("Instagram photos and videos", ""),
+        ("", ""),
+    ],
+)
+def test_profile_name(title, name):
+    assert places.profile_name(title) == name
+
+
+def test_a_website_profile_skips_the_search(google, monkeypatch):
+    # FR-032: only a place whose website gives no profile is searched
+    asked = instagram_says(monkeypatch, {})
+    page = site_linking("https://www.instagram.com/winkel43/")
+
+    assert open_winkel(google, page).instagram_url.endswith("/winkel43/")
+    assert asked == []
+
+
+def test_a_place_not_on_google_is_not_searched(google, monkeypatch):
+    asked = instagram_says(monkeypatch, {})
+
+    places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert asked == []
+
+
+def test_a_failed_instagram_search_keeps_the_item(google, monkeypatch, capsys):
+    instagram_says(
+        monkeypatch,
+        {"Winkel 43 Amsterdam instagram": ValueError("bad key")},
+    )
+
+    item = open_winkel(google, None)
+
+    assert item.instagram_url == ""
+    assert item.maps_url
+    assert "bad key" in capsys.readouterr().out
