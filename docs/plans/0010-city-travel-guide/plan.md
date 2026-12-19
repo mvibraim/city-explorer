@@ -62,7 +62,8 @@ The spec doesn't hold the requirements below yet. CLAUDE.md puts behavior change
 
 ## Tasks
 ### S01: Match a place on Google by any name its pages use
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** Madrid (Maps entry links, no `maps/contrib`): 67 on `main`, 75 on the branch, 8 gained: Museo Nacional del Prado, Restaurante San Mamés, Rastro de Madrid, Picalagartos, Casa Amadeo de los Caracoles, Thyssen-Bornemisza National Museum, Churrería Chocolateria 1902, Catedral de la Almudena. Instagram links 28 to 31, from the newly matched places' websites. The `main` build was 0 Google asked (cache of 2026-12-17); the branch build asked 15 Google and 1 Tavily, for the new places' photos. Amsterdam evals: 46 passed (1 run), 2 min 26 s. The `.cache` grew by 135 files, all `places` and `place-photos` (refreshed Google answers, 7 days); no Claude or Tavily file was added.
 - **Covers:** BR-021, BR-009, BR-017, AC-057
 - **Depends on:** the spec amendment from `/codehelm:specify` merged (`main` at `248be9a` or later)
 - **Branch:** `fix/0010-city-travel-guide-s01-match-every-name`
