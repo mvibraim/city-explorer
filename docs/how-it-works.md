@@ -35,10 +35,14 @@ order until the section is full:
   A photo that fails to download is left out. Restaurants under a dish get
   their links but no photo.
 - Its Instagram link comes from its website, as Google lists it: the agent
-  opens the site and keeps the `instagram.com/<profile>` link only when the
-  site links to exactly one profile. Links to posts, reels and the explore page
-  don't count. A site that links to two profiles, or to none, or doesn't load,
-  gives no link. When Google lists an Instagram profile as the website, that
+  opens the site and keeps the `instagram.com/<profile>` link when the
+  site links to exactly one profile. When it links to several, the place gets
+  the one whose handle holds one of its names (or the reverse), when exactly one
+  does: `picalagartosmad` fits "Picalagartos", `azoteagrupo` does not. Spaces,
+  dots, underscores, case and accents are ignored, and a name or handle under 4
+  characters never matches. Links to posts, reels and the explore page don't
+  count. A site with several profiles and no single match, or with none, or that
+  doesn't load, gives no link. When Google lists an Instagram profile as the website, that
   profile is used.
 - Each search, website and photo is fetched once per run. A place shown
   twice, such as a restaurant under two dishes, reuses the first answers. A

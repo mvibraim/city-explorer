@@ -85,7 +85,8 @@ The spec doesn't hold the requirements below yet. CLAUDE.md puts behavior change
 - **Commit:** `fix: match a place on Google by any name its pages use`
 
 ### S02: Take the place's own profile from a website with several
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** Amsterdam evals: 46 passed (1 run), 1 min 38 s. The `.cache` grew by 3 files, all `place-photos` (refreshed Google photos); no Claude or Tavily file was added.
 - **Covers:** BR-022, BR-009, AC-058
 - **Depends on:** S01
 - **Branch:** `fix/0010-city-travel-guide-s02-profile-from-several`

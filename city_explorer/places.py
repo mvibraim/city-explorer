@@ -3,8 +3,9 @@ and permanently closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
 
 A place is searched as "<name>, <city>", biased to the city's area. The top
 result is used only when its name matches one of the names the item's pages use
-(BR-021), so an uncertain link or photo is left out. The Instagram link comes from the place's
-own website, only when the site links to exactly one profile. A place shows
+(BR-021), so an uncertain link or photo is left out. The Instagram link comes
+from the place's own website: its only profile, or the one named like the place
+when the site links to several (BR-022). A place shows
 its first 3 Google photos, and the web fills the rest (photos.py). An item
 that isn't a place, such as a dish, takes Google photos only after the web, and
 only from an entry whose name is exactly the item's (FR-029, BR-014).
@@ -50,20 +51,21 @@ BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; city-explorer)"}
 INSTAGRAM = re.compile(
     r"instagram\.com/([A-Za-z0-9._]+)/?(?=[\"'?#\s<>]|$)", re.IGNORECASE
 )
+MIN_MATCH = 4  # characters; "bar" must not match every handle (BR-022)
 NOT_PROFILES = {"p", "reel", "reels", "explore", "stories", "tv", "accounts"}
 
 http = httpx.Client(timeout=30, follow_redirects=True)
 
 # This run's answers. An error raises before it is saved, so it is asked again.
 searches: dict[tuple[str, str], dict | None] = {}  # by search text and fields
-instagram_links: dict[str, str] = {}  # by website
+website_profiles: dict[str, set[str]] = {}  # by website, whatever the place
 downloads: dict[str, Photo | None] = {}  # by photo name
 
 
 def forget_answers() -> None:
     """Empty this run's answers; tests start each case with none."""
     searches.clear()
-    instagram_links.clear()
+    website_profiles.clear()
     downloads.clear()
 
 
@@ -136,27 +138,45 @@ def instagram_profiles(text: str) -> set[str]:
     return found - NOT_PROFILES
 
 
-def instagram_url(website: str) -> str:
-    """The place's Instagram profile, when its website links to exactly one,
-    or when the website is that profile. Otherwise "" (BR-009)."""
-    if website not in instagram_links:
-        instagram_links[website] = find_instagram_url(website)
-    return instagram_links[website]
+def handle_matches(handle: str, names: list[str]) -> bool:
+    """True when the handle's letters and digits contain a name's, or the
+    reverse, ignoring case, accents, spaces, dots and underscores. Anything
+    shorter than 4 characters never matches (BR-022)."""
+    letters = normalize(handle).replace(" ", "")
+    for name in names:
+        other = normalize(name).replace(" ", "")
+        long_enough = len(letters) >= MIN_MATCH and len(other) >= MIN_MATCH
+        if long_enough and (letters in other or other in letters):
+            return True
+    return False
 
 
-def find_instagram_url(website: str) -> str:
-    """instagram_url, without remembering the answer."""
+def instagram_url(website: str, names: list[str]) -> str:
+    """The place's Instagram profile: the website's only one, or the one whose
+    handle matches a name when it links to several and exactly one does.
+    Otherwise "" (BR-009, BR-022)."""
+    if website not in website_profiles:
+        website_profiles[website] = find_website_profiles(website)
+    profiles = website_profiles[website]
+    if len(profiles) > 1:
+        profiles = {p for p in profiles if handle_matches(p, names)}
+    if len(profiles) != 1:
+        return ""
+    return f"https://www.instagram.com/{next(iter(profiles))}/"
+
+
+def find_website_profiles(website: str) -> set[str]:
+    """The Instagram profiles a website links to, or that it is, without
+    remembering the answer. A failed fetch gives none."""
     profiles = instagram_profiles(website)
     if not profiles and website:
         try:
             response = http.get(website, headers=BROWSER, timeout=WEBSITE_TIMEOUT)
             response.raise_for_status()
         except httpx.HTTPError, httpx.InvalidURL:
-            return ""
+            return set()
         profiles = instagram_profiles(response.text)
-    if len(profiles) != 1:
-        return ""
-    return f"https://www.instagram.com/{profiles.pop()}/"
+    return profiles
 
 
 @traceable
@@ -234,7 +254,11 @@ def open_places(
             continue
         if place:
             item.maps_url = place.get("googleMapsUri", "")
-            item.instagram_url = instagram_url(place.get("websiteUri", ""))
+            google_name = place.get("displayName", {}).get("text", "")
+            names = [item.english_name, item.local_name, *item.other_names]
+            item.instagram_url = instagram_url(
+                place.get("websiteUri", ""), [*names, google_name]
+            )
             if with_photos:
                 item.photos = download_photos(place.get("photos", [])[:MAX_PHOTOS])
         kept.append(item)

@@ -361,11 +361,50 @@ def test_a_site_linking_to_one_instagram_profile_gets_the_link(google):
 def test_a_site_linking_to_two_profiles_gets_no_link(google):
     # BR-009, AC-014: the profile may not be the place's own
     page = site_linking(
-        "https://www.instagram.com/winkel43/",
         "https://www.instagram.com/amsterdamfoodtours/",
+        "https://www.instagram.com/amsterdamgroup/",
     )
 
     assert open_winkel(google, page).instagram_url == ""
+
+
+def test_a_site_linking_to_a_group_and_the_place_gets_the_place(google):
+    # BR-022, AC-058: the group's profile is not the place's own
+    page = site_linking(
+        "https://www.instagram.com/azoteagrupo/",
+        "https://www.instagram.com/winkel43/",
+    )
+
+    assert open_winkel(google, page).instagram_url == (
+        "https://www.instagram.com/winkel43/"
+    )
+
+
+def test_two_matching_profiles_give_no_link(google):
+    # BR-022, AC-058: two matches are uncertain
+    page = site_linking(
+        "https://www.instagram.com/winkel43/",
+        "https://www.instagram.com/winkel43amsterdam/",
+    )
+
+    assert open_winkel(google, page).instagram_url == ""
+
+
+@pytest.mark.parametrize(
+    "handle, names, matches",
+    [
+        ("picalagartosmad", ["Picalagartos"], True),  # the handle holds the name
+        ("winkel43", ["Winkel 43 Amsterdam"], True),  # the name holds the handle
+        ("azoteagrupo", ["Picalagartos Sky Bar"], False),
+        ("bar", ["Bar"], False),  # shorter than 4 characters
+        ("bar_amsterdam", ["Bar"], False),
+        ("Café.Central_", ["cafe central"], True),  # case, accents, dots, underscores
+        ("winkel43", [], False),
+    ],
+)
+def test_handle_matches(handle, names, matches):
+    # BR-022
+    assert places.handle_matches(handle, names) is matches
 
 
 def test_a_site_with_no_instagram_profile_gets_no_link(google):
