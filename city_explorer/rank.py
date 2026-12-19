@@ -135,6 +135,8 @@ def rank_items(
     With `drop_lgbt_venues`, an item any source marks as an LGBT venue is
     dropped (BR-006, bars only). Without `drop_traps`, a warning counts as a
     recommendation, as for practical tips (BR-005 skipped).
+    An item keeps every other name its pages use, in `other_names`, so its
+    links can match Google under any of them (BR-021).
     An item's description is the highest-ranked one that passes has_contact, or
     "" when none does (BR-019).
     With `merge_tours` (BR-013, stadiums only), a passing description that
@@ -150,6 +152,7 @@ def rank_items(
     best: dict[str, tuple[Fraction, ExtractedItem, Name]] = {}  # highest rank seen
     mentions: dict[str, list[tuple[Fraction, ExtractedItem]]] = {}  # recommending
     places: set[str] = set()  # merge_tours only
+    names: dict[str, set[str]] = {}  # every name each group's mentions use
 
     def warns(item: ExtractedItem) -> bool:
         return drop_traps and item.warns_against
@@ -179,6 +182,7 @@ def rank_items(
             # Every mention may give the description, even a source's second
             # name for a group, such as the stadium and then its tour.
             mentions.setdefault(key, []).append((rank, item))
+            names.setdefault(key, set()).update((item.english_name, item.local_name))
             if merge_tours and item.is_place:
                 places.add(key)
             if not key or key in seen:
@@ -200,12 +204,14 @@ def rank_items(
     items = []
     for key in order[:limit]:
         _, item, name = best[key]  # the source that ranks the item highest
+        other_names = sorted(names[key] - {name.english, name.local, ""})
         items.append(
             Item(
                 name.title(),
                 pick_description(mentions[key], merge_tours),
                 name.english,
                 local_name=name.local,
+                other_names=other_names,
                 is_place=item.is_place or key in places,
             )
         )

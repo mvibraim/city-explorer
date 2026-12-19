@@ -20,9 +20,12 @@ by its search name, see "How a section is ranked"), in ranking
 order until the section is full:
 
 - The top result is used only when its name matches the item's English or
-  local name, one containing the other. Names are compared ignoring case,
-  accents and punctuation, in any script, so a Google entry named "浅草寺"
-  matches an item whose local name is "浅草寺" (BR-017). Otherwise the item
+  local name, or any other name its pages use (BR-021), one containing the
+  other. So "Picalagartos · Restaurant & Azotea Bar" matches an item shown as
+  "Picalagartos Sky Bar" when a page called it "Picalagartos". Names are
+  compared ignoring case, accents and punctuation, in any script, so a Google
+  entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-017).
+  Otherwise the item
   shows without a link or photo, because a wrong link misleads more than a
   missing one.
 - A place Google lists as permanently closed is left out, and the next item

@@ -2,8 +2,8 @@
 and permanently closed places (ADR-0003, FR-005, FR-009, BR-008, BR-009).
 
 A place is searched as "<name>, <city>", biased to the city's area. The top
-result is used only when its name matches one of the item's names, so an
-uncertain link or photo is left out. The Instagram link comes from the place's
+result is used only when its name matches one of the names the item's pages use
+(BR-021), so an uncertain link or photo is left out. The Instagram link comes from the place's
 own website, only when the site links to exactly one profile. A place shows
 its first 3 Google photos, and the web fills the rest (photos.py). An item
 that isn't a place, such as a dish, takes Google photos only after the web, and
@@ -102,10 +102,11 @@ def city_place(label: str) -> dict:
 
 
 def names_match(found: str, item: Item) -> bool:
-    """True when Google's name and one of the item's names match, ignoring
-    case, one containing the other (BR-009)."""
+    """True when Google's name and any name the item's pages use match, ignoring
+    case and accents, one containing the other (BR-009, BR-021)."""
     found = normalize(found)
-    names = [normalize(item.english_name), normalize(item.local_name)]
+    all_names = [item.english_name, item.local_name, *item.other_names]
+    names = [normalize(name) for name in all_names]
     return any(found and name and (name in found or found in name) for name in names)
 
 

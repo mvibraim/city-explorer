@@ -533,3 +533,20 @@ def test_warnings_count_as_recommendations_when_traps_are_kept():
     result = rank_items(sources, limit=10, drop_traps=False)
 
     assert titles(result) == ["Mind the bike lanes", "Book ahead"]
+
+
+def test_an_item_keeps_every_name_its_pages_use():
+    # BR-021: the group's shown names are left out of other_names.
+    sky_bar = Name("Picalagartos Sky Bar", "Picalagartos Sky Bar")
+    names = ["Picalagartos Sky Bar", "Picalagartos", "Picalagartos Restaurant"]
+    groups = {name_key(item(name)): sky_bar for name in names}
+    sources = [
+        source("https://s1.com/a", ranked("Picalagartos Sky Bar")),
+        source("https://s2.com/a", ranked("Picalagartos")),
+        source("https://s3.com/a", ranked("Picalagartos Restaurant")),
+    ]
+
+    [result] = rank_items(sources, limit=1, groups=groups)
+
+    assert result.other_names == ["Picalagartos", "Picalagartos Restaurant"]
+    assert result.english_name == "Picalagartos Sky Bar"

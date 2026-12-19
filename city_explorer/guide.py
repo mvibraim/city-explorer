@@ -24,6 +24,8 @@ class Item:
     english_name: str = ""  # the name to search with, such as "Apple pie"
     restaurants: list[Item] = field(default_factory=list)  # food only (FR-011)
     local_name: str = ""  # such as "De Negen Straatjes"
+    # every other name its pages use, for matching links (BR-021)
+    other_names: list[str] = field(default_factory=list)
     is_place: bool = False  # a spot on the map, looked up on Google Maps (FR-009)
     maps_url: str = ""  # the place's own Google Maps entry, when found (BR-009)
     instagram_url: str = ""  # its own Instagram profile, when found (BR-009)

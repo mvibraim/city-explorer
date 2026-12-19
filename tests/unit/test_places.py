@@ -181,6 +181,32 @@ def test_names_that_match_are_used(google, english, local, on_google):
     assert item.maps_url
 
 
+def test_a_place_matches_google_by_another_name_its_pages_use(google):
+    # AC-057, BR-021: neither shown name is in Google's, but a page name is.
+    google["found"]["Picalagartos Sky Bar, Amsterdam"] = place(
+        "Picalagartos \u00b7 Restaurant & Azotea Bar"
+    )
+    sky_bar = a_place("Picalagartos Sky Bar")
+    sky_bar.other_names = ["Picalagartos", "Picalagartos Restaurant & Azotea Bar"]
+
+    [item] = places.open_places([sky_bar], AMSTERDAM, 10)
+
+    assert item.maps_url == "https://maps.google.com/?cid=38"
+    assert len(item.photos) == 1
+
+
+def test_other_names_that_do_not_match_give_no_link(google):
+    # AC-057, BR-009
+    google["found"]["Picalagartos Sky Bar, Amsterdam"] = place("Hotel Okura")
+    sky_bar = a_place("Picalagartos Sky Bar")
+    sky_bar.other_names = ["Picalagartos"]
+
+    [item] = places.open_places([sky_bar], AMSTERDAM, 10)
+
+    assert item.maps_url == ""
+    assert item.photos == []
+
+
 def test_a_place_whose_name_does_not_match_gets_no_link_or_photo(google):
     # BR-009, AC-014: an uncertain link is left out, and the item still shows.
     google["found"]["Rijksmuseum, Amsterdam"] = place("Hotel Okura")
