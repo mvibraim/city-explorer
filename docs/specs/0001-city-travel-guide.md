@@ -1,6 +1,6 @@
 # Spec: City travel guide
 
-Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11 and 2026-12-18, § Source brief
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11, 2026-12-18 and 2026-12-20, § Source brief
 
 ## Problem and desired outcome
 
@@ -28,10 +28,10 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048 | ASSUMPTION |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
 | FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, BR-019 when no description passes, and BR-020 for what a description is about. | `§ Section details`; A-034; A-046; A-050 | ASSUMPTION |
-| FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. Otherwise the link is left out. | `§ Section details` | EXPLICIT |
+| FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. The Maps link reads "Locate on map", and the profile link reads "@handle on Instagram", such as "@picalagartosmad on Instagram". A link that isn't found is left out. | `§ Section details`; A-052 | EXPLICIT |
 | FR-010 | Touristic attractions: at most 20 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038; A-039 | ASSUMPTION |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
-| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. The links follow the name, Instagram first, as in "Winkel 43 - Instagram · Google Maps", and the name itself isn't a link. A link that isn't found is left out, and the dash too when neither is found. | A-011; A-034; A-036 | ASSUMPTION |
+| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. The links follow the name, Instagram first, as in "Winkel 43 - @handle on Instagram · Locate on map", and the name itself isn't a link. A restaurant has no Explore link (FR-033). A link that isn't found is left out, and the dash too when neither is found. | A-011; A-034; A-036; A-052 | ASSUMPTION |
 | FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
 | FR-014 | Sunset spots: at most 8 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details`; A-039 | ASSUMPTION |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
@@ -51,7 +51,8 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's, a gift's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035; A-048 | ASSUMPTION |
 | FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
 | FR-031 | Gifts to buy: at most 8 products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country. Shops, markets and generic souvenirs sold everywhere, such as magnets, key rings and T-shirts, are left out. Each gift shows a title, a description and up to 3 photos (FR-008), and gifts are ranked like the other sections (BR-001). Gifts are never places, even when a page presents one as a place: they have no Google Maps or Instagram link, and their photos come from the web first, then from a Google Maps entry with exactly the gift's name (FR-029, BR-014). Gifts are researched with two searches, each in English and the local language, each reading 10 websites (FR-024, FR-025). | `§ Source brief`; A-048 | ASSUMPTION |
-| FR-032 | A place found on Google Maps whose website gives it no Instagram profile (BR-022) searches Instagram for "<name> <city> instagram" with its English name, naming the city as BR-016 says, and reads 5 results from Instagram. A result counts when it is a profile and its profile name, such as "Picalagartos", matches one of the place's names or Google Maps' name for it, as BR-021 compares names. It also counts when its handle, such as "picalagartosmad", matches one of them, as BR-022 compares handles. The place gets the profile only when exactly one distinct profile counts, so the same profile shown twice counts once; otherwise it gets no Instagram link (BR-009). When no profile counts, and the place has a name its pages use that is shorter than its English name and has at least 4 letters or digits, it searches once more with the shortest such name. A search in which two profiles count ends the lookup with no link. Links to posts, reels and the explore page are not profiles. | A-051 | ASSUMPTION |
+| FR-032 | A place whose Google Maps entry (BR-023) has no business status, such as a district, square or street, gets no Instagram profile: neither its website nor an Instagram search is read. A place found on Google Maps whose website gives it no Instagram profile (BR-022) searches Instagram for "<name> <city> instagram" with its English name, naming the city as BR-016 says, and reads 5 results from Instagram. A result counts when it is a profile and its profile name, such as "Picalagartos", matches one of the place's names or Google Maps' name for it, as BR-021 compares names. It also counts when its handle, such as "picalagartosmad", matches one of them, as BR-022 compares handles. The place gets the profile only when exactly one distinct profile counts, so the same profile shown twice counts once; otherwise it gets no Instagram link (BR-009). When no profile counts, and the place has a name its pages use that is shorter than its English name and has at least 4 letters or digits, it searches once more with the shortest such name. A search in which two profiles count ends the lookup with no link. Links to posts, reels and the explore page are not profiles. | A-051; A-052 | ASSUMPTION |
+| FR-033 | Every item shown with a title, a description and photos (FR-008), places, dishes, activities and events alike, ends its links with "Explore <name> on Instagram", where <name> is the item's English name. It links to Instagram's search for the English name and the city, named as BR-016 says, `https://www.instagram.com/explore/search/keyword/?q=<name> <city>`, URL-encoded, such as "Rijksmuseum Amsterdam" or "Holy Donut Portland, Maine". Gifts (FR-031), tips (FR-019) and restaurants under a food (FR-012) have none. The links may use a smaller font, so that a card's links take at most two lines. | `§ Source brief`; A-053 | EXPLICIT |
 
 ## Business rules and invariants
 
@@ -64,21 +65,22 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
 | BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
 | BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city, except in soccer stadiums (FR-017). | A-009; A-033 | ASSUMPTION |
-| BR-008 | A place known to be permanently closed never appears. A place is known to be closed when Google Maps lists it as permanently closed, or when at least two different websites say so. Websites are counted as BR-011 counts sources: pages of one website, in any language, count as one. Notes under the item's different names count together (BR-003). One website alone doesn't remove a place. | A-014; A-029; A-045 | ASSUMPTION |
-| BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. BR-021, BR-022 and FR-032 say when a Maps entry or an Instagram profile is the place's own. | A-013; A-051 | ASSUMPTION |
+| BR-008 | A place known to be permanently closed never appears. A place is known to be closed when the Google Maps entry chosen for it (BR-023) is listed as permanently closed, or when at least two different websites say so. Websites are counted as BR-011 counts sources: pages of one website, in any language, count as one. Notes under the item's different names count together (BR-003). One website alone doesn't remove a place. | A-014; A-029; A-045; A-053 | ASSUMPTION |
+| BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. BR-021, BR-022, BR-023 and FR-032 say when a Maps entry or an Instagram profile is the place's own. The Explore link of FR-033 is a search the traveler runs, not a link that claims to be the item's own, so this rule doesn't apply to it. | A-013; A-051; A-053 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
 | BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food, and gifts, count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008; A-048 | ASSUMPTION |
 | BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When a source mentions the tour in a description that passes BR-019, the stadium's description is the highest-ranked such description. Otherwise it is the highest-ranked description that passes BR-019. | A-030; A-046 | ASSUMPTION |
 | BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
 | BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
-| BR-016 | Every web search and Google Maps lookup names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040 | ASSUMPTION |
+| BR-016 | Every web search, Google Maps lookup and Instagram search link (FR-033) names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040; A-053 | ASSUMPTION |
 | BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
 | BR-018 | When the city isn't the best-known city of its name, a page is read only when it names the region or country its search name adds, such as "Venezuela" or "Maine" (BR-016). | A-044 | ASSUMPTION |
 | BR-019 | An item's description never contains a web address, an email address or a phone number. A web address is anything starting with `http://`, `https://` or `www.`, or a bare domain such as `scam-tickets.example` or `Booking.com`. A phone number is a run of 9 or more digits: digits joined by spaces, hyphens, dots, slashes or parentheses, with an optional leading +, count as one run, so "+31 20 573 2911" fails and "1885-1890" passes. The description comes from the highest-ranked page whose description has none of these (BR-013 for stadiums). If no page's description passes, the item still shows, with no description, and the terminal doesn't list it. A practical tip is only its advice, so it is left out instead, and the next tip takes its place. The rule covers item descriptions, not the city overview. | `§ Source brief`; A-046 | ASSUMPTION |
 | BR-020 | An item's description is about the item itself. It never mentions the web page it came from: the page, site, article, post, list or guide; its author, such as "we" or "our favorite"; how it ranks the item, such as "top pick" or "listed first"; or its readers or commenters. Useful advice from the page stays, said directly: "Book online in advance", not "The page advises booking online". A page's opinion becomes a plain statement about the item, never "our favorite". Facts a traveler can check stay, such as "Michelin-starred", "a UNESCO World Heritage Site" or "popular with locals". The rule covers item descriptions, practical tips included, but not the city overview. | `§ Source brief`; A-050 | ASSUMPTION |
 | BR-021 | A Google Maps entry belongs to a place when its name matches any name the place's pages use, among all the names grouped as that item (BR-003), not only its English and local names. Names match as BR-009 compares them: ignoring case and accents, one containing the other (BR-017). An item that isn't a place still needs an exact match (BR-014). | A-051 | ASSUMPTION |
-| BR-022 | A website with one Instagram profile gives that one. When a place's website links to several profiles, the place gets the one whose handle matches one of its names or Google Maps' name for it, when exactly one does; otherwise the website gives none. A handle matches a name when the handle's letters and digits contain the name's, or the reverse, ignoring case, accents, spaces, dots and underscores. A name or handle shorter than 4 characters never matches, so "bar" matches no handle. | A-051 | ASSUMPTION |
+| BR-022 | A website that is itself an Instagram profile gives that profile. A website that links to only one Instagram profile gives it only when the profile's handle, or the website's own domain name without "www." and its ending, such as "museodelprado" for `museodelprado.es`, matches one of the place's names or Google Maps' name for it; otherwise the website gives none, and FR-032 searches. When a place's website links to several profiles, the place gets the one whose handle matches one of its names or Google Maps' name for it, when exactly one does; otherwise the website gives none. A handle or domain matches a name when its letters and digits contain the name's, or the reverse, ignoring case, accents, spaces, dots and underscores. A name, handle or domain shorter than 4 characters never matches, so "bar" matches no handle. | A-051; A-052 | ASSUMPTION |
+| BR-023 | A place's Google Maps lookup reads 5 results. Of those whose name matches the place (BR-021), the place takes the one with the most information. An entry scores one point each for reviews, photos, a phone number, a website, opening hours and a business status, and ties go to the one with more reviews, then to Google's order. An entry listed as permanently closed is chosen only when no other matching entry remains, so Google removes a place (BR-008) only when every matching entry is permanently closed. Google's lookups for the city's photos and for an item that isn't a place still read 1 result. | A-052; A-053 | ASSUMPTION |
 
 ## Nonfunctional requirements
 
@@ -512,6 +514,56 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Then** the place gets that profile, because it counts once.  
 **Source:** A-051
 
+### AC-060 — A website's only profile must be the place's own
+
+**Covers:** BR-022, BR-009
+**Given** Vallecas Stadium, whose Google website `rayovallecano.es/club/estadio` links only to `rayovallecano`
+**When** its Instagram link is looked up
+**Then** the website gives no profile, and the stadium doesn't get `rayovallecano`.
+**Given** the Prado, whose website `museodelprado.es` links only to `museoprado`
+**When** its Instagram link is looked up
+**Then** it gets `museoprado`, because the domain matches "Museo del Prado".
+**Given** a place whose website is `instagram.com/ble_sucre/`
+**When** its Instagram link is looked up
+**Then** it gets `ble_sucre`.
+**Source:** A-052
+
+### AC-061 — A district gets no Instagram link
+
+**Covers:** FR-032, BR-009
+**Given** the Red Light District, whose Google entry "De Wallen" has no business status
+**When** the guide is created
+**Then** it shows a "Locate on map" link and no Instagram profile, and no Instagram search is run for it.
+**Source:** A-052
+
+### AC-062 — The matching Maps entry with the most information
+
+**Covers:** BR-023, BR-021, BR-008
+**Given** Google's results for the Moncloa Lighthouse, a bare "Faro de Moncloa" entry with photos only and another matching entry with reviews, a website and opening hours
+**When** its Maps link is looked up
+**Then** it gets the second entry's link.
+**Given** a richer result whose name doesn't match
+**When** its Maps link is looked up
+**Then** that result is never chosen.
+**Given** two matching entries, a permanently closed one with more information and an open one
+**When** its Maps link is looked up
+**Then** the place gets the open entry and stays in the guide.
+**Given** matching entries that are all permanently closed
+**When** the guide is created
+**Then** the place is left out (BR-008).
+**Source:** A-052; A-053
+
+### AC-063 — Links labeled by what they do
+
+**Covers:** FR-009, FR-012, FR-033, BR-016
+**Given** a place with both links in the Amsterdam guide
+**When** the PDF is printed
+**Then** its card reads "Locate on map · @<handle> on Instagram · Explore <name> on Instagram", and its Explore link searches "<name> Amsterdam". A dish's card has only the Explore link, a gift's card has no links, and a restaurant reads "Name - @<handle> on Instagram · Locate on map". No card shows "Google Maps" or a bare "Instagram" as a link.
+**Given** a guide to Portland, Maine
+**When** the PDF is printed
+**Then** each Explore link searches "<name> Portland, Maine".
+**Source:** § Source brief; A-053
+
 ## Constraints and dependencies
 
 **Technology the source imposes:** A terminal; PDF output; links to Google Maps and Instagram.
@@ -575,6 +627,8 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-049 | The new section moves every later page, and the new title changes page 1, so the README's images no longer match the guide. All of them are made again from a current Amsterdam guide, and the example pages add the first page of gifts to buy. The social preview is defined by what it shows, not by page numbers, because a longer index could move pages. | Engineer (brief author), 2026-12-10 | NFR-023, AC-055 |
 | A-050 | The Amsterdam guide of 2026-12-10 had 17 item descriptions that mentioned their page, such as "The page advises booking online in advance" and "Listed first in the page's ranking". About 15 percent of the page reads saved from earlier runs do the same. A description now speaks about the item, with any advice said directly (BR-020). The rule is given to the page reader only. Unlike BR-019, a description that still mentions its page doesn't give way to the next page's, so a rare slip may show, and AC-056 allows 1 per run. Naming who else praises an item, such as "popular with locals", stays, because it tells the traveler something about the item. The overview isn't covered, because it showed no such problem. Every saved page read is read again once, about 430 pages for the Amsterdam guide. | Engineer (brief author), 2026-12-11 | FR-008, BR-020, AC-056 |
 | A-051 | The Madrid guide of 2026-12-17 showed Picalagartos Sky Bar with no links. In the cache, Google's top result was "Picalagartos · Restaurant & Azotea Bar", open. The name check rejected it, because neither name contains the other, though 3 pages called it "Picalagartos" and 1 page called it "Picalagartos Restaurant & Azotea Bar". Its website links to two group profiles, azoteagrupo and azoteadelcirculo, and picalagartosmad is on no page the agent read. Tavily's text kept no Picalagartos links, and only 59 Instagram links in the whole search cache. So places match on every name their pages use (BR-021), a website with several profiles may still give one (BR-022), and a place with no profile searches Instagram (FR-032). The Madrid guide had 70 Maps links and 32 Instagram links, so the search costs about 40 to 60 more Tavily searches on a city's first run, kept for 30 days. A fan account named like the place can still be chosen when it is the only match. A probe of 2026-12-18, with Tavily limited to instagram.com, showed that a profile result has a title such as "Picalagartos (@picalagartosmad)", and that posts, reels and tags come as /p/, /reel/ and /popular/ links. "<English name> <city> instagram" found the profile of 5 of 7 places, but not for "Picalagartos Sky Bar Madrid instagram"; the short name, "Picalagartos Madrid instagram", found picalagartosmad. The same profile can come twice, and a sibling account such as picalagartossevilla can come next to it. | Engineer (brief author), 2026-12-18 | BR-009, BR-021, BR-022, FR-032, AC-057, AC-058, AC-059 |
+| A-052 | The cache of 2026-12-20 shows the causes. Vallecas Stadium's Google website is a page on the club's site, which links to one profile, so BR-022 took it. Club stadiums (Vélez, Málaga CF, PSV, Atlético) and tourist portals (esmadrid.com, madrid.es) share the pattern. Google's entry for the Red Light District is "De Wallen", with no business status and no website, and the Instagram search found the profile name "Amsterdam Red Light District". 61 of 514 cached entries have no business status, nearly all districts, squares and streets, such as Gran Vía, Dam Square and Jordaan; Gran Vía got `granviademadrid` by search. Google's only result for the Moncloa Lighthouse, when it is asked for 1 result, is "Faro de Moncloa" with photos and no business status, website or hours. The added information is in the same Google price tier as the website already read, and a lookup costs the same for 1 or 5 results. | Engineer (brief author), 2026-12-20 | BR-022, BR-023, FR-032, AC-060, AC-061, AC-062 |
+| A-053 | The specify answers of 2026-12-20. Gifts keep FR-031, with no Instagram link of any kind, so they get no Explore link. A permanently closed entry is passed over while another matching entry remains, so a place that moved isn't removed by its old address's richer entry. The Explore search names the city as BR-016 does, so a guide to Portland, Maine doesn't search the places of Portland, Oregon. The Explore link is a search, not a claim that it is the item's own, so BR-009 doesn't apply to it. | Engineer (brief author), 2026-12-20 | BR-008, BR-009, BR-016, BR-023, FR-033, AC-062, AC-063 |
 
 ## Open questions
 
@@ -622,3 +676,13 @@ The engineer's amendment request of 2026-12-18, as `docs/plans/0010-city-travel-
 > In the Madrid guide, Picalagartos Sky Bar has no links, though its Instagram profile is picalagartosmad and its Maps entry is "Picalagartos - Restaurant & Azotea Bar".
 
 Engineer's answers of 2026-12-18: the new requirements are approved (1, yes); the Instagram search covers every place found on Google with no profile from its website (2A); names are matched by a plain rule (3A); a short page name, such as "Picalagartos", may match Google's longer name (4, yes); a new ADR-0015 supersedes ADR-0003 (5A); an Instagram result also matches by its profile name, not only by its handle. Answers to the specify questions: 1–4 as recommended, so BR-022 also matches Google Maps' name (BR-021, BR-022, FR-032, AC-057 to AC-059, A-051).
+
+The engineer's amendment request of 2026-12-20, as `docs/plans/0011-city-travel-guide/plan.md` records it:
+
+> - In the Madrid guide, Vallecas Stadium links to `rayovallecano`, the profile of Rayo Vallecano, the home team. The stadium has no profile of its own.
+> - In the Madrid guide, the Moncloa Lighthouse has two Maps entries, and the guide takes the wrong one. Always prefer the Maps entry with more information, such as reviews, photos, popular times and a phone number.
+> - In the Amsterdam guide, the Red Light District links to `amsterdamredlightdistricttour`, which isn't an official profile. The district has none.
+> - Add an "Explore <name> on Instagram" link to Instagram's search. Rename "Google Maps" to "Locate on map", and "Instagram" to "@handle on Instagram". Use a smaller font if needed.
+> - The pros and cons of a Claude check of each link were answered before this plan: code rules first, a Claude check only if wrong links remain (ADR-0016).
+
+Engineer's answers of 2026-12-20: the plan's answers, each as recommended (an entry's information scored by reviews, photos, phone, website, opening hours and business status, ties to more reviews; every item with a card gets the Explore link, searched by its English name and the city; restaurants get none; no business status counts as no business). Specify answers: gifts keep FR-031 and get no Explore link; a permanently closed entry is chosen only when no other matching entry remains (2A); the Explore search names the city as BR-016 does (3A); the Explore link is exempt from BR-009 (P1 approved) (A-052, A-053).
