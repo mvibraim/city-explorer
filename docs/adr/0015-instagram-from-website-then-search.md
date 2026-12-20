@@ -1,6 +1,6 @@
 # ADR-0015: Use Tavily and Google Places, and find Instagram profiles from the website, then from an Instagram search
 
-Status: Accepted · Date: 2026-12-18 · Plan: `docs/plans/0010-city-travel-guide/plan.md`
+Status: Superseded by ADR-0016 · Date: 2026-12-18 · Plan: `docs/plans/0010-city-travel-guide/plan.md`
 
 Amended 2026-12-18, before S03 built it: a probe of Tavily showed that one query, "<English name> <city> instagram", misses places whose English name carries extra words, such as "Picalagartos Sky Bar". Step 2 now searches again with the shortest name, and counts distinct profiles. The decision is otherwise as accepted.
 
