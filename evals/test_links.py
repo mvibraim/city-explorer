@@ -30,3 +30,20 @@ def test_picalagartos_gets_its_maps_and_instagram_links(eval_run):
 
     assert item.maps_url.startswith("https://")
     assert item.instagram_url == "https://www.instagram.com/picalagartosmad/"
+
+
+def test_moncloa_lighthouse_gets_its_richer_entry(eval_run):
+    # AC-062, BR-023, A-054, A-055: Google's answer for "Moncloa Lighthouse,
+    # Madrid" is the bare "Faro de Moncloa", with no business status. The second
+    # search, with the country, finds "Moncloa's Lighthouse", with 4450 reviews.
+    item = Item(
+        "Moncloa Lighthouse",
+        "",
+        english_name="Moncloa Lighthouse",
+        local_name="Faro de Moncloa",
+        is_place=True,
+    )
+
+    [item] = open_places([item], MADRID, 1, with_photos=False)
+
+    assert "16580839384116550144" in item.maps_url

@@ -189,6 +189,12 @@ Today an eval run costs about:
   on top of a full cache made 75 new `instagram` searches in all, about 37 per city, kept 
   30 days. The eval run adds 2 for `evals/test_links.py`. With `NO_CACHE=1`, each run of
   the Amsterdam guide makes about 37 more Tavily searches per run, so the audit adds about 110 to the 147.
+- Google place lookups (S01 of plan 0011, BR-023): a place's lookup reads 5
+  results and asks for reviews, phone and opening hours, so every `places` cache
+  key changes and each place is asked again once, about 70 for the Amsterdam
+  guide. An entry with no business status, or only closed ones, adds a second
+  lookup with the country, about 1 place in 9. Not yet measured: S01's extra
+  checks count them.
 - grouping names (S04 of plan 0008): measured on 2026-12-10, the one Opus call
   that groups the 821 names of Amsterdam's attractions took 84 seconds and
   answered with 11.9 KB. When it also wrote out every name that stood alone, it

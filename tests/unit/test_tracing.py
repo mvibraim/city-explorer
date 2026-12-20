@@ -110,6 +110,7 @@ def test_a_failed_sections_step_holds_its_error(steps):
         places.open_places,
         places.add_google_photos,
         places.text_search,
+        places.place_results,
         places.download_photo,
         photos.add_web_photos,
         photos.image_urls,
