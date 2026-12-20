@@ -1,10 +1,13 @@
 """Google Places API (New): each place's Maps link, Instagram link and photos,
-and permanently closed places (ADR-0003, ADR-0015, FR-005, FR-009, FR-032,
-BR-008, BR-009).
+and permanently closed places (ADR-0003, ADR-0015, ADR-0016, FR-005, FR-009,
+FR-032, BR-008, BR-009, BR-023).
 
-A place is searched as "<name>, <city>", biased to the city's area. The top
-result is used only when its name matches one of the names the item's pages use
-(BR-021), so an uncertain link or photo is left out. The Instagram link comes
+A place is searched as "<name>, <city>", biased to the city's area, and the 5
+results are read. Of the open entries whose name matches one of the names the
+item's pages use (BR-021), the one with the most information is chosen, so an
+uncertain link or photo is left out (BR-023). Google sometimes returns the rich
+entry only when the query names the country, so an entry with no business status
+makes a second search "<name>, <city>, <country>" (A-054). The Instagram link comes
 from the place's own website: its only profile, or the one named like the place
 when the site links to several (BR-022). When the site gives none, an Instagram
 search finds the one profile whose name or handle matches (FR-032). A place shows
@@ -38,8 +41,10 @@ SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 PHOTO_URL = "https://places.googleapis.com/v1/{name}/media"
 PLACE_FIELDS = (
     "places.displayName,places.googleMapsUri,places.photos,"
-    "places.businessStatus,places.websiteUri"
+    "places.businessStatus,places.websiteUri,places.userRatingCount,"
+    "places.nationalPhoneNumber,places.regularOpeningHours"
 )
+RESULTS = 5  # BR-023: how many entries a place's lookup reads
 CITY_FIELDS = "places.viewport,places.photos"
 PHOTO_FIELDS = "places.displayName,places.photos"  # items that aren't places
 PHOTO_WIDTH = 800  # pixels; enough for print, small enough to embed
@@ -61,6 +66,7 @@ http = httpx.Client(timeout=30, follow_redirects=True)
 
 # This run's answers. An error raises before it is saved, so it is asked again.
 searches: dict[tuple[str, str], dict | None] = {}  # by search text and fields
+result_lists: dict[str, list[dict]] = {}  # by search text, for place_results
 website_profiles: dict[str, set[str]] = {}  # by website, whatever the place
 downloads: dict[str, Photo | None] = {}  # by photo name
 
@@ -68,6 +74,7 @@ downloads: dict[str, Photo | None] = {}  # by photo name
 def forget_answers() -> None:
     """Empty this run's answers; tests start each case with none."""
     searches.clear()
+    result_lists.clear()
     website_profiles.clear()
     downloads.clear()
 
@@ -81,23 +88,38 @@ def text_search(query: str, fields: str, area: dict | None = None) -> dict | Non
         found = cache.cached(
             "places",
             [query, fields],
-            lambda: ask_google(query, fields, area) or {},
+            lambda: (ask_google(query, fields, area) or [{}])[0],
             max_age_days=CACHE_DAYS,
         )
         searches[key] = found or None
     return searches[key]
 
 
-def ask_google(query: str, fields: str, area: dict | None) -> dict | None:
-    """text_search, without remembering the answer."""
-    body = {"textQuery": query, "languageCode": "en", "pageSize": 1}
+@traceable
+def place_results(query: str, area: dict | None = None) -> list[dict]:
+    """The first 5 results of a Google Places Text Search for a place (BR-023),
+    in Google's order. Kept on disk as {"places": [...]}, because the cache never
+    keeps None, and an empty list is an answer too."""
+    if query not in result_lists:
+        found = cache.cached(
+            "places",
+            [query, PLACE_FIELDS],
+            lambda: {"places": ask_google(query, PLACE_FIELDS, area, RESULTS)},
+            max_age_days=CACHE_DAYS,
+        )
+        result_lists[query] = found.get("places", [])
+    return result_lists[query]
+
+
+def ask_google(query: str, fields: str, area: dict | None, size: int = 1) -> list[dict]:
+    """The first `size` results of a search, without remembering them."""
+    body = {"textQuery": query, "languageCode": "en", "pageSize": size}
     if area:
         body["locationBias"] = {"rectangle": area}
     headers = {"X-Goog-Api-Key": google_maps_key(), "X-Goog-FieldMask": fields}
     response = http.post(SEARCH_URL, json=body, headers=headers)
     response.raise_for_status()
-    found = response.json().get("places", [])
-    return found[0] if found else None
+    return response.json().get("places", [])
 
 
 def city_place(label: str) -> dict:
@@ -117,11 +139,21 @@ def all_names(item: Item) -> list[str]:
     return [item.english_name, item.local_name, *item.other_names]
 
 
+POSSESSIVE = re.compile(r"['\u2019]s\b", re.IGNORECASE)
+
+
+def match_form(name: str) -> str:
+    """The name as the BR-021 match compares it: normalized, without a possessive
+    "'s", so Google's "Moncloa's Lighthouse" matches "Moncloa Lighthouse"
+    (A-055)."""
+    return normalize(POSSESSIVE.sub("", name))
+
+
 def any_name_matches(found: str, names: list[str]) -> bool:
-    """True when `found` and any of the names match, ignoring case and accents,
-    one containing the other (BR-021)."""
-    found = normalize(found)
-    names = [normalize(name) for name in names]
+    """True when `found` and any of the names match, ignoring case, accents and
+    a possessive "'s", one containing the other (BR-021)."""
+    found = match_form(found)
+    names = [match_form(name) for name in names]
     return any(found and name and (name in found or found in name) for name in names)
 
 
@@ -133,15 +165,78 @@ def names_equal(found: str, item: Item) -> bool:
     return bool(found) and found in names
 
 
+def info_score(place: dict) -> tuple[int, int]:
+    """How much Google knows of an entry: one point each for reviews, photos, a
+    phone number, a website, opening hours and a business status, then the
+    review count to break a tie (BR-023). Google's API gives no popular times."""
+    fields = [
+        "userRatingCount",
+        "photos",
+        "nationalPhoneNumber",
+        "websiteUri",
+        "regularOpeningHours",
+        "businessStatus",
+    ]
+    return sum(bool(place.get(field)) for field in fields), place.get(
+        "userRatingCount", 0
+    )
+
+
+def is_thin(place: dict) -> bool:
+    """True when the entry has no business status, as a bare landmark or a
+    district has, so the country search may find a richer one (A-054)."""
+    return not place.get("businessStatus")
+
+
+def richest(entries: list[dict]) -> dict | None:
+    """The open entry with the most information, or None. An entry listed as
+    permanently closed is never chosen. A tie keeps the earlier entry (BR-023)."""
+    open_entries = [
+        e for e in entries if e.get("businessStatus") != "CLOSED_PERMANENTLY"
+    ]
+    return max(open_entries, key=info_score, default=None)
+
+
+def second_query(item: Item, city: City) -> str:
+    """ "<English name>, <search name>, <country>"; the country is left out when
+    the search name already ends with it, such as "Valencia, Venezuela"."""
+    query = f"{item.english_name}, {city.search_name}"
+    if city.search_name.lower().endswith(city.country.lower()):
+        return query
+    return f"{query}, {city.country}"
+
+
+def matching_entries(query: str, item: Item, area: dict | None) -> list[dict]:
+    """The search's entries whose name matches the item (BR-021)."""
+    return [
+        entry
+        for entry in place_results(query, area)
+        if names_match(entry.get("displayName", {}).get("text", ""), item)
+    ]
+
+
 def find_place(item: Item, city: City) -> dict | None:
-    """The item's own Google Maps entry, or None when the top result's name
-    doesn't match the item."""
+    """The item's own Google Maps entry (BR-023): the richest open entry that
+    matches it, from one search, or from two when the first gives a thin entry
+    or only closed ones. None when no entry matches. When every matching entry
+    is permanently closed, one of them, so the place is left out (BR-008)."""
     area = city_place(city.label()).get("viewport")
     # BR-016: the search name can't mean another city of the same name
-    place = text_search(f"{item.english_name}, {city.search_name}", PLACE_FIELDS, area)
-    if place and names_match(place.get("displayName", {}).get("text", ""), item):
-        return place
-    return None
+    first_query = f"{item.english_name}, {city.search_name}"
+    found = matching_entries(first_query, item, area)
+    if not found:
+        return None
+    chosen = richest(found)
+    second = second_query(item, city)
+    if (chosen is None or is_thin(chosen)) and second != first_query:
+        try:
+            found += matching_entries(second, item, area)
+        except httpx.HTTPError as error:  # the first search's answer stays
+            say(
+                f"Google Places · second search failed for {item.title}: {error}", error
+            )
+        chosen = richest(found)
+    return chosen or found[0]
 
 
 def instagram_profiles(text: str) -> set[str]:

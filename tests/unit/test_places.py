@@ -74,6 +74,8 @@ def google(monkeypatch):
                 result = calls["found"].get(body["textQuery"])
             if result == "error":
                 return httpx.Response(500)
+            if isinstance(result, list):  # several entries, in Google's order
+                return httpx.Response(200, json={"places": result})
             return httpx.Response(200, json={"places": [result]} if result else {})
         name = request.url.path.removeprefix("/v1/").removesuffix("/media")
         calls["photos"].append((name, request.url.params))
@@ -151,8 +153,12 @@ def test_the_search_asks_for_the_place_biased_to_the_city(google):
         "photos",
         "businessStatus",
         "websiteUri",
+        "userRatingCount",
+        "nationalPhoneNumber",
+        "regularOpeningHours",
     ]:
         assert f"places.{field}" in headers["X-Goog-FieldMask"]
+    assert body["pageSize"] == 5  # BR-023
 
 
 def test_the_city_is_looked_up_once(google):
@@ -953,3 +959,240 @@ def test_a_failed_instagram_search_keeps_the_item(google, monkeypatch, capsys):
     assert item.instagram_url == ""
     assert item.maps_url
     assert "bad key" in capsys.readouterr().out
+
+
+# The Maps entry with the most information (BR-023, AC-062)
+
+
+def rich(name, status="OPERATIONAL", reviews=100, **extra):
+    """An entry with reviews, photos, a website, opening hours and a status."""
+    return (
+        place(name, status, website="https://example.com")
+        | {
+            "userRatingCount": reviews,
+            "nationalPhoneNumber": "+34 91 000 00 00",
+            "regularOpeningHours": {"weekdayDescriptions": ["Mon: 9-17"]},
+        }
+        | extra
+    )
+
+
+def searched(google):
+    return [body["textQuery"] for body, _ in google["searches"]]
+
+
+def maps_of(google, item_name="Moncloa Lighthouse", city=AMSTERDAM):
+    [item] = places.open_places([a_place(item_name, "Faro de Moncloa")], city, 3)
+    return item.maps_url
+
+
+def test_the_matching_entry_with_more_information_is_chosen(google):
+    # AC-062: both entries are open; the bare one comes first.
+    bare = place("Winkel 43 Bar", photos=())
+    full = rich("Winkel 43")
+    google["found"]["Winkel 43, Amsterdam"] = [bare, full]
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == full["googleMapsUri"]
+
+
+def test_a_richer_entry_that_does_not_match_is_never_chosen(google):
+    # AC-062, BR-021
+    google["found"]["Winkel 43, Amsterdam"] = [
+        place("Winkel 43", photos=()),
+        rich("Hotel Okura"),
+    ]
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == place("Winkel 43")["googleMapsUri"]
+
+
+def test_equal_scores_keep_googles_order():
+    first, second = place("Winkel 43"), place("Winkel 43 Bar")
+
+    assert places.info_score(first) == places.info_score(second)
+    assert places.richest([first, second]) is first
+
+
+def test_more_reviews_break_a_tie():
+    few, many = rich("Winkel 43", reviews=10), rich("Winkel 43 Bar", reviews=900)
+
+    assert places.richest([few, many]) is many
+
+
+def test_a_closed_entry_is_never_chosen_even_when_richer(google):
+    # AC-062: a place that moved isn't removed by its old address's entry.
+    google["found"]["Winkel 43, Amsterdam"] = [
+        rich("Winkel 43", "CLOSED_PERMANENTLY", reviews=5000),
+        place("Winkel 43 Bar"),
+    ]
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == place("Winkel 43 Bar")["googleMapsUri"]
+
+
+MADRID = City(
+    name="Madrid",
+    region="",
+    search_name="Madrid",
+    country="Spain",
+    language="Spanish",
+)
+
+
+def moncloa(google):
+    """The Moncloa Lighthouse as Google answers it (A-054): the bare entry for
+    the guide's query, and the rich one when the query names the country."""
+    bare = place("Faro de Moncloa", status=None)
+    bare["businessStatus"] = ""
+    google["found"]["Moncloa Lighthouse, Madrid"] = [bare]
+    google["found"]["Moncloa Lighthouse, Madrid, Spain"] = [
+        rich("Moncloa's Lighthouse", reviews=4450)
+    ]
+    return bare
+
+
+def test_a_thin_entry_searches_again_with_the_country(google):
+    # AC-062
+    moncloa(google)
+    google["found"]["Madrid, Spain"] = CITY
+
+    [item] = places.open_places(
+        [a_place("Moncloa Lighthouse", "Faro de Moncloa")], MADRID, 3
+    )
+
+    assert "Moncloa Lighthouse, Madrid, Spain" in searched(google)
+    assert item.maps_url == rich("Moncloa's Lighthouse")["googleMapsUri"]
+
+
+def test_an_entry_with_a_business_status_searches_once(google):
+    google["found"]["Winkel 43, Amsterdam"] = [place("Winkel 43")]
+
+    places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert searched(google).count("Winkel 43, Amsterdam, Netherlands") == 0
+
+
+def test_no_matching_entry_searches_once(google):
+    google["found"]["Winkel 43, Amsterdam"] = [place("Hotel Okura")]
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == ""
+    assert len([q for q in searched(google) if q.startswith("Winkel")]) == 1
+
+
+def test_the_country_is_not_added_twice(google):
+    venezuela = City(
+        name="Valencia",
+        region="",
+        search_name="Valencia, Venezuela",
+        country="Venezuela",
+        language="Spanish",
+    )
+    thin = place("Teatro Municipal")
+    thin["businessStatus"] = ""
+    google["found"]["Teatro Municipal, Valencia, Venezuela"] = [thin]
+
+    places.open_places([a_place("Teatro Municipal")], venezuela, 3)
+
+    assert searched(google).count("Teatro Municipal, Valencia, Venezuela") == 1
+    assert places.second_query(a_place("Teatro Municipal"), venezuela) == (
+        "Teatro Municipal, Valencia, Venezuela"
+    )
+
+
+def test_a_tie_across_searches_keeps_the_first_searchs_entry(google):
+    # Both are thin and equal, so the first search's entry stays.
+    first = place("Winkel 43")
+    first["businessStatus"] = ""
+    second = place("Winkel 43 Bar")
+    second["businessStatus"] = ""
+    google["found"]["Winkel 43, Amsterdam"] = [first]
+    google["found"]["Winkel 43, Amsterdam, Netherlands"] = [second]
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == first["googleMapsUri"]
+
+
+def test_only_closed_entries_search_again_with_the_country(google):
+    # AC-062: the second search's open entry keeps the place.
+    google["found"]["Winkel 43, Amsterdam"] = [place("Winkel 43", "CLOSED_PERMANENTLY")]
+    google["found"]["Winkel 43, Amsterdam, Netherlands"] = [place("Winkel 43 Bar")]
+
+    kept = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert [i.title for i in kept] == ["Winkel 43"]
+    assert kept[0].maps_url == place("Winkel 43 Bar")["googleMapsUri"]
+
+
+def test_a_place_closed_in_both_searches_is_left_out(google):
+    # AC-062, BR-008
+    google["found"]["Winkel 43, Amsterdam"] = [place("Winkel 43", "CLOSED_PERMANENTLY")]
+    google["found"]["Winkel 43, Amsterdam, Netherlands"] = [
+        place("Winkel 43 Bar", "CLOSED_PERMANENTLY")
+    ]
+
+    assert places.open_places([a_place("Winkel 43")], AMSTERDAM, 3) == []
+
+
+def test_a_failed_second_search_keeps_the_first_entry(google, capsys):
+    thin = place("Winkel 43")
+    thin["businessStatus"] = ""
+    google["found"]["Winkel 43, Amsterdam"] = [thin]
+    google["found"]["Winkel 43, Amsterdam, Netherlands"] = "error"
+
+    [item] = places.open_places([a_place("Winkel 43")], AMSTERDAM, 3)
+
+    assert item.maps_url == thin["googleMapsUri"]
+    assert "second search failed" in capsys.readouterr().out
+
+
+def test_the_second_search_is_cached_under_its_own_key(google, disk_cache):
+    # ADR-0006: the first search's key doesn't change, the second has its own.
+    moncloa(google)
+    google["found"]["Madrid, Spain"] = CITY
+    item = a_place("Moncloa Lighthouse", "Faro de Moncloa")
+    places.open_places([item], MADRID, 3)
+    places.forget_answers()  # a new run
+    google["searches"].clear()
+
+    places.open_places([a_place("Moncloa Lighthouse", "Faro de Moncloa")], MADRID, 3)
+
+    assert google["searches"] == []
+    kinds = {f.name for f in (disk_cache / "places").glob("*.json")}
+    assert len(kinds) == 3  # the city, the first search and the second
+
+
+@pytest.mark.parametrize(
+    "entry, score",
+    [
+        ({}, (0, 0)),
+        ({"businessStatus": "OPERATIONAL"}, (1, 0)),
+        ({"photos": [{}], "websiteUri": "https://a.nl"}, (2, 0)),
+        ({"userRatingCount": 40, "nationalPhoneNumber": "020"}, (2, 40)),
+        (rich("Winkel 43", reviews=7), (6, 7)),
+    ],
+)
+def test_info_score(entry, score):
+    assert places.info_score(entry) == score
+
+
+@pytest.mark.parametrize(
+    "found, names, matches",
+    [
+        ("Moncloa's Lighthouse", ["Moncloa Lighthouse", "Faro de Moncloa"], True),
+        ("Moncloa\u2019s Lighthouse", ["Moncloa Lighthouse"], True),
+        ("Moncloa Lighthouse", ["Moncloa's Lighthouse"], True),
+        ("Winkel 43's Bar", ["Winkel 43"], True),
+        ("Moncloas Lighthouse", ["Moncloa Lighthouse"], False),  # no apostrophe
+        ("Hotel Okura", ["Moncloa Lighthouse"], False),
+    ],
+)
+def test_a_possessive_does_not_stop_names_matching(found, names, matches):
+    # BR-021, A-055
+    assert places.any_name_matches(found, names) is matches

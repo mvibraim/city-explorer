@@ -17,13 +17,20 @@ stadiums, parks, squares, landmarks and neighborhoods, but not dishes,
 activities, events or tips. After a section is ranked, each place is searched
 on Google Places as "<name>, <city>", within the city's area (the city is named
 by its search name, see "How a section is ranked"), in ranking
-order until the section is full:
+order until the section is full. Google is asked for 5 results:
 
-- The top result is used only when its name matches the item's English or
+- Of the open results, the one with the most information wins (BR-023). A result
+  scores one point each for reviews, photos, a phone number, a website, opening
+  hours and a business status, and ties go to more reviews, then to Google's
+  order. A permanently closed result is never chosen. When the winner has no
+  business status, or every match is closed, Google is asked once more for
+  "<name>, <city>, <country>", and the best of both lists wins. This finds the
+  Moncloa Lighthouse's visitor entry instead of a bare landmark.
+- A result is used only when its name matches the item's English or
   local name, or any other name its pages use (BR-021), one containing the
   other. So "Picalagartos · Restaurant & Azotea Bar" matches an item shown as
   "Picalagartos Sky Bar" when a page called it "Picalagartos". Names are
-  compared ignoring case, accents and punctuation, in any script, so a Google
+  compared ignoring case, accents, punctuation and a possessive "'s", in any script, so a Google
   entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-017).
   Otherwise the item
   shows without a link or photo, because a wrong link misleads more than a
