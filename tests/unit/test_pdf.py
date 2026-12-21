@@ -158,7 +158,7 @@ def test_a_place_shows_its_photo_credit_and_maps_link():
 
     item = html[html.index('<div class="item">') :]
     assert 'src="data:image/jpeg;base64,anBlZw=="' in item
-    assert "Jan de Vries" in item and "Google Maps" in item
+    assert "Jan de Vries" in item and ">Locate on map</a>" in item
     assert '<a href="https://maps.google.com/?cid=1&amp;x=2">' in item
 
 
@@ -199,7 +199,9 @@ def test_an_item_without_a_photo_or_link_still_shows():
     html = render_html(guide)
 
     item = html[html.index('<div class="item">') :]
-    assert "<img" not in item and "<a " not in item
+    # no photo, Maps or profile link; only the Explore search (FR-033)
+    assert "<img" not in item and "Locate on map" not in item
+    assert item.count("<a ") == 1 and "Explore Tiny Museum on Instagram" in item
 
 
 WINKEL = "https://maps.google.com/?cid=43"
@@ -209,7 +211,9 @@ WINKEL_IG = "https://www.instagram.com/winkel43/"
 def restaurant_items(*restaurants):
     guide = make_guide()
     food = next(p for p in guide.sections if p.section.key == "food")
-    food.items = [Item("Apple pie", "", restaurants=list(restaurants))]
+    food.items = [
+        Item("Apple pie", "", english_name="Apple pie", restaurants=list(restaurants))
+    ]
     return render_html(guide)
 
 
@@ -220,8 +224,8 @@ def test_restaurant_links_follow_the_name_instagram_first():
     )
 
     assert (
-        f'<li>Winkel 43 - <a href="{WINKEL_IG}">Instagram</a> · '
-        f'<a href="{WINKEL}">Google Maps</a></li>'
+        f'<li>Winkel 43 - <a href="{WINKEL_IG}">@winkel43 on Instagram</a> · '
+        f'<a href="{WINKEL}">Locate on map</a></li>'
     ) in html
 
 
@@ -233,10 +237,12 @@ def test_a_restaurant_with_one_link_leaves_the_other_out():
     )
 
     assert (
-        '<li>Moeders - <a href="https://www.instagram.com/moeders/">Instagram</a></li>'
+        '<li>Moeders - <a href="https://www.instagram.com/moeders/">'
+        "@moeders on Instagram</a></li>"
     ) in html
     assert (
-        '<li>Rudi&#39;s - <a href="https://maps.google.com/?cid=7">Google Maps</a></li>'
+        '<li>Rudi&#39;s - <a href="https://maps.google.com/?cid=7">'
+        "Locate on map</a></li>"
     ) in html
 
 
@@ -268,8 +274,9 @@ def test_places_link_to_instagram_after_maps():
     html = render_html(guide)
 
     assert (
-        '<a href="https://maps.google.com/?cid=1">Google Maps</a> · '
-        '<a href="https://www.instagram.com/rijksmuseum/">Instagram</a>'
+        '<a href="https://maps.google.com/?cid=1">Locate on map</a> · '
+        '<a href="https://www.instagram.com/rijksmuseum/">'
+        "@rijksmuseum on Instagram</a>"
     ) in html
 
 
@@ -280,10 +287,8 @@ def test_an_instagram_link_alone_shows_without_maps():
 
     html = render_html(guide)
 
-    assert (
-        '<p class="links"><a href="https://www.instagram.com/t/">Instagram</a>' in html
-    )
-    assert "Google Maps" not in html
+    assert '<p class="links"><a href="https://www.instagram.com/t/">@t on' in html
+    assert "Locate on map" not in html
 
 
 def test_a_web_photo_credits_its_website():
@@ -298,7 +303,7 @@ def test_a_web_photo_credits_its_website():
     html = render_html(guide)
 
     assert 'Photos: <a href="https://example.com/a.jpg">example.com</a></p>' in html
-    assert "Google Maps" not in html
+    assert "Locate on map" not in html
 
 
 def test_tips_show_their_advice_without_a_title():
@@ -401,3 +406,74 @@ def test_an_empty_section_has_a_note_and_no_cards_div():
 
     assert "Nothing found for this section." in html
     assert 'class="cards"' not in html
+
+
+EXPLORE = "https://www.instagram.com/explore/search/keyword/?q="
+
+
+def section_html(key, *items, search_name=""):
+    guide = empty_guide("Amsterdam", date(2026, 12, 7), search_name=search_name)
+    next(p for p in guide.sections if p.section.key == key).items = list(items)
+    return render_html(guide)
+
+
+def test_a_card_ends_with_an_instagram_search_link():
+    # FR-033, AC-063: Maps, then the profile, then the search
+    html = section_html(
+        "museums",
+        Item(
+            "Rijksmuseum",
+            "",
+            english_name="Rijksmuseum",
+            maps_url="https://maps.google.com/?cid=1",
+            instagram_url="https://www.instagram.com/rijksmuseum/",
+        ),
+        search_name="Amsterdam",
+    )
+
+    assert (
+        ">Locate on map</a> · "
+        '<a href="https://www.instagram.com/rijksmuseum/">@rijksmuseum on Instagram</a>'
+        f' · <a href="{EXPLORE}Rijksmuseum%20Amsterdam">'
+        "Explore Rijksmuseum on Instagram</a>"
+    ) in html
+
+
+def test_a_dish_shows_only_the_search_link():
+    # FR-033, AC-063
+    html = section_html(
+        "food", Item("Apple pie", "", english_name="Apple pie"), search_name="Amsterdam"
+    )
+
+    assert (
+        f'<p class="links"><a href="{EXPLORE}Apple%20pie%20Amsterdam">'
+        "Explore Apple pie on Instagram</a></p>"
+    ) in html
+    assert "Locate on map" not in html
+
+
+def test_a_restaurant_has_no_search_link():
+    # FR-012, AC-063
+    html = restaurant_items(Item("Winkel 43", maps_url=WINKEL, instagram_url=WINKEL_IG))
+
+    restaurants = html[html.index('<ol class="restaurants">') :]
+    assert "Explore" not in restaurants.split("</ol>")[0]
+    assert "Explore Apple pie" in html  # the dish itself has one
+
+
+def test_a_gift_has_no_search_link():
+    # FR-031, FR-033, AC-063
+    html = section_html("gifts", Item("Delft Blue", "", english_name="Delft Blue"))
+
+    assert "Explore" not in html
+
+
+def test_the_search_names_the_city_as_searches_do():
+    # BR-016, AC-063: "Portland, Maine", not just "Portland"
+    html = section_html(
+        "bars",
+        Item("Holy Donut", "", english_name="Holy Donut"),
+        search_name="Portland, Maine",
+    )
+
+    assert f'href="{EXPLORE}Holy%20Donut%20Portland%2C%20Maine"' in html

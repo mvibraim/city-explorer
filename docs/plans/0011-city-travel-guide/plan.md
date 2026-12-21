@@ -175,7 +175,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `fix: give districts, squares and streets no Instagram link`
 
 ### S04: Label links by what they do and add an Instagram search link
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** the Instagram probe was not run: it needs a browser signed in to Instagram and a phone with the app, which the agent doesn't have. The engineer opens `https://www.instagram.com/explore/search/keyword/?q=Picalagartos%20Madrid` on both before accepting. Madrid guide built over the full cache (0 Claude, 0 Tavily, 0 Google calls, no new `.cache` files, 16 pages). Font stays 8.5pt: of 74 card link blocks read back from the PDF, 47 take one line and 25 take two, none three, so no 7.5pt drop. The longest, "Locate on map · @parque_del_retiro on Instagram · Explore Retiro Park on Instagram", takes two. No screenshot: the project has no PDF rasterizer, so the engineer opens `guides/madrid-2026-12-20.pdf` (a place card is item 9, Crystal Palace, a dish card is in Food). Evals of 2026-12-20, `EVAL_RUNS=1`, cache on: 50 passed in 1 min 42 s, no new cache files.
 - **Covers:** FR-009, FR-012, FR-033, BR-016, AC-063
 - **Depends on:** S03
 - **Branch:** `feat/0011-city-travel-guide-s04-link-labels`

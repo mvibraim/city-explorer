@@ -69,6 +69,9 @@ class Guide:
     # The city's label, such as "Portland, Maine, United States", so guides to
     # two cities of one name don't share a title (FR-005).
     title: str = ""
+    # The city's name as searches use it, such as "Portland, Maine" (BR-016), for
+    # the Explore link's Instagram search (FR-033).
+    search_name: str = ""
 
     def empty_sections(self) -> list[str]:
         """Headings of the sections that have no items, each marked when its
@@ -92,8 +95,10 @@ class Guide:
         ]
 
 
-def empty_guide(city: str, created: date, title: str = "") -> Guide:
+def empty_guide(
+    city: str, created: date, title: str = "", search_name: str = ""
+) -> Guide:
     """A guide with every section present and empty, titled with the city's
     name when no `title` is given."""
     sections = [GuideSection(section) for section in SECTIONS]
-    return Guide(city, created, sections, title=title or city)
+    return Guide(city, created, sections, title=title or city, search_name=search_name)
