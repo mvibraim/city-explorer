@@ -59,7 +59,27 @@
     .item .text { padding: 2mm 3mm 3mm; }
     .item h3 { font-size: 11pt; margin: 0 0 2pt; }
     .rank { color: #c0392b; }
-    .links, .where, .restaurants { font-size: 8.5pt; }
+    .where, .restaurants { font-size: 8.5pt; }
+    /* Each link is its own chip, so three links never read as one phrase, and a
+       chip never breaks across lines, so a card's chips take at most two lines
+       (FR-009, FR-033). */
+    .links { display: flex; flex-wrap: wrap; gap: 3pt; margin: 4pt 0 0; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5pt;
+      white-space: nowrap;
+      font-size: 8.5pt;
+      padding: 1pt 5pt;
+      background: #fff;
+      border: 0.5pt solid #e6b8b2;
+      border-radius: 8pt;
+      text-decoration: none;
+    }
+    .chip svg { width: 10pt; height: 10pt; }
+    .restaurants .links { display: inline-flex; margin: 0 0 0 3pt; vertical-align: middle; }
+    .restaurants .chip { font-size: 7.5pt; }
+    .restaurants .chip svg { width: 9pt; height: 9pt; }
     .where { font-weight: bold; margin: 4pt 0 0; }
     .restaurants { margin: 2pt 0 0; padding-left: 16pt; }
     .tips { columns: 2; column-gap: 8mm; padding-left: 16pt; }
@@ -99,18 +119,26 @@
   {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
   {% macro heading(part) %}{{ part.section.heading }} ({{ part.items | length }}){% endmacro %}
 
-  {# A card's links: "Locate on map · @handle on Instagram · Explore <name> on
-     Instagram", each only when found. The Explore link is Instagram's search for
-     the English name and the city (BR-016), so every card has one except gifts
-     (FR-009, FR-031, FR-033). #}
-  {% macro card_links(item, search_name, explore) %}{% set name = item.english_name or item.title -%}
-  {% if item.maps_url %}<a href="{{ item.maps_url }}">Locate on map</a>{% endif %}
-  {%- if item.instagram_url %}{% if item.maps_url %} · {% endif %}<a href="{{ item.instagram_url }}">{{ item.instagram_url | handle }} on Instagram</a>{% endif %}
-  {%- if explore %}{% if item.maps_url or item.instagram_url %} · {% endif %}<a href="https://www.instagram.com/explore/search/keyword/?q={{ (name ~ ' ' ~ search_name) | trim | urlencode }}">Explore {{ name }} on Instagram</a>{% endif %}{% endmacro %}
+  {# Each icon is one inline SVG filled or stroked with currentColor, so it takes
+     the link red, and Chromium on CI prints it with no emoji font (ADR-0004). The
+     camera is Instagram's glyph: a rounded square, a lens and a dot. #}
+  {% macro pin() %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>{% endmacro %}
+  {% macro camera() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"/></svg>{% endmacro %}
+  {% macro magnifier() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>{% endmacro %}
+  {% macro chip(url, icon, label) %}<a class="chip" href="{{ url }}">{{ icon }}<span>{{ label }}</span></a>{% endmacro %}
 
-  {# A restaurant's links after its name: "Name - @handle on Instagram · Locate on
-     map", with no Explore link (FR-012). #}
-  {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} - {% if item.instagram_url %}<a href="{{ item.instagram_url }}">{{ item.instagram_url | handle }} on Instagram</a>{% endif %}{% if item.instagram_url and item.maps_url %} · {% endif %}{% if item.maps_url %}<a href="{{ item.maps_url }}">Locate on map</a>{% endif %}{% endif %}{% endmacro %}
+  {# A card's links as chips: "Map", "@handle" and "Explore on Instagram", each only
+     when found. The Explore chip is Instagram's search for the English name and
+     the city (BR-016), so every card has one except gifts (FR-009, FR-031,
+     FR-033). #}
+  {% macro card_links(item, search_name, explore) %}{% set name = item.english_name or item.title -%}
+  {% if item.maps_url %}{{ chip(item.maps_url, pin(), "Map") }}{% endif %}
+  {%- if item.instagram_url %}{{ chip(item.instagram_url, camera(), item.instagram_url | handle) }}{% endif %}
+  {%- if explore %}{{ chip("https://www.instagram.com/explore/search/keyword/?q=" ~ ((name ~ ' ' ~ search_name) | trim | urlencode), magnifier(), "Explore on Instagram") }}{% endif %}{% endmacro %}
+
+  {# A restaurant's chips after its name, Instagram first, with no Explore chip
+     (FR-012). #}
+  {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} <span class="links">{% if item.instagram_url %}{{ chip(item.instagram_url, camera(), item.instagram_url | handle) }}{% endif %}{% if item.maps_url %}{{ chip(item.maps_url, pin(), "Map") }}{% endif %}</span>{% endif %}{% endmacro %}
 
   <div class="opening">
   <h1>{{ guide.title }}</h1>

@@ -19,11 +19,11 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
 - A line of the sections with their item counts. Click one to jump to it.
 - A rank number on every item, starting at 1.
 - Up to 3 photos per item, from Google Maps and the web. Tips have none.
-- Links on each card: "Locate on map" for a place's Google Maps entry, and,
-  when the place's website or an Instagram search finds exactly one profile that
-  is the place's own, "@handle on Instagram". Every card but a gift's also has
-  "Explore <name> on Instagram", a search for the name and the city.
-  Each dish lists its top 3 restaurants, with the first two links and no search.
+- Links on each card, each its own chip with an icon: "Map" for a place's Google
+  Maps entry, and, when the place's website or an Instagram search finds exactly
+  one profile that is the place's own, "@handle". Every card but a gift's also
+  has "Explore on Instagram", a search for the name and the city.
+  Each dish lists its top 3 restaurants, with the first two chips and no search.
 
 ## Example guide
 

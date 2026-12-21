@@ -251,9 +251,11 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
     text = "\n".join(page.extract_text() for page in pdf.pages)
     text = " ".join(text.split())  # a card's links may wrap onto two lines
     # FR-009, FR-033, AC-063: links say what they do, and the search names the city
-    assert "Locate on map" in text
-    assert "@rijksmuseum on Instagram" in text
-    assert "Explore Rijksmuseum on Instagram" in text
+    assert "Map" in text
+    assert "@rijksmuseum" in text
+    assert "Explore on Instagram" in text
+    assert "Locate on map" not in text
+    assert "@rijksmuseum on Instagram" not in text
     assert "Google Maps" not in text.replace("(Google Maps)", "")
     assert (
         "https://www.instagram.com/explore/search/keyword/?q=Rijksmuseum%20Amsterdam"

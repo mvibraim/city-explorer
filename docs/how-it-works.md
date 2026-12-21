@@ -37,13 +37,14 @@ order until the section is full. Google is asked for 5 results:
   missing one.
 - A place Google lists as permanently closed is left out, and the next item
   takes its place.
-- A card's links read "Locate on map", "@handle on Instagram" and "Explore <name>
-  on Instagram", in that order, each only when found. The last is Instagram's
+- A card's links show as separate chips with an icon, "Map", "@handle" and
+  "Explore on Instagram", in that order, each only when found. The last is Instagram's
   search for the English name and the city, named as in every search ("Holy
   Donut Portland, Maine"), so it is a search the traveler runs, not a claim that
   the profile is the item's own. Every card has one except gifts. A restaurant
-  under a dish reads "Name - @handle on Instagram · Locate on map", with none.
-- A place found on Google gets its "Locate on map" link and its first 3 photos,
+  under a dish reads "Name", then the "@handle" and "Map" chips at a smaller
+  size, with no Explore chip.
+- A place found on Google gets its "Map" chip and its first 3 photos,
   embedded in the PDF with the photographers' credits, as Google requires.
   A photo that fails to download is left out. Restaurants under a dish get
   their links but no photo.
