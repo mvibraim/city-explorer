@@ -47,3 +47,19 @@ def test_moncloa_lighthouse_gets_its_richer_entry(eval_run):
     [item] = open_places([item], MADRID, 1, with_photos=False)
 
     assert "16580839384116550144" in item.maps_url
+
+
+def test_vallecas_stadium_does_not_get_the_clubs_profile(eval_run):
+    # AC-060, BR-022: the stadium's Google website is a page on the club's site,
+    # which links only to the club's profile. The stadium has none of its own.
+    item = Item(
+        "Vallecas Stadium",
+        "",
+        english_name="Vallecas Stadium",
+        local_name="Estadio de Vallecas",
+        is_place=True,
+    )
+
+    [item] = open_places([item], MADRID, 1, with_photos=False)
+
+    assert "rayovallecano" not in item.instagram_url

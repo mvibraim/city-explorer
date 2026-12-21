@@ -43,7 +43,11 @@ order until the section is full. Google is asked for 5 results:
   their links but no photo.
 - Its Instagram link comes from its website, as Google lists it: the agent
   opens the site and keeps the `instagram.com/<profile>` link when the
-  site links to exactly one profile. When it links to several, the place gets
+  site links to exactly one profile and that profile is the place's own: its
+  handle, or the site's own name without "www." and its ending, holds one of the
+  place's names (or the reverse). `museodelprado.es` gives `museoprado`, but the
+  club's page `rayovallecano.es/club/estadio` gives Vallecas Stadium nothing.
+  When it links to several, the place gets
   the one whose handle holds one of its names (or the reverse), when exactly one
   does: `picalagartosmad` fits "Picalagartos", `azoteagrupo` does not. Spaces,
   dots, underscores, case and accents are ignored, and a name or handle under 4

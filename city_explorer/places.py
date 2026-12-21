@@ -25,6 +25,7 @@ status drives BR-008 (A-029).
 import base64
 import re
 from dataclasses import asdict
+from urllib.parse import urlparse
 
 import httpx
 from langsmith import traceable
@@ -259,15 +260,29 @@ def handle_matches(handle: str, names: list[str]) -> bool:
     return False
 
 
+def website_name(website: str) -> str:
+    """The website's host without "www." and without its last part, such as
+    "museodelprado" for `https://www.museodelprado.es/`; "" for a bad URL.
+    It tells whether the site is the place's own (BR-022)."""
+    host = (urlparse(website).hostname or "").removeprefix("www.")
+    return host.rsplit(".", 1)[0]
+
+
 def instagram_url(website: str, names: list[str]) -> str:
-    """The place's Instagram profile: the website's only one, or the one whose
-    handle matches a name when it links to several and exactly one does.
-    Otherwise "" (BR-009, BR-022)."""
+    """The place's Instagram profile. A website that is itself a profile gives
+    it. A website that links to one profile gives it only when the handle or
+    the website's own name matches a name of the place, so a club's or a tourist
+    portal's site doesn't lend its profile to a stadium. With several profiles,
+    the one whose handle matches when exactly one does. Otherwise ""
+    (BR-009, BR-022)."""
     if website not in website_profiles:
         website_profiles[website] = find_website_profiles(website)
     profiles = website_profiles[website]
-    if len(profiles) > 1:
-        profiles = {p for p in profiles if handle_matches(p, names)}
+    if instagram_profiles(website):  # the website is the profile
+        return profile_url(next(iter(profiles)))
+    if len(profiles) == 1 and handle_matches(website_name(website), names):
+        return profile_url(next(iter(profiles)))
+    profiles = {p for p in profiles if handle_matches(p, names)}
     if len(profiles) != 1:
         return ""
     return profile_url(next(iter(profiles)))
