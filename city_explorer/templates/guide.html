@@ -99,11 +99,18 @@
   {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
   {% macro heading(part) %}{{ part.section.heading }} ({{ part.items | length }}){% endmacro %}
 
-  {# A place's Instagram link, after its Google Maps link (FR-009). #}
-  {% macro instagram(item) %}{% if item.instagram_url %} · <a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% endmacro %}
+  {# A card's links: "Locate on map · @handle on Instagram · Explore <name> on
+     Instagram", each only when found. The Explore link is Instagram's search for
+     the English name and the city (BR-016), so every card has one except gifts
+     (FR-009, FR-031, FR-033). #}
+  {% macro card_links(item, search_name, explore) %}{% set name = item.english_name or item.title -%}
+  {% if item.maps_url %}<a href="{{ item.maps_url }}">Locate on map</a>{% endif %}
+  {%- if item.instagram_url %}{% if item.maps_url %} · {% endif %}<a href="{{ item.instagram_url }}">{{ item.instagram_url | handle }} on Instagram</a>{% endif %}
+  {%- if explore %}{% if item.maps_url or item.instagram_url %} · {% endif %}<a href="https://www.instagram.com/explore/search/keyword/?q={{ (name ~ ' ' ~ search_name) | trim | urlencode }}">Explore {{ name }} on Instagram</a>{% endif %}{% endmacro %}
 
-  {# A restaurant's links after its name: "Name - Instagram · Google Maps" (FR-012). #}
-  {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} - {% if item.instagram_url %}<a href="{{ item.instagram_url }}">Instagram</a>{% endif %}{% if item.instagram_url and item.maps_url %} · {% endif %}{% if item.maps_url %}<a href="{{ item.maps_url }}">Google Maps</a>{% endif %}{% endif %}{% endmacro %}
+  {# A restaurant's links after its name: "Name - @handle on Instagram · Locate on
+     map", with no Explore link (FR-012). #}
+  {% macro restaurant_links(item) %}{% if item.instagram_url or item.maps_url %} - {% if item.instagram_url %}<a href="{{ item.instagram_url }}">{{ item.instagram_url | handle }} on Instagram</a>{% endif %}{% if item.instagram_url and item.maps_url %} · {% endif %}{% if item.maps_url %}<a href="{{ item.maps_url }}">Locate on map</a>{% endif %}{% endif %}{% endmacro %}
 
   <div class="opening">
   <h1>{{ guide.title }}</h1>
@@ -135,11 +142,8 @@
       <div class="text">
       <h3><span class="rank">{{ loop.index }}.</span> {{ item.title }}</h3>
       {% if item.description %}<p>{{ item.description }}</p>{% endif %}
-      {% if item.maps_url %}
-      <p class="links"><a href="{{ item.maps_url }}">Google Maps</a>{{ instagram(item) }}</p>
-      {% elif item.instagram_url %}
-      <p class="links"><a href="{{ item.instagram_url }}">Instagram</a></p>
-      {% endif %}
+      {% set links = card_links(item, guide.search_name, part.section.key != "gifts") %}
+      {% if links | trim %}<p class="links">{{ links }}</p>{% endif %}
       {% if item.restaurants %}
       <p class="where">Where to try it:</p>
       <ol class="restaurants">

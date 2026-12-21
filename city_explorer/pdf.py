@@ -59,7 +59,13 @@ def shrink_photo(data_uri: str) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
+def instagram_handle(url: str) -> str:
+    """'https://www.instagram.com/picalagartosmad/' -> '@picalagartosmad' (FR-009)."""
+    return "@" + url.rstrip("/").rpartition("/")[2]
+
+
 templates.filters["small"] = shrink_photo
+templates.filters["handle"] = instagram_handle
 
 
 def render_html(guide: Guide) -> str:

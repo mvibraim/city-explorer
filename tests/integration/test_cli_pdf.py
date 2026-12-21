@@ -249,6 +249,16 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
     assert links.count("https://www.instagram.com/rijksmuseum/") == 1  # FR-032
     assert any(page.images for page in pdf.pages)  # the photos are embedded
     text = "\n".join(page.extract_text() for page in pdf.pages)
+    text = " ".join(text.split())  # a card's links may wrap onto two lines
+    # FR-009, FR-033, AC-063: links say what they do, and the search names the city
+    assert "Locate on map" in text
+    assert "@rijksmuseum on Instagram" in text
+    assert "Explore Rijksmuseum on Instagram" in text
+    assert "Google Maps" not in text.replace("(Google Maps)", "")
+    assert (
+        "https://www.instagram.com/explore/search/keyword/?q=Rijksmuseum%20Amsterdam"
+        in links
+    )
     # the 3 city photos and the Rijksmuseum's, each with its credit
     assert text.count("Jan de Vries (Google Maps)") == 4
 
