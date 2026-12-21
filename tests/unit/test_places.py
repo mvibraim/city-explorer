@@ -413,6 +413,60 @@ def test_handle_matches(handle, names, matches):
     assert places.handle_matches(handle, names) is matches
 
 
+def open_site(google, name, website, page):
+    google["found"][f"{name}, Madrid"] = place(name, website=website)
+    google["sites"][website] = page
+    [item] = places.open_places([a_place(name)], MADRID, 3)
+    return item
+
+
+def test_a_club_site_does_not_lend_its_profile_to_the_stadium(google, monkeypatch):
+    # BR-022, AC-060: the stadium has no profile of its own
+    instagram_says(monkeypatch, {})
+    site = "http://www.rayovallecano.es/club/estadio"
+    page = site_linking("https://www.instagram.com/rayovallecano/")
+
+    item = open_site(google, "Vallecas Stadium", site, page)
+
+    assert item.instagram_url == ""
+
+
+def test_a_site_named_like_the_place_gives_its_only_profile(google):
+    # BR-022, AC-060: "museodelprado" holds "Museo del Prado"
+    site = "https://www.museodelprado.es/"
+    page = site_linking("https://www.instagram.com/museoprado/")
+
+    item = open_site(google, "Museo del Prado", site, page)
+
+    assert item.instagram_url == "https://www.instagram.com/museoprado/"
+
+
+def test_a_website_that_is_a_profile_gives_it(google):
+    # BR-022, AC-060: no name match is needed
+    site = "https://www.instagram.com/ble_sucre/"
+
+    item = open_site(google, "Sweet Place", site, None)
+
+    assert item.instagram_url == site
+    assert google["fetched"] == []
+
+
+@pytest.mark.parametrize(
+    "website, name",
+    [
+        ("http://www.rayovallecano.es/club/estadio", "rayovallecano"),
+        ("https://www.museodelprado.es/", "museodelprado"),
+        ("https://winkel43.nl", "winkel43"),
+        ("https://shop.example.co.uk/a", "shop.example.co"),
+        ("https://localhost/", "localhost"),
+        ("not a url", ""),
+        ("", ""),
+    ],
+)
+def test_website_name(website, name):
+    assert places.website_name(website) == name
+
+
 def test_a_site_with_no_instagram_profile_gets_no_link(google):
     # AC-014
     page = site_linking("https://www.facebook.com/winkel43")

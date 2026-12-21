@@ -141,7 +141,8 @@ Postman: `none — the agent is a terminal app with no HTTP API (approved 2026-1
 - **Commit:** `fix: take the Maps entry with the most information`
 
 ### S02: Take a website's profile only when it is the place's own
-- **Status:** `NOT STARTED`
+- **Status:** `READY FOR HUMAN REVIEW`
+- **Measured:** evals of 2026-12-20, `EVAL_RUNS=1`, cache on: 49 passed in 1 min 58 s. New cache files: `instagram` +4, nothing else. Madrid and Amsterdam built with the old and the new rule over the full cache. Madrid, 12 of 86 changed, as "Item: old → new". Lost: Crystal Palace: museoreinasofia → none; Cibeles Fountain, Toledo, Cerro del Tío Pío Park and Moncloa Lighthouse: madrid_city_tourism → none; Temple of Debod: madrid → none; Joy Eslava: teatroeslava → none; Vallecas Stadium: rayovallecano → none (as intended). Changed by the search: Puerta de Alcalá: madrid_city_tourism → puerta_de_alcala_; Retiro Park: madrid_city_tourism → parque_del_retiro; Royal Palace: patrimnacional → madrid_palacio; Sabatini Gardens: madrid → hotelsabatini (risk, a hotel). Amsterdam, 3 of 82: Keukenhof: toursandtickets → none; Coffeeshops: powerflower1nl → coffeeshops_nl; Hortus Botanicus: hortusamsterdam → sicmoolwon (risk: its website is `dehortus.nl`, which doesn't hold the name, so a correct profile was lost and the search chose another). Of 15 changes, 2 lost a link that looked right (Joy Eslava, Hortus Botanicus), well under a third.
 - **Covers:** BR-022, BR-009, AC-060
 - **Depends on:** S01
 - **Branch:** `fix/0011-city-travel-guide-s02-website-profile-must-match`

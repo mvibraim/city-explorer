@@ -20,7 +20,7 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
 - A rank number on every item, starting at 1.
 - Up to 3 photos per item, from Google Maps and the web. Tips have none.
 - Links to Google Maps and, when the place's website or an Instagram search
-  finds exactly one profile that fits, to Instagram.
+  finds exactly one profile that is the place's own, to Instagram.
   Each dish lists its top 3 restaurants.
 
 ## Example guide
