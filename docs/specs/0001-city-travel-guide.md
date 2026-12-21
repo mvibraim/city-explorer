@@ -1,6 +1,6 @@
 # Spec: City travel guide
 
-Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11, 2026-12-18 and 2026-12-20, § Source brief
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11, 2026-12-18, 2026-12-20 and 2026-12-21, § Source brief
 
 ## Problem and desired outcome
 
@@ -28,10 +28,10 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048 | ASSUMPTION |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
 | FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, BR-019 when no description passes, and BR-020 for what a description is about. | `§ Section details`; A-034; A-046; A-050 | ASSUMPTION |
-| FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. The Maps link reads "Locate on map", and the profile link reads "@handle on Instagram", such as "@picalagartosmad on Instagram". A link that isn't found is left out. | `§ Section details`; A-052 | EXPLICIT |
+| FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. The links show as separate chips, each with an icon: "Map", with a pin, for its Maps entry, and "@handle", such as "@picalagartosmad", with Instagram's camera glyph, for its profile. A link that isn't found is left out. | `§ Section details`; A-052; A-056 | ASSUMPTION |
 | FR-010 | Touristic attractions: at most 20 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038; A-039 | ASSUMPTION |
 | FR-011 | Food: at most 10 foods, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details` | EXPLICIT |
-| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. The links follow the name, Instagram first, as in "Winkel 43 - @handle on Instagram · Locate on map", and the name itself isn't a link. A restaurant has no Explore link (FR-033). A link that isn't found is left out, and the dash too when neither is found. | A-011; A-034; A-036; A-052 | ASSUMPTION |
+| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. After the name come the same chips as FR-009, at a smaller size, Instagram first: "Winkel 43", then "@winkel43", then "Map". There is no dash and no " · ", and the name itself isn't a link. A restaurant has no Explore chip (FR-033). A link that isn't found is left out. | A-011; A-034; A-036; A-052; A-056 | ASSUMPTION |
 | FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
 | FR-014 | Sunset spots: at most 8 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details`; A-039 | ASSUMPTION |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
@@ -52,7 +52,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
 | FR-031 | Gifts to buy: at most 8 products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country. Shops, markets and generic souvenirs sold everywhere, such as magnets, key rings and T-shirts, are left out. Each gift shows a title, a description and up to 3 photos (FR-008), and gifts are ranked like the other sections (BR-001). Gifts are never places, even when a page presents one as a place: they have no Google Maps or Instagram link, and their photos come from the web first, then from a Google Maps entry with exactly the gift's name (FR-029, BR-014). Gifts are researched with two searches, each in English and the local language, each reading 10 websites (FR-024, FR-025). | `§ Source brief`; A-048 | ASSUMPTION |
 | FR-032 | A place whose Google Maps entry (BR-023) has no business status, such as a district, square or street, gets no Instagram profile: neither its website nor an Instagram search is read. A place found on Google Maps whose website gives it no Instagram profile (BR-022) searches Instagram for "<name> <city> instagram" with its English name, naming the city as BR-016 says, and reads 5 results from Instagram. A result counts when it is a profile and its profile name, such as "Picalagartos", matches one of the place's names or Google Maps' name for it, as BR-021 compares names. It also counts when its handle, such as "picalagartosmad", matches one of them, as BR-022 compares handles. The place gets the profile only when exactly one distinct profile counts, so the same profile shown twice counts once; otherwise it gets no Instagram link (BR-009). When no profile counts, and the place has a name its pages use that is shorter than its English name and has at least 4 letters or digits, it searches once more with the shortest such name. A search in which two profiles count ends the lookup with no link. Links to posts, reels and the explore page are not profiles. | A-051; A-052 | ASSUMPTION |
-| FR-033 | Every item shown with a title, a description and photos (FR-008), places, dishes, activities and events alike, ends its links with "Explore <name> on Instagram", where <name> is the item's English name. It links to Instagram's search for the English name and the city, named as BR-016 says, `https://www.instagram.com/explore/search/keyword/?q=<name> <city>`, URL-encoded, such as "Rijksmuseum Amsterdam" or "Holy Donut Portland, Maine". Gifts (FR-031), tips (FR-019) and restaurants under a food (FR-012) have none. The links may use a smaller font, so that a card's links take at most two lines. | `§ Source brief`; A-053 | EXPLICIT |
+| FR-033 | Every item shown with a title, a description and photos (FR-008), places, dishes, activities and events alike, ends its chips with "Explore on Instagram", with a magnifier. It links to Instagram's search for the item's English name and the city, named as BR-016 says, `https://www.instagram.com/explore/search/keyword/?q=<name> <city>`, URL-encoded, such as "Rijksmuseum Amsterdam" or "Holy Donut Portland, Maine". Gifts (FR-031), tips (FR-019) and restaurants under a food (FR-012) have none. A card's chips never break inside a chip, and take at most two lines. | `§ Source brief`; A-053; A-056 | ASSUMPTION |
 
 ## Business rules and invariants
 
@@ -326,8 +326,8 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-012, FR-009  
 **Given** Winkel 43 under Apple pie with both links found, Moeders with only an Instagram link, and Café Papeneiland with neither  
 **When** the PDF is created  
-**Then** they read "Winkel 43 - Instagram · Google Maps", "Moeders - Instagram" and "Café Papeneiland". "Instagram" opens the restaurant's Instagram profile, "Google Maps" opens its Google Maps entry, and clicking a restaurant's name opens nothing.  
-**Source:** A-036
+**Then** "Winkel 43" is followed by the "@<handle>" and "Map" chips, "Moeders" by the "@<handle>" chip, and "Café Papeneiland" by none. The "@handle" chip opens the restaurant's Instagram profile, the "Map" chip opens its Google Maps entry, and clicking a restaurant's name opens nothing.  
+**Source:** A-036; A-056
 
 ### AC-026 — Page numbers
 
@@ -533,8 +533,8 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-032, BR-009
 **Given** the Red Light District, whose Google entry "De Wallen" has no business status
 **When** the guide is created
-**Then** it shows a "Locate on map" link and no Instagram profile, and no Instagram search is run for it.
-**Source:** A-052
+**Then** it shows a "Map" chip and no Instagram profile, and no Instagram search is run for it.
+**Source:** A-052; A-056
 
 ### AC-062 — The matching Maps entry with the most information
 
@@ -567,11 +567,11 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-009, FR-012, FR-033, BR-016
 **Given** a place with both links in the Amsterdam guide
 **When** the PDF is printed
-**Then** its card reads "Locate on map · @<handle> on Instagram · Explore <name> on Instagram", and its Explore link searches "<name> Amsterdam". A dish's card has only the Explore link, a gift's card has no links, and a restaurant reads "Name - @<handle> on Instagram · Locate on map". No card shows "Google Maps" or a bare "Instagram" as a link.
+**Then** its card shows three separate chips, "Map", "@<handle>" and "Explore on Instagram", and the Explore chip searches "<name> Amsterdam". A dish's card has only the Explore chip, a gift's card has none, and a restaurant reads "Name", then the "@<handle>" and "Map" chips. No card shows "Locate on map", "on Instagram" after a handle, or " · " between links.
 **Given** a guide to Portland, Maine
 **When** the PDF is printed
-**Then** each Explore link searches "<name> Portland, Maine".
-**Source:** § Source brief; A-053
+**Then** each Explore chip searches "<name> Portland, Maine".
+**Source:** § Source brief; A-053; A-056
 
 ## Constraints and dependencies
 
@@ -640,6 +640,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-053 | The specify answers of 2026-12-20. Gifts keep FR-031, with no Instagram link of any kind, so they get no Explore link. A permanently closed entry is passed over while another matching entry remains, so a place that moved isn't removed by its old address's richer entry. The Explore search names the city as BR-016 does, so a guide to Portland, Maine doesn't search the places of Portland, Oregon. The Explore link is a search, not a claim that it is the item's own, so BR-009 doesn't apply to it. | Engineer (brief author), 2026-12-20 | BR-008, BR-009, BR-016, BR-023, FR-033, AC-062, AC-063 |
 | A-054 | A probe of Google on 2026-12-20, reading 5 results biased to Madrid's area. "Moncloa Lighthouse, Madrid" and "Faro de Moncloa, Madrid" return only "Faro de Moncloa", with photos and no business status. Queries that add ", Spain", or a word such as "viewpoint", return only "Moncloa's Lighthouse", with 4450 reviews and an open status. Google never returned both for one query, so reading 5 results alone can't choose the richer entry. Of 529 saved Google entries, 60 have no business status, nearly all districts and squares, and 8 are permanently closed. A second search therefore costs about one more Google lookup per 9 places. The engineer's answers: an entry with no business status is thin, and the second search adds the country. A permanently closed entry is never considered, which replaces A-053's rule that one is chosen when no other matching entry remains. | Engineer (brief author), 2026-12-20 | BR-008, BR-023, AC-062 |
 | A-055 | S01's implementation of 2026-12-20. The rich Moncloa entry, "Moncloa's Lighthouse", failed BR-021, because punctuation is dropped and "moncloas lighthouse" isn't contained in any name the pages use ("Moncloa Lighthouse", "Faro de Moncloa"). Option 1 of the engineer's choice: ignore a possessive "'s" in BR-021's comparison, for places only. BR-014's exact match is unchanged. | ASSUMPTION (engineer, 2026-12-20) |
+| A-056 | The engineer's answers of 2026-12-21 to `docs/plans/0012-city-travel-guide/plan.md`. A card's three links shared one red, had no underline and were joined by a small "·", so on paper they read as one phrase, such as "Locate on map · @rastro_madrid on Instagram · Explore El Rastro Flea Market on Instagram". Each link is now its own chip with an icon, design C of the mockup: "Map" with a pin, "@handle" with Instagram's official camera glyph in the guide's link red, and "Explore on Instagram" with a magnifier. The card's title already names the item. Restaurants use the same chips at a smaller size, Instagram first. The Explore search and BR-016 don't change. Meta's brand rules ask for the glyph unchanged and not recolored; the engineer chose it in the link red anyway. | Engineer (brief author), 2026-12-21 | FR-009, FR-012, FR-033, AC-025, AC-061, AC-063 |
 
 ## Open questions
 
@@ -705,3 +706,9 @@ The engineer's amendment request of 2026-12-20, after the probe of `docs/plans/0
 > A permanently closed place do not must be considered
 
 Engineer's answers of 2026-12-20, approving the amended plan: an entry with no business status is thin; the second search is "<name>, <city>, <country>"; a permanently closed entry is never chosen, and a place is left out only when every matching entry found is closed (A-054).
+
+The engineer's amendment request of 2026-12-21, quoted unchanged:
+
+> 0001-city-travel-guide Amend FR-009, FR-012, FR-033 and AC-063 as plan docs/plans/0012-city-travel-guide/plan.md approved them on 2026-12-21 (its Requirements table, "amended" rows). Each card link becomes its own chip with an icon: "Map" with a pin, "@handle" with Instagram's camera glyph, and "Explore on Instagram" with a magnifier. A restaurant shows its name, then the "@handle" and "Map" chips at a smaller size, with no dash and no " · ". Gifts, tips and restaurants have no Explore chip. A card's chips never break inside a chip and take at most two lines. The Explore search URL and BR-016 don't change. Take the wording from the plan's table, mark each row ASSUMPTION (engineer, 2026-12-21), and change no other requirement.
+
+Engineer's answers of 2026-12-21: only the sentences on how links show are replaced, and the rest of each row, the Explore URL included, stays word for word (1A); AC-025 and AC-061 take the chip labels in their "Then" (2A); the rows are marked ASSUMPTION with A-056, as the spec does elsewhere (3A); the draft is approved (A-056).
