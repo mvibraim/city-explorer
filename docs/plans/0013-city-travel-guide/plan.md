@@ -41,7 +41,7 @@ No requirement changes, so there is no spec amendment and no `/codehelm:specify`
 
 ## Tasks
 ### S01: Crop photos to their box and shrink item photos to 300 px
-- **Status:** `READY FOR HUMAN REVIEW`
+- **Status:** `DONE`
 - **Measured:** unit and integration tests 460 passed, ruff, `uv lock --check` and `uv build` clean, evals 50 passed (1 run, 1 min 33 s) with no new file. The Amsterdam guide over the cache asked no service (Claude 0, Tavily 0, Google 0), and `.cache/` stayed at 7,682 files. Its PDF is 5.2 MB (16.8 MB before), with 14 pages before and after. Pages 1 and 3, rendered at 144 dpi, look the same: a mean difference of 1.3 and 1.8 of 255 per pixel. At about 3× zoom, item photos are a little softer in fine detail, such as lettering. The text is the same except some photo credits on pages 5–7: web photos are downloaded live on every run (`photos.download_image` has no cache), and this run got Wikimedia photos that the morning's run didn't.
 - **Covers:** none; the PDF's file size (Risks, "Larger PDF", plan 0001)
 - **Depends on:** none (`main` at `b77b8d3` plus this plan)
