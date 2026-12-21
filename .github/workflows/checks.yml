@@ -1,4 +1,5 @@
-# Free checks on every pull request, with no keys or paid services (ADR-0012).
+# Free checks on every pull request that changes code, with no keys or paid
+# services (ADR-0017, which supersedes ADR-0012).
 # Each job is its own check, so a pull request shows which one failed.
 # A job's name is its check's name: renaming one changes what GitHub reports.
 name: Checks
@@ -19,8 +20,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the six checks below run (NFR-024, ADR-0017). A pull request
+  # that changes only docs skips them. A push to main always runs them.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      # Two commits are enough: on a pull request, HEAD is GitHub's merge commit
+      # and HEAD^1 is the base branch.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        run: |
+          code=false
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            code=true
+          else
+            files=$(git diff --name-only HEAD^1 HEAD)
+            # A doc is any *.md file, a file under docs/ or brief/, or LICENSE.
+            # Any other file, even a new one, runs the checks (NFR-024).
+            while IFS= read -r f; do
+              case "$f" in
+                *.md | docs/* | brief/* | LICENSE) ;;
+                *) code=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
   lint:
     name: Lint
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,6 +74,11 @@ jobs:
 
   format:
     name: Format
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -51,6 +93,11 @@ jobs:
   # No secrets here or below: the tests stub Claude, Tavily and Google.
   unit-tests:
     name: Unit tests
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -64,6 +111,11 @@ jobs:
 
   integration-tests:
     name: Integration tests
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -86,6 +138,11 @@ jobs:
 
   build:
     name: Build
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,6 +158,11 @@ jobs:
 
   dependencies:
     name: Dependencies
+    needs: changes
+    # A job skipped by if: reports "Skipped", which the required check accepts,
+    # while paths-ignore would leave it waiting. If Changes fails, code is empty
+    # and the checks run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

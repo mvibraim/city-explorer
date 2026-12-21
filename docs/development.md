@@ -225,8 +225,9 @@ Today an eval run costs about:
 
 ### Checks
 
-GitHub Actions runs these checks on every pull request to `main` and every push
-to `main` (`.github/workflows/checks.yml`, ADR-0012):
+GitHub Actions runs these checks on every pull request to `main` that changes a
+file that isn't a doc, and on every push to `main`
+(`.github/workflows/checks.yml`, ADR-0017):
 
 | Check | Command |
 |---|---|
@@ -236,6 +237,13 @@ to `main` (`.github/workflows/checks.yml`, ADR-0012):
 | Integration tests | `uv run playwright install --with-deps chromium` (up to two tries of 120 s each), then `uv run pytest tests/integration` |
 | Build | `uv lock --check`, then `uv build` |
 | Dependencies | `uv audit --preview-features audit-command`, with the ignored advisories below |
+
+A doc is any `*.md` file, a file under `docs/` or `brief/`, or `LICENSE`. A
+first job, `Changes`, lists the changed files. When all of them are docs, the
+six checks show as "Skipped", which the ruleset accepts, so the pull request can
+merge. Any other file runs all six. A push to `main` always runs all six.
+CodeQL runs on every pull request, because GitHub's default setup has no file to
+filter (NFR-024).
 
 The checks need no API key, and the tests stub every service, so they cost
 nothing. Integration tests downloads Chromium (about 150 MB) on each run, to
@@ -289,7 +297,8 @@ directly (NFR-011):
 
 The ruleset requires each check by its name. If you rename a job in
 `checks.yml`, rename it in the ruleset too. Otherwise every pull request waits
-for a check that never runs (ADR-0012).
+for a check that never runs (ADR-0017). `Changes` is not a required check. A new
+check job needs the same `needs` and `if:` lines as the others.
 
 Under **Settings > General > Social preview**, upload
 `docs/images/social-preview.png`, so a shared link to the repository shows it.
