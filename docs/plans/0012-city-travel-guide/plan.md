@@ -82,7 +82,8 @@ NFR-024 and AC-064 serve the engineer, not the traveler, so they stay in this pl
 - **Commit:** `ci: skip the checks when a pull request changes only docs`
 
 ### S02: Show each card link as its own chip
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** unit and integration tests 457 passed, ruff, `uv lock --check` and `uv build` clean, evals 50 passed (1 run, 1 min 26 s) with no new file. The Madrid guide over the cache asked no service (Claude 0, Tavily 0, Google 0). Measured in Chromium: 68 cards and 30 restaurant lists, all on one line, none with a chip broken. The cache gained two files that no service call explains: one `cities` file for the typed "Madrid" and one `instagram` file, with no prompt or lookup code changed.
 - **Covers:** FR-009, FR-012, FR-033, BR-016, AC-063 (as amended)
 - **Depends on:** the spec amendment from `/codehelm:specify` merged, with the amended FR-009, FR-012, FR-033 and AC-063. Not on S01.
 - **Branch:** `feat/0012-city-travel-guide-s02-link-chips`
