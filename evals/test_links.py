@@ -63,3 +63,27 @@ def test_vallecas_stadium_does_not_get_the_clubs_profile(eval_run):
     [item] = open_places([item], MADRID, 1, with_photos=False)
 
     assert "rayovallecano" not in item.instagram_url
+
+
+def test_the_red_light_district_gets_no_instagram(eval_run):
+    # AC-061, FR-032: Google's entry "De Wallen" has no business status. The
+    # district keeps its Maps link and gets no profile, not even by search.
+    item = Item(
+        "Red Light District",
+        "",
+        english_name="Red Light District",
+        local_name="De Wallen",
+        is_place=True,
+    )
+    amsterdam = City(
+        name="Amsterdam",
+        region="",
+        search_name="Amsterdam",
+        country="Netherlands",
+        language="Dutch",
+    )
+
+    [item] = open_places([item], amsterdam, 1, with_photos=False)
+
+    assert item.maps_url.startswith("https://")
+    assert item.instagram_url == ""

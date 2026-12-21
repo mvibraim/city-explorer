@@ -409,7 +409,8 @@ def open_places(
     Google says are permanently closed, so the next item takes the slot (BR-008).
 
     Each place found on Google gets its Maps link, its Instagram link from its
-    website and, `with_photos`, its first 3 photos. An item that isn't a place, or
+    website, or by search, only when Google lists it as a business (FR-032) and,
+    `with_photos`, its first 3 photos. An item that isn't a place, or
     isn't found, stays as it is.
     """
     kept = []
@@ -428,13 +429,19 @@ def open_places(
         if place:
             item.maps_url = place.get("googleMapsUri", "")
             google_name = place.get("displayName", {}).get("text", "")
-            names = [*all_names(item), google_name]
-            item.instagram_url = instagram_url(place.get("websiteUri", ""), names)
-            if not item.instagram_url:
-                try:
-                    item.instagram_url = searched_profile(item, google_name, city)
-                except Exception as error:  # noqa: BLE001  the item keeps no link
-                    say(f"Instagram · search failed for {item.title}: {error}", error)
+            # A district, square or street has no business status and no
+            # profile of its own, so no website or search is read (FR-032).
+            if place.get("businessStatus"):
+                names = [*all_names(item), google_name]
+                item.instagram_url = instagram_url(place.get("websiteUri", ""), names)
+                if not item.instagram_url:
+                    try:
+                        item.instagram_url = searched_profile(item, google_name, city)
+                    except Exception as error:  # noqa: BLE001  no link kept
+                        say(
+                            f"Instagram · search failed for {item.title}: {error}",
+                            error,
+                        )
             if with_photos:
                 item.photos = download_photos(place.get("photos", [])[:MAX_PHOTOS])
         kept.append(item)
