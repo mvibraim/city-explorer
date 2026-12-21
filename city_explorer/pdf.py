@@ -21,21 +21,34 @@ FOOTER = (
     '<span class="pageNumber"></span> / <span class="totalPages"></span></div>'
 )
 
-# A photo is about 61 mm wide on the page, so 600 px gives about 250 dpi. Full-size
-# photos made the PDF 7 times bigger for no visible gain (S26).
-PRINT_WIDTH = 600
-
 templates = Environment(
     loader=PackageLoader("city_explorer", "templates"), autoescape=True
 )
 
 
-def shrink_photo(data_uri: str) -> str:
-    """Return the photo as a JPEG data URI at most PRINT_WIDTH wide.
+def crop_to_shape(image: Image.Image, width: int, height: int) -> Image.Image:
+    """Keep the centre of the image in the shape width x height.
 
-    Only the PDF gets the small copy: the cache keeps the original, and the
-    duplicate check (BR-014) still compares the original bytes. An image Pillow
-    can't read stays as it is, because a failure shrinks the guide, never stops it.
+    The template's `object-fit: cover` draws only this centre anyway, so the
+    rest of a photo was pixels in the PDF that no reader ever saw (0013/S01).
+    """
+    if image.width * height > image.height * width:  # wider than the box
+        new_width = max(round(image.height * width / height), 1)
+        left = (image.width - new_width) // 2
+        return image.crop((left, 0, left + new_width, image.height))
+    new_height = max(round(image.width * height / width), 1)
+    top = (image.height - new_height) // 2
+    return image.crop((0, top, image.width, top + new_height))
+
+
+def shrink_photo(data_uri: str, width: int, height: int) -> str:
+    """Return the photo as a JPEG data URI that fits a box of width x height px.
+
+    The photo is cropped to the box's shape, then shrunk to the box's width. A
+    smaller photo isn't enlarged. Only the PDF gets this copy: the cache keeps
+    the original, and the duplicate check (BR-014) still compares the original
+    bytes. An image Pillow can't read stays as it is, because a failure shrinks
+    the guide, never stops it.
     """
     try:
         body = base64.b64decode(data_uri.partition(",")[2])
@@ -43,9 +56,10 @@ def shrink_photo(data_uri: str) -> str:
         image.load()
     except UnidentifiedImageError, OSError, ValueError:
         return data_uri
-    if image.width > PRINT_WIDTH:
-        height = round(image.height * PRINT_WIDTH / image.width)
-        image = image.resize((PRINT_WIDTH, max(height, 1)), Image.Resampling.LANCZOS)
+    image = crop_to_shape(image, width, height)
+    if image.width > width:
+        new_height = max(round(image.height * width / image.width), 1)
+        image = image.resize((width, new_height), Image.Resampling.LANCZOS)
     # JPEG has no transparency, so flatten PNGs and the like onto white first.
     if image.mode in ("RGBA", "LA", "P"):
         image = image.convert("RGBA")
@@ -55,7 +69,8 @@ def shrink_photo(data_uri: str) -> str:
     else:
         image = image.convert("RGB")
     buffer = io.BytesIO()
-    image.save(buffer, "JPEG", quality=80)
+    # optimize and progressive store the same pixels in fewer bytes.
+    image.save(buffer, "JPEG", quality=80, optimize=True, progressive=True)
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 

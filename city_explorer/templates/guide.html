@@ -33,7 +33,9 @@
       break-after: avoid;
     }
     /* Up to 3 photos side by side, each a third of the row, so a single
-       photo stays small (FR-005, FR-008). */
+       photo stays small (FR-005, FR-008). An item's box is 29 x 24 mm and an
+       opening photo's 59.9 x 62 mm: photo_row's calls below crop each photo to
+       that shape, so change them with these sizes. */
     .photos { display: flex; gap: 1mm; }
     .photos img {
       flex: 0 0 calc((100% - 2mm) / 3);
@@ -108,10 +110,11 @@
 <body>
   {# The city's photos or an item's, in one row, with one line crediting them:
      a Google photo's photographer, which Google requires, or a web photo's
-     website (FR-005, FR-008). #}
-  {% macro photo_row(photos, alt) %}
+     website (FR-005, FR-008). Each photo is embedded at `width` x `height`
+     px, the shape of its box in the CSS above (0013/S01). #}
+  {% macro photo_row(photos, alt, width, height) %}
   <div class="photos">
-    {% for photo in photos %}<img src="{{ photo.data_uri | small }}" alt="{{ alt }}">{% endfor %}
+    {% for photo in photos %}<img src="{{ photo.data_uri | small(width, height) }}" alt="{{ alt }}">{% endfor %}
   </div>
   <p class="credits">Photos: {% for photo in photos %}{% if not loop.first %}, {% endif %}{% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} ({{ photo.source }}){% endif %}{% endfor %}</p>
   {% endmacro %}
@@ -146,7 +149,8 @@
   {% if guide.overview %}
   <p class="overview">{{ guide.overview }}</p>
   {% endif %}
-  {% if guide.photos %}{{ photo_row(guide.photos, guide.title) }}{% endif %}
+  {# 600 px for a 59.9 x 62 mm box: the opening's photos stay sharp when zoomed in. #}
+  {% if guide.photos %}{{ photo_row(guide.photos, guide.title, 600, 621) }}{% endif %}
 
   {# The index: each section with its count, linked to it in the PDF (FR-028). #}
   <p class="index">{% for part in guide.sections %}{% if not loop.first %} · {% endif %}<a href="#{{ part.section.key }}">{{ heading(part) }}</a>{% endfor %}</p>
@@ -166,7 +170,10 @@
     {% if part.items %}<div class="cards">{% endif %}
     {% for item in part.items %}
     <div class="item">
-      {% if item.photos %}{{ photo_row(item.photos, item.title) }}{% endif %}
+      {# 300 px for a 29 x 24 mm box: sharp on a phone or a computer at normal
+         zoom, and half the PDF's size of 600 px. The guide is read on screens,
+         not printed (0013/S01). #}
+      {% if item.photos %}{{ photo_row(item.photos, item.title, 300, 248) }}{% endif %}
       <div class="text">
       <h3><span class="rank">{{ loop.index }}.</span> {{ item.title }}</h3>
       {% if item.description %}<p>{{ item.description }}</p>{% endif %}
