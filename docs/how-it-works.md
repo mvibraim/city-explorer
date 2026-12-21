@@ -110,10 +110,14 @@ photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
 2 photos shows those. An item without a photo still shows, and the terminal
 lists it at the end under "Items without a photo".
 
-The photos are kept at full size in the cache. For the PDF they are shrunk to
-at most 600 px wide (about 250 dpi on the page) and saved as JPEG, which keeps
-the PDF small: 12.6 MB instead of 84 MB for Amsterdam. A photo that can't be read
-is embedded as it is.
+The photos are kept at full size in the cache. For the PDF, each photo is
+cropped to its box's shape, keeping the centre, which is the part the box shows
+anyway. It is then shrunk to at most 600 px wide on the opening and 300 px on a
+card, and saved as JPEG. The guide is read on screens, where 300 px stays sharp
+on a phone or a computer at normal zoom, and only looks a little soft when
+zoomed in past about 1.6 times. This keeps the PDF small: 5.2 MB for Amsterdam,
+instead of 16.8 MB with whole photos at 600 px, or 84 MB at full size. A photo
+that can't be read is embedded as it is.
 
 ## How a section is ranked
 
