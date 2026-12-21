@@ -105,6 +105,7 @@ def stub_services(monkeypatch):
             return {
                 "displayName": {"text": "Rijksmuseum"},
                 "googleMapsUri": "https://maps.google.com/?cid=1",
+                "businessStatus": "OPERATIONAL",  # a business is searched (FR-032)
                 "photos": [{"name": "rijks-photo"}],
             }
         return None

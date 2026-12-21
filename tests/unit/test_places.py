@@ -994,6 +994,41 @@ def test_a_website_profile_skips_the_search(google, monkeypatch):
     assert asked == []
 
 
+def test_an_area_gets_no_instagram_and_no_search(google, monkeypatch):
+    # FR-032, AC-061: a district has no business status, so neither its website
+    # nor the Instagram search is read
+    def fail(query):
+        raise AssertionError(f"searched Instagram for {query}")
+
+    monkeypatch.setattr(places, "instagram_results", fail)
+    google["found"]["De Wallen, Amsterdam"] = place(
+        "De Wallen", status=None, website=WEBSITE
+    )
+    google["sites"][WEBSITE] = site_linking("https://www.instagram.com/dewallen/")
+
+    [item] = places.open_places([a_place("De Wallen")], AMSTERDAM, 3)
+
+    assert item.maps_url
+    assert item.instagram_url == ""
+
+
+def test_a_business_is_still_searched(google, monkeypatch):
+    # FR-032: a place with a business status keeps the search
+    asked = instagram_says(
+        monkeypatch,
+        {
+            "Winkel 43 Amsterdam instagram": [
+                profile("winkel43", "Winkel 43 (@winkel43)")
+            ]
+        },
+    )
+
+    item = open_winkel(google, None)
+
+    assert item.instagram_url.endswith("/winkel43/")
+    assert asked == ["Winkel 43 Amsterdam instagram"]
+
+
 def test_a_place_not_on_google_is_not_searched(google, monkeypatch):
     asked = instagram_says(monkeypatch, {})
 

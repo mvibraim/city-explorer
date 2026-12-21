@@ -41,6 +41,10 @@ order until the section is full. Google is asked for 5 results:
   embedded in the PDF with the photographers' credits, as Google requires.
   A photo that fails to download is left out. Restaurants under a dish get
   their links but no photo.
+- A place gets an Instagram link only when its Google Maps entry has a business
+  status. A district, square or street, such as the Red Light District ("De
+  Wallen") or Gran Vía, has none, because it has no profile of its own: it keeps
+  its Maps link, and neither its website nor the Instagram search is read.
 - Its Instagram link comes from its website, as Google lists it: the agent
   opens the site and keeps the `instagram.com/<profile>` link when the
   site links to exactly one profile and that profile is the place's own: its
