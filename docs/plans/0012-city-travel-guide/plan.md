@@ -57,7 +57,8 @@ NFR-024 and AC-064 serve the engineer, not the traveler, so they stay in this pl
 
 ## Tasks
 ### S01: Skip the checks when a pull request changes only docs
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** `actionlint` (1.x via `uvx --from actionlint-py`) clean. The filter step, run as a script, gave `code=false` for `f0bcdbf` (docs-only merge), `code=true` for `d842082` (code merge) and `code=true` for a push. Extra checks 3 and 4 need GitHub and are still to do: the `Changes` job's time on this pull request, then the throwaway doc-only pull request after merge.
 - **Covers:** NFR-024, AC-064; ADR-0017
 - **Depends on:** none (`main` at `d842082` plus this plan)
 - **Branch:** `ci/0012-city-travel-guide-s01-skip-checks-for-docs`
