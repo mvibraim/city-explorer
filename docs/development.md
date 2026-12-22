@@ -265,6 +265,9 @@ one, with `--ignore-until-fixed <ID>` in `checks.yml`. Ignored now:
 - `PYSEC-2026-4403` to `PYSEC-2026-4406`, in `orjson` 3.13.0, which LangChain
   and LangSmith need (2026-12-10). Once a fix is out, the check fails again:
   upgrade `orjson` and remove the four flags.
+- `GHSA-rr9w-vmjp-9cg9`, in `pillow` 13.0.0, which crops and shrinks the photos
+  (2026-12-22). The crash is in Pillow's `ImageMath`, which the code never uses.
+  Once a fix is out, the check fails again: upgrade `pillow` and remove the flag.
 
 Dependabot (`.github/dependabot.yml`) checks for new versions every week. It
 opens at most one pull request for the Python dependencies and one for the
