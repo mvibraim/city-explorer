@@ -29,7 +29,7 @@ def test_amsterdam_food_includes_the_must_haves(amsterdam):
     titles = section_titles(guide, "food")
 
     assert missing(titles, MUST_INCLUDE) == [], titles
-    assert len(titles) <= 10
+    assert len(titles) <= 15
     assert all(len(dish.restaurants) <= 3 for dish in food_items(guide))
 
 

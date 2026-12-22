@@ -53,7 +53,12 @@ The spec holds every requirement, so this plan adds none. A task covers each one
 
 ## Tasks
 ### S01: Search for sweets and show 15 foods
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-21.
+  - **15 foods:** Stroopwafel, Poffertjes, Dutch apple pie, Bitterballen, Stamppot, Raw herring, Dutch fries, Dutch pancakes, Croquettes, Rijsttafel, Pea soup, Oliebollen, Kibbeling, Van Stapele warm chocolate cookie and Dutch cheese. Winkel 43 and Rudi's are first (AC-003, AC-004), and page 1 holds the index.
+  - **Build, in two runs:** the first stopped when the Anthropic credit ran out, after 1 min 37 s: Claude 94 asked and 504 from the cache, Tavily 14 and 75, Google 10 and 169. The second finished in 2 min 0 s: Claude 11 asked and 587 from the cache, Tavily 0 and 93, Google 3 and 246.
+  - **Guide:** 15 pages, 5.5 MB.
+  - **Checks:** 461 unit and integration tests passed, and 50 evals with `EVAL_RUNS=1` in 1 min 40 s.
 - **Covers:** FR-011, FR-025, FR-026, FR-027, AC-002, AC-064
 - **Depends on:** none (`main` at `8797d24` plus this plan)
 - **Branch:** `feat/0014-city-travel-guide-s01-sweets`

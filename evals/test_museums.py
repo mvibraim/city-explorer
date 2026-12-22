@@ -87,6 +87,14 @@ def test_progress_shows_english_and_dutch_searches(amsterdam):
         and line.split(" · ")[1] not in ("English", "Dutch")
     ]
     assert restaurants, progress
+    # AC-064: besides those, food searches traditional food and sweets, each in
+    # English and Dutch.
+    food = [
+        line.split(" · ")[1]
+        for line in progress
+        if line.startswith("Food · ") and line not in restaurants
+    ]
+    assert food == ["English", "Dutch", "English", "Dutch"], progress
     for line in progress:
         if line.startswith("Overview · "):
             continue  # the overview reads 5 pages

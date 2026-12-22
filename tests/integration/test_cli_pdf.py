@@ -152,6 +152,19 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert "Museums · English · " in out
     assert "Museums · Dutch · " in out
     assert "Soccer stadiums · English · " in out  # every place section is searched
+    # AC-064: traditional food and sweets, each in English and the local language
+    assert [line for line in out.splitlines() if line.startswith("Food · ")] == [
+        'Food · English · "traditional food to try in Amsterdam" · 0 websites read',
+        'Food · Dutch · "traditional food to try in Amsterdam (nl)" · 0 websites read',
+        (
+            'Food · English · "best desserts and sweets to try in Amsterdam"'
+            " · 0 websites read"
+        ),
+        (
+            'Food · Dutch · "best desserts and sweets to try in Amsterdam (nl)"'
+            " · 0 websites read"
+        ),
+    ]
 
     text = "\n".join(page.extract_text() for page in PdfReader(pdf).pages)
     assert text.lstrip().startswith("Amsterdam, Netherlands")  # FR-005, AC-001
