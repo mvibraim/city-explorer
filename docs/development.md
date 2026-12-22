@@ -60,6 +60,7 @@ The steps inside a section, in order:
 | `read_pages` | has Claude Haiku read the pages found |
 | `group_names` | groups the names that mean the same item |
 | `rank_items` | ranks the items |
+| `merge_repeats` | finds the foods that repeat a higher-ranked one, then `rank_items` runs again (food only) |
 | `review_tips` | drops weak tips (practical tips only) |
 | `same_as_shown` | drops items other sections show (attractions only) |
 | `open_places` | adds Maps links, Instagram links (`instagram_results` is a Tavily search) and Google photos |
@@ -208,6 +209,10 @@ Today an eval run costs about:
   2026-12-09 on top of a full cache, the Amsterdam guide grew from 11 pages and
   12.7 MB to 12 pages and 14.9 MB, with one more Opus call to find the
   attractions shown elsewhere and Google lookups with photos for the new items.
+- merging repeated foods (S02 of plan 0014): one Opus call per food section,
+  so one per Amsterdam guide. Measured on 2026-12-21 on the cached rankings of 8
+  cities, 126 to 214 foods, it took 12 to 32 seconds. The fixed case in
+  `evals/test_merge_and_exclude.py` makes 2 Opus calls per run, a few cents.
 - judging the gifts: one Opus call per run, a few cents.
 - judging descriptions: one Opus call per run on the Amsterdam guide, plus 2
   fixed pages read by Haiku and judged by Opus, a few cents.

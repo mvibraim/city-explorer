@@ -1,3 +1,4 @@
+from city_explorer.food import restaurants_section
 from city_explorer.sections import SECTIONS
 
 BY_KEY = {s.key: s for s in SECTIONS}
@@ -155,3 +156,9 @@ def test_tips_guidance_asks_for_city_specific_advice():
     assert "preparing for the trip" in guidance
     assert "tickets to book ahead" in guidance
     assert "good areas to stay" in guidance
+
+
+def test_only_food_merges_repeats():
+    # BR-024
+    assert [s.key for s in SECTIONS if s.merges_repeats] == ["food"]
+    assert not restaurants_section("Apple pie").merges_repeats

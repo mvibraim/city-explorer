@@ -17,6 +17,7 @@ class Section:
     drops_lgbt_venues: bool = False  # BR-006: only the bars section
     drops_traps: bool = True  # BR-005; a tip that warns travelers is still a tip
     merges_tours: bool = False  # BR-013: only the stadiums section
+    merges_repeats: bool = False  # BR-024: only food, never the same food twice
     shows_photos: bool = True  # restaurants under dishes show their names only
     has_places: bool = True  # FR-031: gifts are never places
     pages: int = 10  # pages each search reads, under FR-024's 15 (ADR-0007)
@@ -58,6 +59,7 @@ SECTIONS = [
             "best desserts and sweets to try in {city}",
         ),
         limit=15,  # FR-011, A-057
+        merges_repeats=True,  # BR-024
         guidance="the traditional dishes, snacks, sweets and drinks the city is "
         "known for, not restaurants",
     ),

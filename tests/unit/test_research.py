@@ -675,3 +675,84 @@ def test_a_namesake_city_reads_only_pages_that_name_its_country(monkeypatch, cap
     research.research_section(MUSEUMS, AMSTERDAM)
 
     assert read == ["https://a.com", "https://b.com"]
+
+
+FOOD = next(s for s in SECTIONS if s.key == "food")
+
+
+def stub_food(monkeypatch, repeats):
+    """Two food searches, one page each. 16 foods: Churros with chocolate ranks
+    above Churros, and one page lists both. Opus answers `repeats`; records the
+    titles it was sent."""
+    others = [f"Food {n}" for n in range(1, 15)]  # foods 1 to 14
+    lists = {
+        "a": ranked("Churros with chocolate", "Churros", *others),
+        "b": ranked("Churros with chocolate"),
+    }
+    monkeypatch.setattr(research, "translate_query", lambda query, language: "es")
+    monkeypatch.setattr(
+        research,
+        "search_pages",
+        lambda query, max_results: (
+            [Page("https://a.com", "a")]
+            if query.startswith("traditional")
+            else [Page("https://b.com", "b")]
+            if query.startswith("best desserts")
+            else []
+        ),
+    )
+    monkeypatch.setattr(
+        research,
+        "read_pages",
+        lambda pages, section, city: [lists[p.text] for p in pages],
+    )
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+    sent = []
+
+    def fake_merge(sources, groups, items, city):
+        sent.append([i.title for i in items])
+        return dict(groups, **repeats)
+
+    monkeypatch.setattr(research, "merge_repeats", fake_merge)
+    return sent
+
+
+def test_the_same_food_shows_once_and_the_next_takes_its_place(monkeypatch):
+    # AC-065, BR-024
+    churros = Name("Churros with chocolate", "Churros with chocolate")
+    repeats = {name_key(i): churros for i in ranked("Churros")}
+    sent = stub_food(monkeypatch, repeats)
+
+    titles = [i.title for i in research.research_section(FOOD, LONDON)]
+
+    assert len(sent) == 1
+    assert len(sent[0]) == 16  # the whole ranking, not only the top 15
+    assert titles[0] == "Churros with chocolate"
+    assert "Churros" not in titles
+    assert len(titles) == 15
+    assert "Food 14" in titles  # the 16th took the free place
+
+
+def test_the_merged_food_counts_both_names_and_a_page_once(monkeypatch):
+    # BR-024, BR-003: Churros alone beats Food 1 only with both names counted
+    others = Name("Food 14", "Food 14")
+    stub_food(monkeypatch, {name_key(i): others for i in ranked("Churros")})
+    sources = [
+        research.Source("https://a.com", "English", ranked("X", "Food 14", "Churros")),
+        research.Source("https://b.com", "English", ranked("X", "Churros")),
+    ]
+    monkeypatch.setattr(research, "group_names", lambda sources, s, c: {})
+
+    items = research.rank_sources(sources, FOOD, LONDON)
+
+    # a.com lists both names and counts once, at rank 2; b.com adds Churros
+    assert [i.title for i in items] == ["X", "Food 14"]
+
+
+def test_a_section_without_the_flag_makes_no_merge_call(services, monkeypatch):
+    def fail(*args):
+        raise AssertionError("merge_repeats was called")
+
+    monkeypatch.setattr(research, "merge_repeats", fail)
+
+    research.research_section(MUSEUMS, AMSTERDAM)

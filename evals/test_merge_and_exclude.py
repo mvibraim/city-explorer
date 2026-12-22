@@ -5,6 +5,7 @@ from city_explorer.city import City
 from city_explorer.extract import ExtractedItem, read_pages
 from city_explorer.names import group_names
 from city_explorer.rank import Source, normalize, rank_items
+from city_explorer.research import rank_sources
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS, Section
 
@@ -125,3 +126,35 @@ def test_a_page_about_another_valencia_gives_nothing():
     names = " ".join(normalize(i.english_name) for i in venezuela)
     assert normalize("Casa Páez") in names
     assert normalize("Casa de los Celis") in names
+
+
+MADRID = City(
+    name="Madrid",
+    region="",
+    search_name="Madrid",
+    country="Spain",
+    language="Spanish",
+)
+FOOD = next(s for s in SECTIONS if s.key == "food")
+
+
+def test_the_same_food_shows_once():
+    # AC-065, BR-024: Churros with chocolate ranks above Churros
+    traditional = ["Churros with chocolate", "Croissant", "Bitterballen", "Churros"]
+    sweets = ["Churros with chocolate", "Pain au chocolat", "Croquettes"]
+    sources = [
+        Source(
+            f"https://{site}.com/a",
+            "English",
+            [item(name, n) for n, name in enumerate(names, start=1)],
+        )
+        for site, names in [("traditional", traditional), ("sweets", sweets)]
+    ]
+
+    titles = [normalize(i.title) for i in rank_sources(sources, FOOD, MADRID)]
+
+    churros = [t for t in titles if "churros" in t]
+    assert len(churros) == 1 and "chocolate" in churros[0], titles
+    for name in ["Croissant", "Pain au chocolat", "Bitterballen", "Croquettes"]:
+        assert any(normalize(name) in t for t in titles), (name, titles)
+    assert len(titles) == 5, titles

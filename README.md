@@ -39,7 +39,7 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
   <a href="docs/images/amsterdam-stadiums.jpg"><img src="docs/images/amsterdam-stadiums.jpg" width="88" alt="The first page of soccer stadiums"></a>
 </p>
 <p align="center">
-  <sub>Example: pages of the Amsterdam guide of 11 December 2026. Click one to enlarge it.<br>
+  <sub>Example: pages of the Amsterdam guide of 21 December 2026. Click one to enlarge it.<br>
   Photos belong to the people and sites credited under them.</sub>
 </p>
 

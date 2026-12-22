@@ -62,6 +62,7 @@ def services(monkeypatch):
         lambda pages, section, city: [ranked(PAGES[p.text]) for p in pages],
     )
     monkeypatch.setattr(research, "group_names", lambda sources, section, city: {})
+    monkeypatch.setattr(research, "merge_repeats", lambda *args: {})
     return searched
 
 

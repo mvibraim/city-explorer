@@ -85,6 +85,12 @@ The spec holds every requirement, so this plan adds none. A task covers each one
 
 ### S02: Show the same food once
 - **Status:** `NOT STARTED`
+- **Measured:** 2026-12-21.
+  - **Merges on 8 cached cities:** Churros into Churros with chocolate, Leberkäse roll into Leberkäse and Spätzle into Cheese spätzle. The prompt was tightened once. Doubtful merges left, which the engineer kept: the other risottos into Squid ink risotto (Venice), Cheese sandwich into Dutch cheese, Mollete into Bread with tomato and olive oil, and Fried calamari into Calamari sandwich.
+  - **Foods, whole ranking:** Amsterdam 126 to 113, Barcelona 156 to 127, Madrid 144 to 115, Málaga 146 to 118, Munich 214 to 180, Paris 205 to 177, Rome 130 to 116, Venice 147 to 129. The merge took 12 to 32 s.
+  - **Build:** 1 min 51 s: Claude 1 asked and 598 from the cache, Tavily 0 and 93, Google 0 and 249. 15 pages, 5.5 MB, 15 foods with none repeated.
+  - **Images:** every page image is under 300 KB. The social preview is 348 KB (371 KB before).
+  - **Not run:** AC-065's case uncached (extra check 2), skipped on the engineer's request, and the evals with the cache on.
 - **Covers:** BR-024, AC-065, NFR-023, AC-055
 - **Depends on:** S01 merged
 - **Branch:** `feat/0014-city-travel-guide-s02-merge-repeats`

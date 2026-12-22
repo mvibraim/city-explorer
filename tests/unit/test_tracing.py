@@ -105,6 +105,7 @@ def test_a_failed_sections_step_holds_its_error(steps):
         extract.read_pages,
         names.group_names,
         names.same_as_shown,
+        names.merge_repeats,
         rank.rank_items,
         tips.review_tips,
         places.open_places,
