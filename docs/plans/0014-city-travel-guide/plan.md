@@ -84,7 +84,7 @@ The spec holds every requirement, so this plan adds none. A task covers each one
 - **Commit:** `feat: show the sweets a city is known for in food`
 
 ### S02: Show the same food once
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
 - **Measured:** 2026-12-21.
   - **Merges on 8 cached cities:** Churros into Churros with chocolate, Leberkäse roll into Leberkäse and Spätzle into Cheese spätzle. The prompt was tightened once. Doubtful merges left, which the engineer kept: the other risottos into Squid ink risotto (Venice), Cheese sandwich into Dutch cheese, Mollete into Bread with tomato and olive oil, and Fried calamari into Calamari sandwich.
   - **Foods, whole ranking:** Amsterdam 126 to 113, Barcelona 156 to 127, Madrid 144 to 115, Málaga 146 to 118, Munich 214 to 180, Paris 205 to 177, Rome 130 to 116, Venice 147 to 129. The merge took 12 to 32 s.
