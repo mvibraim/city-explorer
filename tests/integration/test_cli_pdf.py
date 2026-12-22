@@ -92,6 +92,7 @@ def stub_services(monkeypatch):
     monkeypatch.setattr(research, "search_pages", fake_search)
     monkeypatch.setattr(research, "read_pages", fake_read)
     monkeypatch.setattr(research, "group_names", lambda sources, section, city: {})
+    monkeypatch.setattr(research, "merge_repeats", lambda *args: {})
     monkeypatch.setattr(
         research,
         "same_as_shown",

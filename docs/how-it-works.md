@@ -158,6 +158,15 @@ Straatjes)", or under one name when both are the same. Opus lists only the
 names that mean the same as another. A name that matches no other keeps the name
 the page reader gave it.
 
+Food has one more step, so the same food never shows twice (BR-024). After the
+ranking, Claude Opus sees every ranked food and pairs each repeat with the
+higher-ranked food it repeats: the same food under another name, or in another
+serving, size, filling or flavor, such as "Leberkäse roll" and "Leberkäse".
+The repeat takes the higher-ranked name, and the foods are ranked again, so the
+pages of both count together and the next food takes the free place. Foods that
+only share an ingredient or a type stay apart. Opus can still judge a pair
+wrongly, which hides the lower-ranked food.
+
 The lists are then combined. Each page adds `1 / (60 + rank)` to every item it
 recommends, so the #1 on a page adds 1/61, the #2 adds 1/62, and so on:
 
@@ -251,7 +260,8 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
   effort, and the fields Claude fills in with their descriptions. A change to
   any of them reads the page again.
 - Opus's other answers are kept the same way, with no expiry: finding the city,
-  grouping names, finding the attractions shown elsewhere, reviewing the tips
+  grouping names, finding repeated foods, finding the attractions shown
+  elsewhere, reviewing the tips
   and writing the overview. They are also keyed by the fields Claude fills in
   and their descriptions. When every earlier step comes from the cache, their
   prompts are the same, so their answers come from the cache too.

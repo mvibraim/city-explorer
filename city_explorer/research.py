@@ -13,7 +13,7 @@ from city_explorer.config import writer_model
 from city_explorer.extract import read_pages
 from city_explorer.guide import Item
 from city_explorer.log import say
-from city_explorer.names import group_names, same_as_shown
+from city_explorer.names import group_names, merge_repeats, same_as_shown
 from city_explorer.photos import add_web_photos
 from city_explorer.places import add_google_photos, open_places
 from city_explorer.rank import Source, rank_items
@@ -63,6 +63,22 @@ def searches(section: Section, city: City) -> list[tuple[str, str]]:
     return found
 
 
+def rank_sources(sources: list[Source], section: Section, city: City) -> list[Item]:
+    """Every item the pages list, grouped by name and ranked, most relevant
+    first. Food is then ranked again with its repeats merged (BR-024)."""
+    groups = group_names(sources, section, city)
+    rules = {
+        "drop_lgbt_venues": section.drops_lgbt_venues,
+        "drop_traps": section.drops_traps,
+        "merge_tours": section.merges_tours,
+    }
+    items = rank_items(sources, None, groups, **rules)
+    if section.merges_repeats:
+        groups = merge_repeats(sources, groups, items, city)
+        items = rank_items(sources, None, groups, **rules)
+    return items
+
+
 def research_section(
     section: Section, city: City, shown: Callable[[], list[str]] | None = None
 ) -> list[Item]:
@@ -93,13 +109,7 @@ def research_section(
         read = [(p, items) for p, items in zip(pages, lists) if items is not None]
         say(f'{section.heading} · {language} · "{query}" · {len(read)} websites read')
         sources += [Source(p.url, language, items) for p, items in read]
-    groups = group_names(sources, section, city)
-    rules = {
-        "drop_lgbt_venues": section.drops_lgbt_venues,
-        "drop_traps": section.drops_traps,
-        "merge_tours": section.merges_tours,
-    }
-    items = rank_items(sources, None, groups, **rules)
+    items = rank_sources(sources, section, city)
     if not section.has_places:
         # FR-031: a gift is never a place, whatever the page reader says, so it
         # gets no Maps or Instagram link, and its photos come from the web first.

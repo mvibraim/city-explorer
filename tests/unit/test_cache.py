@@ -116,6 +116,7 @@ def test_unit_tests_run_with_the_cache_off():
         ("Claude", "cities"),
         ("Claude", "name_groups"),
         ("Claude", "same_as_shown"),
+        ("Claude", "food_repeats"),
         ("Claude", "tips_review"),
         ("Claude", "overview"),
         ("Claude", "translation"),

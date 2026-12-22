@@ -28,6 +28,7 @@ SERVICES = {
         "cities",
         "name_groups",
         "same_as_shown",
+        "food_repeats",
         "tips_review",
         "overview",
         "translation",
