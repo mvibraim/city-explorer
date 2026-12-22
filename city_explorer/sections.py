@@ -58,7 +58,7 @@ SECTIONS = [
             "traditional food to try in {city}",
             "best desserts and sweets to try in {city}",
         ),
-        limit=15,  # FR-011, A-057
+        limit=16,  # FR-011, A-058
         merges_repeats=True,  # BR-024
         guidance="the traditional dishes, snacks, sweets and drinks the city is "
         "known for, not restaurants",

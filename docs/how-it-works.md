@@ -210,10 +210,10 @@ the city that are in use today, so not De Kuip in Rotterdam for Amsterdam.
 
 Food lists dishes, sweets and drinks, not restaurants. It runs two searches,
 "traditional food to try in Amsterdam" and "best desserts and sweets to try in
-Amsterdam", and their pages go into one ranking. Then each of its 15 dishes
+Amsterdam", and their pages go into one ranking. Then each of its 16 dishes
 gets its own ranked search, "best <dish> in <city>" in English and the local
 language, ranked the same way, and shows its top 3 restaurants by name, most
-relevant first. A restaurant may show under several dishes. Food adds about 34 searches to a guide.
+relevant first. A restaurant may show under several dishes. Food adds about 36 searches to a guide.
 
 Gifts to buy are products a traveler can buy in the city and carry home to
 give someone: local food and drinks that travel well, crafts, and souvenirs
@@ -233,7 +233,7 @@ advice that fits any city; a tip that doesn't make sense on its own; or one that
 repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
 a dropped tip's place. The PDF shows the tips as a numbered list.
 
-Each section keeps its top items, up to its limit: 20 attractions, 15 foods,
+Each section keeps its top items, up to its limit: 20 attractions, 16 foods,
 10 museums, 8 gifts, 8 sunset spots, 10 bars, parties, concerts and festivals,
 6 neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.

@@ -36,7 +36,8 @@ The spec holds every requirement, so this plan adds none. S01 covers each one th
 
 ## Tasks
 ### S01: Show 16 foods
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-22, Amsterdam built with the cache on. 16 foods, none repeated, Hagelslag 16th. Bitterballen, Dutch apple pie and Stroopwafel show; Winkel 43 and Rudi's come first under their dishes. New lookups: 2 Tavily web searches, 1 image search, 1 Instagram search, 3 Google Maps, and 19 Claude calls (16 page reads, 1 translation, 1 name grouping, 1 attractions repeat check). Run time 2 min 0 s, 15 pages, 5,558,423 bytes, index on page 1. README page images 170 to 239 KB each, social preview 370 KB. Evals with `EVAL_RUNS=1`: 51 of 51 passed in 1 min 38 s.
 - **Covers:** FR-011, FR-027, BR-024, AC-002, NFR-023, AC-055
 - **Depends on:** none (`main` at `3ad9fd2` plus this plan)
 - **Branch:** `feat/0015-city-travel-guide-s01-sixteen-foods`
