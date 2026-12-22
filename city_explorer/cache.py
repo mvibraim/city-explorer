@@ -33,7 +33,7 @@ SERVICES = {
         "overview",
         "translation",
     ),
-    "Tavily": ("search", "images"),
+    "Tavily": ("search", "images", "instagram"),
     "Google": ("places", "place-photos"),
 }
 

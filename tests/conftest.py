@@ -53,8 +53,15 @@ def no_cache(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_counts():
-    """Each test starts with no lookups counted (NFR-008)."""
+    """Each test starts with no lookups counted (NFR-008), and ends by checking
+    that every kind it looked up belongs to a service."""
     cache.reset_counts()
+    yield
+    # `counts()` skips an unlisted kind without a word, so the summary would
+    # leave its answers out.
+    listed = {kind for kinds in cache.SERVICES.values() for kind in kinds}
+    missing = {kind for kind, _ in cache.lookups} - listed
+    assert not missing, f"add {missing} to cache.SERVICES in city_explorer/cache.py"
 
 
 @pytest.fixture

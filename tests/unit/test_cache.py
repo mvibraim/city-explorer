@@ -122,6 +122,7 @@ def test_unit_tests_run_with_the_cache_off():
         ("Claude", "translation"),
         ("Tavily", "search"),
         ("Tavily", "images"),
+        ("Tavily", "instagram"),
         ("Google", "places"),
         ("Google", "place-photos"),
     ],
