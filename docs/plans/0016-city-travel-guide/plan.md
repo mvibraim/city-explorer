@@ -37,7 +37,8 @@ NFR-008 and AC-031 already ask for every Tavily answer, so this plan adds no req
 
 ## Tasks
 ### S01: Count Instagram searches in the run summary
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-22, Amsterdam from the cache: `Run time 1 min 41 s · Claude 0 asked, 617 from the cache · Tavily 0 asked, 125 from the cache · Google 0 asked, 252 from the cache`. Tavily rose from 96 by 29 (about 37 expected).
 - **Covers:** NFR-008, AC-031
 - **Depends on:** the pull request `ci: ignore the pillow advisory until a fix is released` merged, because Dependencies is a required check
 - **Branch:** `fix/0016-city-travel-guide-s01-count-instagram-searches`

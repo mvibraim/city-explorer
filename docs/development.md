@@ -122,6 +122,7 @@ Run time 10 min 23 s · Claude 32 asked, 380 from the cache · Tavily 0 asked, 4
 - **Asked** answers weren't in the cache, so the agent asked the service for them.
   With `NO_CACHE=1`, every answer is asked.
 - **From the cache** answers cost nothing.
+- Tavily's count holds the page, image and Instagram searches.
 - A page read counts as one Claude answer, and a photo download as one Google
   answer. Two pages with the same text count twice, though Haiku reads them once.
   A Google place or photo asked a second time in the same run is remembered, so
