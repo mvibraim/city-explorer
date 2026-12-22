@@ -125,9 +125,10 @@ Each section has a fixed list of English searches: three for attractions ("top
 things to do", "famous landmarks" and "unique things the city is famous for"),
 two for neighborhoods ("best neighborhoods to
 explore" and "where to stay"), sunset spots ("best places to watch the
-sunset" and "best rooftop bars and sky bars to watch the sunset") and gifts
-("best souvenirs to buy" and "local food and products to bring home"), one for
-the others. Each search names the city by its search name, such as "Valencia, Venezuela",
+sunset" and "best rooftop bars and sky bars to watch the sunset"), gifts
+("best souvenirs to buy" and "local food and products to bring home") and food
+("traditional food to try" and "best desserts and sweets to try"), one for the
+others. Each search names the city by its search name, such as "Valencia, Venezuela",
 so it can't mean another city of the same name; the city's name alone is used
 when it is the best-known city of that name, such as "Amsterdam" or "Valencia"
 for Valencia, Spain. Web photo searches and Google lookups do the same.
@@ -198,11 +199,12 @@ Places outside the city count when pages recommend them to its visitors, such
 as Keukenhof for Amsterdam. Soccer stadiums are the exception: only stadiums in
 the city that are in use today, so not De Kuip in Rotterdam for Amsterdam.
 
-Food lists dishes and drinks, not restaurants ("traditional food to try in
-Amsterdam"). Then each of its 10 dishes gets its own ranked search, "best
-<dish> in <city>" in English and the local language, ranked the same way, and
-shows its top 3 restaurants by name, most relevant first. A restaurant may show
-under several dishes. Food adds about 22 searches to a guide.
+Food lists dishes, sweets and drinks, not restaurants. It runs two searches,
+"traditional food to try in Amsterdam" and "best desserts and sweets to try in
+Amsterdam", and their pages go into one ranking. Then each of its 15 dishes
+gets its own ranked search, "best <dish> in <city>" in English and the local
+language, ranked the same way, and shows its top 3 restaurants by name, most
+relevant first. A restaurant may show under several dishes. Food adds about 34 searches to a guide.
 
 Gifts to buy are products a traveler can buy in the city and carry home to
 give someone: local food and drinks that travel well, crafts, and souvenirs
@@ -222,7 +224,7 @@ advice that fits any city; a tip that doesn't make sense on its own; or one that
 repeats a higher-ranked tip. The ranking keeps the order, so the next tip takes
 a dropped tip's place. The PDF shows the tips as a numbered list.
 
-Each section keeps its top items, up to its limit: 20 attractions, 10 foods,
+Each section keeps its top items, up to its limit: 20 attractions, 15 foods,
 10 museums, 8 gifts, 8 sunset spots, 10 bars, parties, concerts and festivals,
 6 neighborhoods, 4 soccer stadiums and 10 practical tips. Page text is
 treated as data: Claude is told never to follow instructions written in it.

@@ -171,10 +171,10 @@ The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 49 Tavily searches (24 for the place
-  sections and gifts, 22 for food and its restaurants, 2 for practical tips,
+- the Amsterdam guide, once per run: 61 Tavily searches (24 for the place
+  sections and gifts, 34 for food and its restaurants, 2 for practical tips,
   all half in English and half in Dutch, and 1 English search for the
-  overview), about 430 pages read by Haiku (at most 477), and short Opus calls
+  overview), about 540 pages read by Haiku (at most 612), and short Opus calls
   to translate queries, group names, find the attractions shown elsewhere,
   review the tips and write the overview.
   Measured on 2026-12-10, before the gifts section: a whole eval run with
@@ -182,13 +182,13 @@ Today an eval run costs about:
   the guide took 6 minutes 57 seconds, with every section researched in
   parallel, attractions included. Replaying a run from the cache takes about a
   minute and a half and calls no service. With the default 3 runs and
-  `NO_CACHE=1`, expect at least 25 minutes and 147 Tavily searches. The Claude
+  `NO_CACHE=1`, expect at least 25 minutes and 183 Tavily searches. The Claude
   cost was not measured; run the evals with tracing on and read it in
   LangSmith.
 - Instagram searches (S03 of plan 0010): measured on 2026-12-19, building Madrid and Amsterdam 
   on top of a full cache made 75 new `instagram` searches in all, about 37 per city, kept 
   30 days. The eval run adds 2 for `evals/test_links.py`. With `NO_CACHE=1`, each run of
-  the Amsterdam guide makes about 37 more Tavily searches per run, so the audit adds about 110 to the 147.
+  the Amsterdam guide makes about 37 more Tavily searches per run, so the audit adds about 110 to the 183.
 - Google place lookups (S01 of plan 0011, BR-023): a place's lookup reads 5
   results and asks for reviews, phone and opening hours, so every `places` cache
   key changes and each place is asked again once, about 70 for the Amsterdam

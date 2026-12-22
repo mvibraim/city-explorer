@@ -8,7 +8,7 @@ def test_section_limits():
     limits = {key: BY_KEY[key].limit for key in BY_KEY}
     assert limits == {
         "attractions": 20,
-        "food": 10,
+        "food": 15,  # A-057
         "museums": 10,
         "gifts": 8,  # FR-031
         "sunset_spots": 8,
@@ -59,7 +59,12 @@ def test_section_searches():
         "best places to watch the sunset in {city}",
         "best rooftop bars and sky bars to watch the sunset in {city}",
     )
-    for key in ["food", "museums", "bars", "stadiums"]:
+    # A-057: food also searches the sweets the city is known for.
+    assert BY_KEY["food"].queries == (
+        "traditional food to try in {city}",
+        "best desserts and sweets to try in {city}",
+    )
+    for key in ["museums", "bars", "stadiums"]:
         assert len(BY_KEY[key].queries) == 1, key
     assert BY_KEY["tips"].queries == ("practical tips for visiting {city}",)
 

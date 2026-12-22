@@ -13,8 +13,8 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
 - An opening titled with the city and its country, such as "Amsterdam,
   Netherlands", with the creation date, a short overview of the city and 3
   photos.
-- Nine ranked sections: up to 20 attractions, 10 foods, 10 museums, 8 gifts to
-  buy, 8 sunset spots, 10 bars, parties, concerts and festivals, 6
+- Nine ranked sections: up to 20 attractions, 15 foods (the city's sweets
+  included), 10 museums, 8 gifts to buy, 8 sunset spots, 10 bars, parties, concerts and festivals, 6
   neighborhoods, 4 soccer stadiums and 10 practical tips.
 - A line of the sections with their item counts. Click one to jump to it.
 - A rank number on every item, starting at 1.

@@ -51,8 +51,13 @@ SECTIONS = [
     Section(
         "food",
         "Food",
-        queries=("traditional food to try in {city}",),
-        limit=10,  # FR-011
+        # The second search finds the sweets the city is known for, which the
+        # first one mostly misses (A-057).
+        queries=(
+            "traditional food to try in {city}",
+            "best desserts and sweets to try in {city}",
+        ),
+        limit=15,  # FR-011, A-057
         guidance="the traditional dishes, snacks, sweets and drinks the city is "
         "known for, not restaurants",
     ),

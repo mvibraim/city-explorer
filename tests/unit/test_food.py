@@ -17,12 +17,13 @@ AMSTERDAM = City(
 )
 FOOD = next(s for s in SECTIONS if s.key == "food")
 
-DISHES = [f"Dish {n}" for n in range(1, 13)]  # 12 dishes, more than the limit
+DISHES = [f"Dish {n}" for n in range(1, 18)]  # 17 dishes, more than the limit
 
 # What each stubbed page lists, most relevant first. Restaurant pages are named
 # after the dish they were found for.
 PAGES = {
     "dishes": ["Apple pie", "Stroopwafel", *DISHES],
+    "sweets": ["Apple pie", "Stroopwafel", "Poffertjes"],
     "Apple pie": ["Winkel 43", "Café Papeneiland", "Moeders", "Rudi's"],
     "Stroopwafel": ["Rudi's", "Van Wonderen", "Winkel 43", "Lanskroon"],
 }
@@ -46,6 +47,8 @@ def services(monkeypatch):
         searched.append(query)
         if query.startswith("traditional food"):
             return [Page("https://food.com/list", "dishes")]
+        if query.startswith("best desserts and sweets"):
+            return [Page("https://sweets.com/list", "sweets")]
         dish = query.removeprefix("best ").removesuffix(" in Amsterdam")
         if dish in PAGES:
             return [Page(f"https://{dish}.com/list", dish)]
@@ -62,18 +65,21 @@ def services(monkeypatch):
     return searched
 
 
-def test_food_searches_for_traditional_dishes():
+def test_food_searches_for_traditional_dishes_and_sweets():
     # ADR-0005
-    assert FOOD.queries == ("traditional food to try in {city}",)
-    assert FOOD.limit == 10  # FR-011
+    assert FOOD.queries == (
+        "traditional food to try in {city}",
+        "best desserts and sweets to try in {city}",  # A-057
+    )
+    assert FOOD.limit == 15  # FR-011
     assert "not restaurants" in FOOD.guidance
 
 
-def test_at_most_10_dishes_each_with_at_most_3_restaurants(services):
+def test_at_most_15_dishes_each_with_at_most_3_restaurants(services):
     # FR-011, AC-002
     dishes = food.research_food(FOOD, AMSTERDAM)
 
-    assert len(dishes) == 10
+    assert len(dishes) == 15
     assert all(len(dish.restaurants) <= 3 for dish in dishes)
     assert dishes[0].title == "Apple pie"
     assert dishes[0].description == "About Apple pie"
@@ -84,9 +90,22 @@ def test_each_dish_searches_for_its_best_restaurants(services):
     food.research_food(FOOD, AMSTERDAM)
 
     # the dishes come first; their restaurant searches run together (S15)
-    assert services[:2] == ["traditional food to try in Amsterdam", "nl"]
+    assert services[:4] == [
+        "traditional food to try in Amsterdam",
+        "nl",
+        "best desserts and sweets to try in Amsterdam",
+        "nl",
+    ]
     assert "best Apple pie in Amsterdam" in services
-    assert services.count("nl") == 11  # the dishes, then each of the 10 dishes
+    assert services.count("nl") == 17  # both food searches, then each of 15 dishes
+
+
+def test_a_sweet_only_the_sweets_search_finds_is_ranked_with_the_dishes(services):
+    # AC-064: one ranking of both searches
+    titles = [d.title for d in food.research_food(FOOD, AMSTERDAM)]
+
+    assert "Poffertjes" in titles
+    assert titles[:2] == ["Apple pie", "Stroopwafel"]  # both searches list them
 
 
 def test_restaurants_are_most_relevant_first(services):
@@ -205,5 +224,6 @@ def test_a_dishs_restaurant_searches_read_10_pages(services, monkeypatch):
     food.research_food(FOOD, AMSTERDAM)
 
     assert pages_asked["traditional food to try in Amsterdam"] == 10
+    assert pages_asked["best desserts and sweets to try in Amsterdam"] == 10
     assert pages_asked["best Apple pie in Amsterdam"] == 10
     assert food.restaurants_section("Apple pie").pages == 10
