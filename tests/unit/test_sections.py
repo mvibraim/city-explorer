@@ -9,7 +9,7 @@ def test_section_limits():
     limits = {key: BY_KEY[key].limit for key in BY_KEY}
     assert limits == {
         "attractions": 20,
-        "food": 15,  # A-057
+        "food": 16,  # A-058
         "museums": 10,
         "gifts": 8,  # FR-031
         "sunset_spots": 8,

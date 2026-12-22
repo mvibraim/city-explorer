@@ -119,7 +119,7 @@
   <p class="credits">Photos: {% for photo in photos %}{% if not loop.first %}, {% endif %}{% if photo.credit_url %}<a href="{{ photo.credit_url }}">{{ photo.credit }}</a>{% else %}{{ photo.credit }}{% endif %}{% if photo.source %} ({{ photo.source }}){% endif %}{% endfor %}</p>
   {% endmacro %}
 
-  {# A section's heading with its item count, such as "Food (10)" (FR-027). #}
+  {# A section's heading with its item count, such as "Food (16)" (FR-027). #}
   {% macro heading(part) %}{{ part.section.heading }} ({{ part.items | length }}){% endmacro %}
 
   {# Each icon is one inline SVG filled or stroked with currentColor, so it takes

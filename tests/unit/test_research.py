@@ -681,10 +681,10 @@ FOOD = next(s for s in SECTIONS if s.key == "food")
 
 
 def stub_food(monkeypatch, repeats):
-    """Two food searches, one page each. 16 foods: Churros with chocolate ranks
+    """Two food searches, one page each. 17 foods: Churros with chocolate ranks
     above Churros, and one page lists both. Opus answers `repeats`; records the
     titles it was sent."""
-    others = [f"Food {n}" for n in range(1, 15)]  # foods 1 to 14
+    others = [f"Food {n}" for n in range(1, 16)]  # foods 1 to 15
     lists = {
         "a": ranked("Churros with chocolate", "Churros", *others),
         "b": ranked("Churros with chocolate"),
@@ -726,11 +726,11 @@ def test_the_same_food_shows_once_and_the_next_takes_its_place(monkeypatch):
     titles = [i.title for i in research.research_section(FOOD, LONDON)]
 
     assert len(sent) == 1
-    assert len(sent[0]) == 16  # the whole ranking, not only the top 15
+    assert len(sent[0]) == 17  # the whole ranking, not only the top 16
     assert titles[0] == "Churros with chocolate"
     assert "Churros" not in titles
-    assert len(titles) == 15
-    assert "Food 14" in titles  # the 16th took the free place
+    assert len(titles) == 16
+    assert "Food 15" in titles  # the 17th took the free place
 
 
 def test_the_merged_food_counts_both_names_and_a_page_once(monkeypatch):

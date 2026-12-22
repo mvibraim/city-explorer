@@ -72,15 +72,15 @@ def test_food_searches_for_traditional_dishes_and_sweets():
         "traditional food to try in {city}",
         "best desserts and sweets to try in {city}",  # A-057
     )
-    assert FOOD.limit == 15  # FR-011
+    assert FOOD.limit == 16  # FR-011, A-058
     assert "not restaurants" in FOOD.guidance
 
 
-def test_at_most_15_dishes_each_with_at_most_3_restaurants(services):
+def test_at_most_16_dishes_each_with_at_most_3_restaurants(services):
     # FR-011, AC-002
     dishes = food.research_food(FOOD, AMSTERDAM)
 
-    assert len(dishes) == 15
+    assert len(dishes) == 16
     assert all(len(dish.restaurants) <= 3 for dish in dishes)
     assert dishes[0].title == "Apple pie"
     assert dishes[0].description == "About Apple pie"
@@ -98,7 +98,7 @@ def test_each_dish_searches_for_its_best_restaurants(services):
         "nl",
     ]
     assert "best Apple pie in Amsterdam" in services
-    assert services.count("nl") == 17  # both food searches, then each of 15 dishes
+    assert services.count("nl") == 18  # both food searches, then each of 16 dishes
 
 
 def test_a_sweet_only_the_sweets_search_finds_is_ranked_with_the_dishes(services):

@@ -26,7 +26,7 @@ def image_pages(pdf: pypdfium2.PdfDocument) -> dict[str, int]:
     for section in SECTIONS:
         if section.key == "tips":  # a page of text shows little at thumbnail size
             continue
-        heading = f"{section.heading} ("  # as in "Food (15)" (FR-027)
+        heading = f"{section.heading} ("  # as in "Food (16)" (FR-027)
         # From page 2, because the index on page 1 holds every heading.
         found = (n for n, text in enumerate(texts[1:], start=2) if heading in text)
         number = next(found, None)
