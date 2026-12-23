@@ -155,7 +155,8 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
 - **Commit:** `feat: remove the Explore on Instagram chip`
 
 ### S03: Search a food's photos as food
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23. 472 unit and 9 integration tests pass, and so do ruff, `uv lock --check` and `uv build`. 52 of 52 evals passed, 1 run each, cache on. The Paris build: "Run time 4 min 20 s · Claude 124 asked, 516 from the cache · Tavily 36 asked, 92 from the cache · Google 31 asked, 254 from the cache". No food is without a photo, and Paris-Brest shows only the pastry. Wrong photo: Baguette's second, from the Paris Baguette café chain, shows pastries and coffee with no baguette. Saint-Honoré cake shows the same picture twice, from two links with different bytes (BR-014 compares bytes). Against the guide of 2026-12-22: Saint-Honoré showed building fronts and now shows the cake; Éclair and Hot chocolate went from 3 photos to 1; Croissant has 1 photo in both. The Amsterdam build before the evals: "Run time 2 min 17 s · Claude 0 asked, 622 from the cache · Tavily 20 asked, 111 from the cache · Google 3 asked, 255 from the cache".
 - **Covers:** FR-029, BR-016, AC-066
 - **Depends on:** S01, and the spec amendment merged
 - **Branch:** `fix/0017-city-travel-guide-s03-food-photos`

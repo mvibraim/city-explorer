@@ -21,6 +21,9 @@ class Section:
     shows_photos: bool = True  # restaurants under dishes show their names only
     has_places: bool = True  # FR-031: gifts are never places
     pages: int = 10  # pages each search reads, under FR-024's 15 (ADR-0007)
+    # A word between an item's name and the city in its web photo search
+    # (FR-029): "Paris-Brest Paris" finds only the bicycle race of that name.
+    photo_word: str = ""
 
 
 SECTIONS = [
@@ -60,6 +63,7 @@ SECTIONS = [
         ),
         limit=16,  # FR-011, A-058
         merges_repeats=True,  # BR-024
+        photo_word="food",
         guidance="the traditional dishes, snacks, sweets and drinks the city is "
         "known for, not restaurants",
     ),

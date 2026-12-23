@@ -133,6 +133,6 @@ def research_section(
     if section.shows_photos:
         # FR-029, ADR-0008: places took Google's photos above; the web fills
         # every item, then Google's exact name match fills the other items.
-        add_web_photos(items, city)
+        add_web_photos(items, city, section.photo_word)
         add_google_photos(items, city)
     return items

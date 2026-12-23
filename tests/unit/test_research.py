@@ -356,7 +356,7 @@ def test_the_kept_items_get_web_photos_after_google(services, monkeypatch):
 
     monkeypatch.setattr(research, "open_places", fake_open_places)
     monkeypatch.setattr(
-        research, "add_web_photos", lambda items, city: asked.append(items)
+        research, "add_web_photos", lambda items, city, word: asked.append(items)
     )
 
     items = research.research_section(MUSEUMS, AMSTERDAM)
@@ -375,7 +375,7 @@ def test_photos_come_from_google_then_the_web_then_google(services, monkeypatch)
 
     monkeypatch.setattr(research, "open_places", fake_open_places)
     monkeypatch.setattr(
-        research, "add_web_photos", lambda items, city: order.append("web")
+        research, "add_web_photos", lambda items, city, word: order.append("web")
     )
     monkeypatch.setattr(
         research, "add_google_photos", lambda items, city: order.append("google")
@@ -384,6 +384,24 @@ def test_photos_come_from_google_then_the_web_then_google(services, monkeypatch)
     research.research_section(MUSEUMS, AMSTERDAM)
 
     assert order == ["open_places", "web", "google"]
+
+
+def test_the_web_photo_search_gets_the_sections_word(monkeypatch):
+    # FR-029, AC-066: "food" for food, nothing for another section
+    one_page_listing(monkeypatch, ranked("Paris-Brest"))
+    words = []
+    monkeypatch.setattr(research, "merge_repeats", lambda sources, groups, *a: groups)
+    monkeypatch.setattr(research, "open_places", lambda items, *a: items)
+    monkeypatch.setattr(
+        research, "add_web_photos", lambda items, city, word: words.append(word)
+    )
+    monkeypatch.setattr(research, "add_google_photos", lambda items, city: None)
+    food = next(s for s in SECTIONS if s.key == "food")
+
+    research.research_section(food, LONDON)
+    research.research_section(MUSEUMS, LONDON)
+
+    assert words == ["food", ""]
 
 
 def test_gifts_are_never_places(monkeypatch):
@@ -399,7 +417,7 @@ def test_gifts_are_never_places(monkeypatch):
     monkeypatch.setattr(places, "find_place", fail)
     with_photos = []
     monkeypatch.setattr(
-        research, "add_web_photos", lambda items, city: with_photos.append("web")
+        research, "add_web_photos", lambda items, city, word: with_photos.append("web")
     )
     monkeypatch.setattr(
         research, "add_google_photos", lambda items, city: with_photos.append("google")
