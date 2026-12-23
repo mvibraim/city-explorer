@@ -6,14 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A terminal agent: `city-explorer <city>` researches the web and writes a ranked English PDF travel guide to `guides/<city>-<yyyy-mm-dd>.pdf`. Python 3.15 managed by uv, LangChain with two Claude models, Tavily for search, Google Places for Maps data, and Jinja2 + headless Chromium for the PDF.
 
-The project is also a course: the engineer learns by reviewing the code, so keep it plain, with few short functions and comments that explain *why* (ADR-0002).
+The project is also a course: the engineer learns by reviewing the code, so keep it plain, with few short functions and comments that explain *why* (ADR-0018).
 
 Where the requirements live:
 - `docs/specs/0001-city-travel-guide.md`: the spec. Its IDs (FR-, BR-, NFR-, AC-, A-, Q-) are quoted throughout the code comments.
 - `docs/plans/NNNN-<name>/plan.md`: one plan per change, numbered in order, starting with `0001-city-travel-guide`, which built the guide. Each has tasks S01, S02, … with status, scope, branch and commit message. Code comments cite them too, such as `(S15)`.
-- `docs/adr/`: the design decisions, ADR-0001 to ADR-0017. A superseded one names its successor on its `Status:` line.
+- `docs/adr/`: the design decisions, ADR-0001 to ADR-0018. A superseded one names its successor on its `Status:` line.
 - `brief/city-explorer.txt`: the original brief the spec came from.
-- `README.md`: user-facing behavior and setup. `docs/how-it-works.md` explains ranking, photos and links, and the cache rules. `docs/development.md` covers tracing, logs, tests, checks and the measured eval costs. Keep them in step with any change in behavior or cost.
+- `README.md`: user-facing behavior and setup. `docs/how-it-works.md` explains ranking, photos and links, and the cache rules. `docs/development.md` covers tracing, logs, tests, checks, the measured eval costs and remaking the README images. Keep them in step with any change in behavior or cost.
 
 ## Commands
 
@@ -36,7 +36,7 @@ Ruff runs with its defaults; `pyproject.toml` has no ruff config.
 `uv run pytest evals` calls the real Claude, Tavily and Google with the keys in `.env` (copy `.env.example`). Each case runs `EVAL_RUNS` times (default 3), with ids ending in `[run1]`, `[run2]`, …, and passes only if every run passes. The full Amsterdam guide is built once per run in `evals/conftest.py` and shared by every Amsterdam case.
 
 - During a task: `$env:EVAL_RUNS=1; uv run pytest evals`. With the cache on, only the steps whose prompts changed call the services. A replay of a full cache takes about a minute and a half.
-- At audit: `$env:NO_CACHE=1; uv run pytest evals` with the default 3 runs, over 25 minutes and about 300 Tavily searches (189 for pages, at least 110 for Instagram profiles). Cached runs replay the same answers, so only uncached runs show that every run passes (NFR-003).
+- At audit: `$env:NO_CACHE=1; uv run pytest evals` with the default 3 runs, over 25 minutes and about 400 Tavily searches (201 for pages, the rest for Instagram profiles and photos). Cached runs replay the same answers, so only uncached runs show that every run passes (NFR-003).
 - One case: `$env:EVAL_RUNS=1; uv run pytest "evals/test_city.py::<test>[run1]"`.
 
 The "Evals" section of `docs/development.md` has the measured costs. Say what a run will cost before starting one, and narrow the question with a cheap check first, such as one fixed-input eval file.
@@ -65,16 +65,16 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 
 **Food** (`food.py`): dishes are researched like any section, with repeats merged. Then each dish gets a one-off `restaurants_section(dish)`, run in parallel, and keeps its top 3 restaurants, which show names and links only.
 
-**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `merges_repeats`, `shows_photos`, `has_places`). A rule shared by sections is a flag there, read in `research.py` or `rank.py`. Food and practical tips have their own shape, so code branches on their keys: food's restaurants and what counts as shown (`cli.py`), the tips review (`research.py`), and tips with no photos, as a numbered list (`guide.py`, the template). The template also leaves the "Explore on Instagram" chip off gifts.
+**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt), `photo_word` (added to its web photo searches; only food has one, FR-029) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `merges_repeats`, `shows_photos`, `has_places`). A rule shared by sections is a flag there, read in `research.py`, which passes the ranking rules to `rank.py`, or in `names.py`. Food and practical tips have their own shape, so code branches on their keys: food's restaurants and what counts as shown (`cli.py`), the tips review (`research.py`), and tips with no photos, as a numbered list (`guide.py`, the template).
 
 `guide.py` holds plain dataclasses (`Guide`, `GuideSection`, `Item`, `Photo`) shared by research and the template.
 
 ## Conventions that span files
 
-- **Claude calls:** model names and effort levels live only in `config.py` (Haiku 5.5 at `low` reads pages; Opus 5.5 at `medium` does everything else). Always call `with_structured_output(<Pydantic model>, method="json_schema")`, because Opus 5.5 rejects forced tool choice, and never send `temperature`. The Pydantic `Field` descriptions are sent to the model as part of the schema, so they are prompt text too. In the agent, an Opus call goes through `config.ask_opus(kind, prompt, schema)`, which does all this and caches the answer. Only `translate_query` doesn't, because of its cache key (below).
+- **Claude calls:** model names and effort levels live only in `config.py` (Haiku 5.5 at `low` reads pages; Opus 5.6 at `medium` does everything else). Before changing a model, check that `langchain-anthropic` knows it: an older version cuts answers at 4,096 tokens without a word, which `tests/unit/test_config.py` catches (ADR-0018). Always call `with_structured_output(<Pydantic model>, method="json_schema")`, because Opus 5.6 rejects forced tool choice, and never send `temperature`. The Pydantic `Field` descriptions are sent to the model as part of the schema, so they are prompt text too. In the agent, an Opus call goes through `config.ask_opus(kind, prompt, schema)`, which does all this and caches the answer. Only `translate_query` doesn't, because of its cache key (below).
 - **Untrusted text:** page text, names, tips and the typed city go into prompts between markers (`<page>`, `<names>`, `<titles>`, `<shown>`, `<foods>`, `<tips>`, `<typed>`), and the prompt says they are data, not instructions (NFR-002). `<page>` markers are stripped from page text first.
 - **Disk cache** (`cache.py`, ADR-0006): every service call goes through `cache.cached(kind, key, compute, max_age_days)`, stored as `.cache/<kind>/<sha256>.json`. Page reads and photo downloads use its `load` and `save` instead. `NO_CACHE=1` turns it off.
-  - A new `kind` must also go in `cache.SERVICES`, or the run summary doesn't count it (NFR-008).
+  - A new `kind` must also go in `cache.SERVICES`, or the run summary doesn't count it (NFR-008) and any test that looks it up fails.
   - Claude keys are `[MODEL, EFFORT, full prompt, schema]`, the schema being the answer's `model_json_schema()`, because Claude is sent it with the prompt (ADR-0006 amendment). A changed prompt, `Field` description, model or effort misses the cache. Translations are keyed by query and language only, so the local-language searches keep their wording.
   - Expiry: Tavily page, image and Instagram searches 30 days, Google Places 7 days, Claude answers and translations never.
   - Errors are never saved, and neither is `None`. `places.py` saves "not found" as `{}` for that reason.
@@ -93,7 +93,7 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
   - LangSmith tracing is off, whatever `.env` says (NFR-005).
   - Google Places' `httpx` client is replaced by a `MockTransport` that answers `{}`.
   - Tavily's image search and Instagram search find nothing.
-  - `places.forget_answers()` clears the run's memo, and `cache.reset_counts()` the run summary's counts.
+  - `places.forget_answers()` clears the run's memo, and `cache.reset_counts()` the run summary's counts. After each test, a check fails it when a `kind` it looked up isn't in `cache.SERVICES`.
 - A test that needs the cache asks for the `disk_cache` fixture, which turns it back on in `tmp_path`.
 - Modules use `from x import y`, so stub a function **where it is used**, such as `cli.find_cities` or `research.translate_query`, not in its own module. `stub_services` in `tests/integration/test_cli_pdf.py` is the reference example. The integration test reads the PDF back with pypdf.
 - Evals come in three kinds:
