@@ -55,7 +55,8 @@ Run the unit, integration and build / lint commands at the same time. They don't
 S01, then S02.
 
 ### S01: Describe each section under its heading
-- **Status:** `NOT STARTED`
+- **Status:** `READY FOR HUMAN REVIEW`
+- **Measured:** 2026-12-23: 494 unit and 10 integration tests passed, and lint, format, lock and build were clean. Amsterdam, built from the cache with no call to Claude, Tavily or Google, had 17 pages before and 17 after. Each section's first page showed its description with its first items, and page 1 showed none. Evals with `EVAL_RUNS=1` and the cache on: 65 passed in 1 minute 40 seconds, with no new cache entry.
 - **Covers:** FR-035, AC-072
 - **Depends on:** the spec amendment merged
 - **Branch:** `feat/0019-city-travel-guide-s01-section-descriptions`
@@ -71,7 +72,7 @@ S01, then S02.
     - **Neighborhoods:** "The city's most important areas to explore."
     - **Soccer stadiums:** "Soccer stadiums in the city where you can watch a game or take a tour."
     - **Practical tips:** "Advice specific to this city, such as what to book ahead, how to get around and which local rules to know."
-  - **`city_explorer/templates/guide.html`:** a paragraph with the class `intro` right after each `<h2>`, in gray (`#555`) at the body's size. It has `break-after: avoid`, with a comment that says why: the heading and description would otherwise be left alone at the bottom of a page.
+  - **`city_explorer/templates/guide.html`:** a paragraph with the class `intro` right after each `<h2>`, in gray (`#555`) at the body's size. Both sit in a `section-head` block that carries the red bar, so the bar spans them (engineer, 2026-12-23). The block has `break-after: avoid` and `break-inside: avoid`, with a comment that says why: the heading and description would otherwise be left alone at the bottom of a page.
   - **`tests/unit/test_sections.py`:** every section has an intro, and a dish's restaurants section has none.
   - **`tests/unit/test_pdf.py`:** each intro comes after its heading and before the first item, the tips list or the empty note, and none comes before the first section. Jinja2 escapes the apostrophes, so compare with the escaped text.
   - **`tests/integration/test_cli_pdf.py`:** the printed PDF shows all ten intros, and page 1 shows none. Lines may wrap, so join the spaces first.

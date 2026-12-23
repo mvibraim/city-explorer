@@ -18,6 +18,7 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
   museums, 8 gifts to buy, 8 sunset spots, 10 bars, parties, concerts and
   festivals, 6 neighborhoods, 4 soccer stadiums and 10 practical tips.
 - A line of the sections with their item counts. Click one to jump to it.
+- Under each section's heading, a short description of what it shows.
 - A rank number on every item, starting at 1.
 - 3 photos per item, from Google Maps and the web. The terminal lists any item
   with fewer. Tips have none.

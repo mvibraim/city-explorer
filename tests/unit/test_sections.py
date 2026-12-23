@@ -197,3 +197,11 @@ def test_only_food_searches_photos_with_a_word():
     words = {s.key: s.photo_word for s in SECTIONS if s.photo_word}
     assert words == {"food": "food"}
     assert not restaurants_section("Apple pie").photo_word
+
+
+def test_every_section_says_what_it_shows():
+    # FR-035
+    for section in SECTIONS:
+        assert section.intro, section.key
+    # a dish's restaurants are not a section of the guide
+    assert not restaurants_section("Apple pie").intro

@@ -2,6 +2,7 @@ import re
 from datetime import date
 
 import pytest
+from markupsafe import escape
 
 from city_explorer.guide import Item, Photo, empty_guide
 from city_explorer.pdf import pdf_path, render_html, slugify
@@ -470,3 +471,25 @@ def test_no_section_links_to_instagrams_search():
 
     assert "instagram.com/explore" not in html
     assert "Explore on Instagram" not in html
+
+
+def test_each_description_comes_between_its_heading_and_its_content():
+    # FR-035, AC-072: before the first item, the tips list or the empty note
+    guide = make_guide()
+    parts = {part.section.key: part for part in guide.sections}
+    parts["museums"].items = [Item("Rijksmuseum")]
+    parts["tips"].items = [Item("Bike lanes", "Look both ways.")]
+
+    html = render_html(guide)
+
+    contents = {"museums": "Rijksmuseum</h3>", "tips": "Look both ways."}
+    for section in SECTIONS:
+        start = html.index(f'<section id="{section.key}">')
+        part = html[start : html.index("</section>", start)]
+        content = contents.get(section.key, "Nothing found for this section.")
+        intro = part.index(f'<p class="intro">{escape(section.intro)}</p>')
+        assert part.index("</h2>") < intro < part.index(content), section.key
+        # both are inside the block that has the red bar
+        head = part[part.index('<div class="section-head">') : part.index("</div>")]
+        assert "<h2>" in head and 'class="intro"' in head, section.key
+    assert 'class="intro"' not in html[: html.index("<section")]
