@@ -55,7 +55,7 @@ Run the unit, integration and build / lint commands at the same time. They don't
 S01, then S02.
 
 ### S01: Describe each section under its heading
-- **Status:** `READY FOR HUMAN REVIEW`
+- **Status:** `DONE`
 - **Measured:** 2026-12-23: 494 unit and 10 integration tests passed, and lint, format, lock and build were clean. Amsterdam, built from the cache with no call to Claude, Tavily or Google, had 17 pages before and 17 after. Each section's first page showed its description with its first items, and page 1 showed none. Evals with `EVAL_RUNS=1` and the cache on: 65 passed in 1 minute 40 seconds, with no new cache entry.
 - **Covers:** FR-035, AC-072
 - **Depends on:** the spec amendment merged
@@ -81,7 +81,8 @@ S01, then S02.
 - **Commit:** `feat: describe each section under its heading`
 
 ### S02: Remake the README images
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23: 494 unit and 10 integration tests passed, and lint, format, lock and build were clean. Evals with `EVAL_RUNS=1` and the cache on: 65 passed in 1 minute 20 seconds, with no new cache entry. Amsterdam, built with nothing asked of Claude, Tavily or Google, had 17 pages. All 11 images were opened. The largest page image is 238 KB, and the social preview is 361 KB.
 - **Covers:** NFR-019, NFR-023
 - **Depends on:** S01
 - **Branch:** `docs/0019-city-travel-guide-s02-readme-images`
