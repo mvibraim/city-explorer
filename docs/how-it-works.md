@@ -113,8 +113,9 @@ side. Items are cards, two per row, read left to right in rank order. Each
 card shows up to 3 photos in a row, 24 mm tall and a third of the card's width
 each, so a single photo stays small. One line under each row credits its
 photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
-2 photos shows those. An item without a photo still shows, and the terminal
-lists it at the end under "Items without a photo".
+2 photos shows those. An item short of photos, even with none, still shows. At
+the end, the terminal lists it under "Items with fewer than 3 photos", with its
+count, such as "Food · Kibbeling (2 of 3)".
 
 The photos are kept at full size in the cache. For the PDF, each photo is
 cropped to its box's shape, keeping the centre, which is the part the box shows

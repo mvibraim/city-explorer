@@ -288,14 +288,16 @@ def test_failed_city_photos_leave_the_opening_without_them(monkeypatch, capsys, 
     assert "City photos · failed: GOOGLE_MAPS_API_KEY" in capsys.readouterr().out
 
 
-def test_items_without_a_photo_are_listed(monkeypatch, capsys, saved):
-    # FR-022, FR-023, AC-013: the item still shows, and the terminal lists it.
-    # An item with 1 or 2 photos isn't listed.
+def test_items_short_of_photos_are_listed(monkeypatch, capsys, saved):
+    # FR-022, FR-023, AC-013: an item with 0, 1 or 2 photos still shows, and the
+    # terminal lists it with its count. An item with 3 isn't listed.
     stub_find_cities(monkeypatch, [AMSTERDAM])
     found = {
         "museums": [
-            Item("Rijksmuseum", "", photos=[CITY_PHOTO]),  # 1 photo: not listed
             Item("NEMO Science Museum", ""),
+            Item("Van Gogh Museum", "", photos=[CITY_PHOTO]),
+            Item("Anne Frank House", "", photos=[CITY_PHOTO] * 2),
+            Item("Rijksmuseum", "", photos=[CITY_PHOTO] * 3),
         ],
         "tips": [Item("Bike lanes", "Keep out of the bike lanes.")],
     }
@@ -315,10 +317,12 @@ def test_items_without_a_photo_are_listed(monkeypatch, capsys, saved):
 
     out = capsys.readouterr().out
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
-    assert [i.title for i in museums.items] == ["Rijksmuseum", "NEMO Science Museum"]
-    assert "Items without a photo:" in out
-    assert "  - Museums · NEMO Science Museum" in out
-    assert "  - Food · Apple pie" in out
+    assert len(museums.items) == 4
+    assert "Items with fewer than 3 photos:" in out
+    assert "  - Museums · NEMO Science Museum (0 of 3)" in out
+    assert "  - Museums · Van Gogh Museum (1 of 3)" in out
+    assert "  - Museums · Anne Frank House (2 of 3)" in out
+    assert "  - Food · Apple pie (0 of 3)" in out
     assert "Rijksmuseum" not in out
     assert "Winkel 43" not in out  # restaurants show their names only
     assert "Bike lanes" not in out  # tips have no photo (FR-019)

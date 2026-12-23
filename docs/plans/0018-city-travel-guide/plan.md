@@ -115,7 +115,8 @@ S01, S02 and S03 go in that order. S04 can go at any time. S05 is last.
 - **Commit:** `fix: search a food without the city when photos are missing`
 
 ### S03: List items with fewer than 3 photos
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23, Amsterdam from the cache: no short item in the terminal, no new call to Claude, Tavily or Google, run time 1 min 14 s. The whole eval run with the cache on and `EVAL_RUNS=1`: 55 cases passed in 1 min 41 s.
 - **Covers:** FR-008, FR-022, FR-023, AC-013, AC-069
 - **Depends on:** S02
 - **Branch:** `feat/0018-city-travel-guide-s03-list-short-items`

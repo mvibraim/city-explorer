@@ -277,9 +277,9 @@ def test_places_link_to_google_maps_with_photos(tmp_path, monkeypatch, capsys):
     assert text.count("Jan de Vries (Google Maps)") == 4
 
     out = capsys.readouterr().out
-    assert "Items without a photo:" in out
-    assert "  - Museums · Van Gogh Museum" in out
-    assert "  - Museums · Rijksmuseum" not in out
+    assert "Items with fewer than 3 photos:" in out
+    assert "  - Museums · Van Gogh Museum (0 of 3)" in out
+    assert "  - Museums · Rijksmuseum (1 of 3)" in out
 
 
 def test_items_that_are_not_places_get_a_web_photo(tmp_path, monkeypatch, capsys):
@@ -312,7 +312,8 @@ def test_items_that_are_not_places_get_a_web_photo(tmp_path, monkeypatch, capsys
     body = after_index(text)
     attractions = body[: body.index("Food")]
     assert "Photos: example.com" in attractions
-    assert "  - Touristic attractions · Dam Square" not in capsys.readouterr().out
+    listed = "  - Touristic attractions · Dam Square (1 of 3)"  # one image found
+    assert listed in capsys.readouterr().out
 
 
 def test_attractions_leave_out_items_shown_in_museums(tmp_path, monkeypatch):
