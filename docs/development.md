@@ -173,7 +173,7 @@ The costs below are for a run with an empty cache, or with `NO_CACHE=1`.
 
 Today an eval run costs about:
 - finding the city: 9 short Opus calls, a few cents;
-- the Amsterdam guide, once per run: 67 Tavily searches (28 for the place
+- the Amsterdam guide, once per run: 67 Tavily page searches (28 for the place
   sections and gifts, 36 for food and its restaurants, 2 for practical tips,
   all half in English and half in Dutch, and 1 English search for the
   overview), about 600 pages read by Haiku (at most 672), and short Opus calls
@@ -184,13 +184,15 @@ Today an eval run costs about:
   the guide took 6 minutes 57 seconds, with every section researched in
   parallel, attractions included. Replaying a run from the cache takes about a
   minute and a half and calls no service. With the default 3 runs and
-  `NO_CACHE=1`, expect at least 25 minutes and 201 Tavily searches. The Claude
-  cost was not measured; run the evals with tracing on and read it in
+  `NO_CACHE=1`, expect at least 25 minutes and about 400 Tavily searches: 201
+  for pages, the rest for Instagram profiles and photos. That is 3 times the 134
+  Tavily answers one Amsterdam guide used on 2026-12-23 (S05 of plan 0017). The
+  Claude cost was not measured; run the evals with tracing on and read it in
   LangSmith.
 - Instagram searches (S03 of plan 0010): measured on 2026-12-19, building Madrid and Amsterdam 
   on top of a full cache made 75 new `instagram` searches in all, about 37 per city, kept 
   30 days. The eval run adds 2 for `evals/test_links.py`. With `NO_CACHE=1`, each run of
-  the Amsterdam guide makes about 37 more Tavily searches per run, so the audit adds about 110 to the 201.
+  the Amsterdam guide makes about 37 of them, so about 110 of the audit's 400 Tavily searches.
 - places to eat (S04 of plan 0017): measured on 2026-12-23 on top of a full
   cache, the Amsterdam guide grew from 15 to 17 pages. The section read 34 pages
   in 4 searches. The build took 2 minutes 46 seconds and asked Claude 38 times,
