@@ -92,7 +92,8 @@ AC-001, AC-002 and AC-023 take the ten sections and the limit of 10 in the same 
 The order is S06, S01, then S02 to S04 in any order, then S05.
 
 ### S06: Update every dependency
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** Python 3.15.3. 466 unit and 9 integration tests pass, and so do ruff, `uv lock --check`, `uv build` and `uv audit`. 51 of 51 evals passed, 1 run each, cache on. The Amsterdam build: "Run time 1 min 40 s · Claude 0 asked, 617 from the cache · Tavily 0 asked, 125 from the cache · Google 1 asked, 252 from the cache". Against the guide of 2026-12-22: the same 15 pages, text apart from the date and photo credits, links and layout. Two dish photos differ: web photos are downloaded on every run, and Wikimedia answered 429 (rate limit) for Hagelslag's, so Google was asked once for another.
 - **Covers:** the request of 2026-12-23; NFR-009 and NFR-010 (plan 0006) must still hold
 - **Depends on:** this plan merged
 - **Branch:** `chore/0017-city-travel-guide-s06-update-dependencies`
