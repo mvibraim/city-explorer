@@ -114,7 +114,9 @@ more Tavily search. A place makes one Tavily image search only when Google gave
 it fewer than 3 photos.
 
 The opening shows the city's first 3 photos on Google, 62 mm tall, side by
-side. Items are cards, two per row, read left to right in rank order. Each
+side. Under its heading, each section has a short description of what it shows,
+the same for every city, even when the section is empty (FR-035).
+Items are cards, two per row, read left to right in rank order. Each
 card shows up to 3 photos in a row, 24 mm tall and a third of the card's width
 each, so a single photo stays small. One line under each row credits its
 photos, such as "Photos: Philippe (Google Maps), land8.com". An item with 1 or
