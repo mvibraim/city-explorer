@@ -1,6 +1,6 @@
 # Spec: City travel guide
 
-Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11, 2026-12-18, 2026-12-20 and 2026-12-21, § Source brief
+Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12-10, 2026-12-11, 2026-12-18, 2026-12-20, 2026-12-21 and 2026-12-23, § Source brief
 
 ## Problem and desired outcome
 
@@ -12,7 +12,7 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 
 ## Scope
 
-**In scope:** One guide per run for one city: entering the city and resolving ambiguity in the terminal, research and ranking, the PDF with its opening and nine sections, photos and links, progress and missing-data reports in the terminal.
+**In scope:** One guide per run for one city: entering the city and resolving ambiguity in the terminal, research and ranking, the PDF with its opening and ten sections, photos and links, progress and missing-data reports in the terminal.
 
 **Out of scope:** Bookings; prices; routes and maps (no maps or directions inside the guide; Google Maps links are allowed, A-016); airplane tickets.
 
@@ -25,13 +25,13 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-003 | The agent delivers the guide as one PDF file, written in English. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-004 | The guide shows the date it was created. | `§ AI Agent answer structure` | EXPLICIT |
 | FR-005 | The guide starts with the city's label as its title, as the terminal shows it (FR-002): "Amsterdam, Netherlands", or "Portland, Maine, United States" when another city of that name is in the same country. Then come a concise overview of the city's story and of what travelers like to do there, and 3 photos that represent the city. The PDF's file name keeps the city's name alone, such as `amsterdam-2026-12-10.pdf`. | `§ AI Agent answer structure`; A-047 | ASSUMPTION |
-| FR-006 | After the opening come these sections, in this order: touristic attractions, food, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048 | ASSUMPTION |
+| FR-006 | After the opening come these sections, in this order: touristic attractions, food, places to eat, museums, gifts to buy, sunset spots, bars and parties, neighborhoods, soccer stadiums, practical tips. | `§ AI Agent answer structure`; A-048; A-059 | ASSUMPTION |
 | FR-007 | The bars and parties section is headed "Bars, parties, concerts and festivals". | A-010 | ASSUMPTION |
 | FR-008 | Every item in every section except practical tips has a title, a description and up to 3 photos, shown side by side and small, like the city photos (FR-005). See FR-022 when fewer or none are found, BR-019 when no description passes, and BR-020 for what a description is about. | `§ Section details`; A-034; A-046; A-050 | ASSUMPTION |
 | FR-009 | Every item that is a place links to its Google Maps entry when the place is found on Maps, and to its Instagram profile when one exists, restaurants especially. The links show as separate chips, each with an icon: "Map", with a pin, for its Maps entry, and "@handle", such as "@picalagartosmad", with Instagram's camera glyph, for its profile. A link that isn't found is left out. | `§ Section details`; A-052; A-056 | ASSUMPTION |
 | FR-010 | Touristic attractions: at most 20 items, covering what every traveler must do, the most famous places, local activities and outdoor activities. They also cover what the city is famous for that travelers can do or see in few other places, such as a local custom or an activity that is legal there and banned in most places. | `§ Section details`; A-038; A-039 | ASSUMPTION |
 | FR-011 | Food: at most 16 foods, the sweets the city is known for included, each with at most its top 3 restaurants. A restaurant may appear under several foods. | `§ Section details`; A-057; A-058 | ASSUMPTION |
-| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. After the name come the same chips as FR-009, at a smaller size, Instagram first: "Winkel 43", then "@winkel43", then "Map". There is no dash and no " · ", and the name itself isn't a link. A restaurant has no Explore chip (FR-033). A link that isn't found is left out. | A-011; A-034; A-036; A-052; A-056 | ASSUMPTION |
+| FR-012 | Each food shows a title, a description and photos of the dish (FR-008). Each restaurant under it shows its name, a photo when one is found, and its Maps and Instagram links when found; it needs no description. After the name come the same chips as FR-009, at a smaller size, Instagram first: "Winkel 43", then "@winkel43", then "Map". There is no dash and no " · ", and the name itself isn't a link. A link that isn't found is left out. | A-011; A-034; A-036; A-052; A-056; A-059 | ASSUMPTION |
 | FR-013 | Museums: at most 10, the city's most famous museums. | `§ Section details` | EXPLICIT |
 | FR-014 | Sunset spots: at most 8 places to watch the sunset and drink with friends during golden hour, such as a high-up bar, a viewpoint over the city or a seafront spot. | `§ Section details`; A-039 | ASSUMPTION |
 | FR-015 | Bars, parties, concerts and festivals: at most 10 items, the best and most famous places and events to have fun with friends, drink a beer or meet people to date. Events are ones that recur every year and are shown without a specific date. | `§ Section details` | EXPLICIT |
@@ -47,12 +47,13 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | FR-025 | Every section is researched in English and in the city's main local language, from sources such as official sites, TripAdvisor, Reddit and local blogs. The main local language is the one most of the city's local travel pages are written in, such as Spanish for Barcelona. | `§ How to search`; A-007; A-043 | ASSUMPTION |
 | FR-026 | The terminal progress names each search's language and how many websites it read. | A-021 | ASSUMPTION |
 | FR-027 | Each section's heading shows how many items it holds, such as "Food (16)". An empty section shows "(0)". | A-034; A-058 | ASSUMPTION |
-| FR-028 | After the opening (title, date, overview and city photos) comes an index: the nine sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. The opening and the index fit on page 1. | A-034; A-037; A-047; A-048 | ASSUMPTION |
-| FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's, a gift's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). | A-035; A-048 | ASSUMPTION |
+| FR-028 | After the opening (title, date, overview and city photos) comes an index: the ten sections in the order of FR-006, each with its count (FR-027). Clicking an entry in the PDF jumps to its section. The index shows no page numbers. The index has no heading: its entries sit side by side, wrapping onto the next line when needed, in small text like the photo credits. The opening and the whole index fit on page 1. | A-034; A-037; A-047; A-048; A-059 | ASSUMPTION |
+| FR-029 | Photos come from both Google Maps and the web. A place's photos come from its Google Maps entry first, and the web fills the rest. Another item's photos, such as a dish's, a gift's or an activity's, come from the web first, and Google Maps fills the rest (BR-014). The web photo search of a food adds the word "food" between its name and the city, such as "Paris-Brest food Paris", for its English name and its local name. Other sections' photo searches add no word. | A-035; A-048; A-059 | ASSUMPTION |
 | FR-030 | Every page of the PDF shows its number and the total at the bottom, centered, such as "3 / 12". | A-036 | ASSUMPTION |
 | FR-031 | Gifts to buy: at most 8 products a traveler can buy in the city and carry home to give someone: local food and drinks that travel well, crafts, and souvenirs unique to the city or country. Shops, markets and generic souvenirs sold everywhere, such as magnets, key rings and T-shirts, are left out. Each gift shows a title, a description and up to 3 photos (FR-008), and gifts are ranked like the other sections (BR-001). Gifts are never places, even when a page presents one as a place: they have no Google Maps or Instagram link, and their photos come from the web first, then from a Google Maps entry with exactly the gift's name (FR-029, BR-014). Gifts are researched with two searches, each in English and the local language, each reading 10 websites (FR-024, FR-025). | `§ Source brief`; A-048 | ASSUMPTION |
 | FR-032 | A place whose Google Maps entry (BR-023) has no business status, such as a district, square or street, gets no Instagram profile: neither its website nor an Instagram search is read. A place found on Google Maps whose website gives it no Instagram profile (BR-022) searches Instagram for "<name> <city> instagram" with its English name, naming the city as BR-016 says, and reads 5 results from Instagram. A result counts when it is a profile and its profile name, such as "Picalagartos", matches one of the place's names or Google Maps' name for it, as BR-021 compares names. It also counts when its handle, such as "picalagartosmad", matches one of them, as BR-022 compares handles. The place gets the profile only when exactly one distinct profile counts, so the same profile shown twice counts once; otherwise it gets no Instagram link (BR-009). When no profile counts, and the place has a name its pages use that is shorter than its English name and has at least 4 letters or digits, it searches once more with the shortest such name. A search in which two profiles count ends the lookup with no link. Links to posts, reels and the explore page are not profiles. | A-051; A-052 | ASSUMPTION |
-| FR-033 | Every item shown with a title, a description and photos (FR-008), places, dishes, activities and events alike, ends its chips with "Explore on Instagram", with a magnifier. It links to Instagram's search for the item's English name and the city, named as BR-016 says, `https://www.instagram.com/explore/search/keyword/?q=<name> <city>`, URL-encoded, such as "Rijksmuseum Amsterdam" or "Holy Donut Portland, Maine". Gifts (FR-031), tips (FR-019) and restaurants under a food (FR-012) have none. A card's chips never break inside a chip, and take at most two lines. | `§ Source brief`; A-053; A-056 | ASSUMPTION |
+| FR-033 | **Withdrawn on 2026-12-23; the ID isn't reused.** It gave each card an "Explore on Instagram" chip. No card has one now, because Instagram's Android app opens the feed instead of the search. | `§ Source brief`; A-059 | EXPLICIT |
+| FR-034 | Places to eat: at most 10 restaurants, cafés and places for breakfast or dinner that a traveler must know, famous ones included, with any kind of food. They are ranked like the other sections (BR-001). Each shows a title, a description and up to 3 photos (FR-008), and its "Map" and "@handle" chips when found (FR-009). Two searches, each in English and the local language, each read 10 websites (FR-024, FR-025). | `§ Source brief`; A-059 | EXPLICIT; the searches and ranking ASSUMPTION |
 
 ## Business rules and invariants
 
@@ -61,19 +62,19 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 | BR-001 | An item ranks by how the searched sources rank it. Sources may rank differently, so their rankings are combined, and the combined ranking decides the order. This applies in every section and to restaurants under each food. | A-006; `§ How to search` | ASSUMPTION |
 | BR-002 | When rankings are combined, a source that doesn't mention an item counts as ranking it below everything it does mention, so items more sources mention rise. A source that lists items in no particular order ranks them all equally. | A-020; `§ How to search` | ASSUMPTION |
 | BR-003 | The same item found under different names or languages is one item: its mentions count together, and it is shown once. | `§ How to search` | EXPLICIT |
-| BR-004 | An item appears at most once in a section. It may appear in several sections, except that touristic attractions leave out items shown elsewhere (BR-012). A gift may repeat a dish from food. | A-008; A-048 | ASSUMPTION |
+| BR-004 | An item appears at most once in a section. It may appear in several sections, except that touristic attractions leave out items shown elsewhere (BR-012). A gift may repeat a dish from food. A place to eat may also show under a food, or in another section such as bars. | A-008; A-048; A-059 | ASSUMPTION |
 | BR-005 | No tourist traps: an item is excluded when more of the searched sources warn against it ("tourist trap", "skip it", "overrated") than recommend it. | `§ Section details`; A-002 | ASSUMPTION |
 | BR-006 | In bars, parties, concerts and festivals, venues and events that present themselves, or that the sources present, as LGBT venues (such as gay bars, queer parties and Pride events) are removed. A venue that only carries an "LGBTQ+ friendly" tag stays. Other sections are not affected. | `§ Section details`; A-024 | ASSUMPTION |
 | BR-007 | A place outside the city limits may appear when sources recommend it to visitors of that city, except in soccer stadiums (FR-017). | A-009; A-033 | ASSUMPTION |
 | BR-008 | A place known to be permanently closed never appears. A place is known to be closed when the matching Google Maps entries found for it (BR-023) are all listed as permanently closed, or when at least two different websites say so. Websites are counted as BR-011 counts sources: pages of one website, in any language, count as one. Notes under the item's different names count together (BR-003). One website alone doesn't remove a place. | A-014; A-029; A-045; A-053; A-054 | ASSUMPTION |
-| BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. BR-021, BR-022, BR-023 and FR-032 say when a Maps entry or an Instagram profile is the place's own. The Explore link of FR-033 is a search the traveler runs, not a link that claims to be the item's own, so this rule doesn't apply to it. | A-013; A-051; A-053 | ASSUMPTION |
+| BR-009 | A link appears only when it clearly belongs to the item: the place's own Maps entry, its official Instagram profile. An uncertain link is left out. BR-021, BR-022, BR-023 and FR-032 say when a Maps entry or an Instagram profile is the place's own. | A-013; A-051; A-059 | ASSUMPTION |
 | BR-010 | An item is named as English-speaking travelers name it, with the local name in parentheses when it differs. | A-015 | ASSUMPTION |
 | BR-011 | A source found in more than one language, such as a site's English and Dutch versions of the same list, counts as one source when rankings are combined; its translations add no weight to its ranking. | A-022 | ASSUMPTION |
-| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food, and gifts, count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008; A-048 | ASSUMPTION |
+| BR-012 | Touristic attractions leave out any item shown in another section, except practical tips. Dishes and restaurants in food, places to eat, and gifts count as shown, and an item is the same under any name or language, as BR-003 defines it. | A-008; A-048; A-059 | ASSUMPTION |
 | BR-013 | In soccer stadiums, a stadium's tour is the same item as the stadium: their mentions count together, and only the stadium is shown. When a source mentions the tour in a description that passes BR-019, the stadium's description is the highest-ranked such description. Otherwise it is the highest-ranked description that passes BR-019. | A-030; A-046 | ASSUMPTION |
 | BR-014 | An item that isn't a place gets Google Maps photos only from a Maps entry whose name is the item's name, ignoring case and accents. A Maps entry whose name only contains it, such as a shop called "Van Wonderen Stroopwafels" for the dish "Stroopwafel", gives no photos. An item never shows the same image twice. | A-035 | ASSUMPTION |
 | BR-015 | An attraction's description says what makes the item special to the city when the page its description comes from says so, such as a local custom or law, like the legal sex work in Amsterdam's Red Light District. | A-038 | ASSUMPTION |
-| BR-016 | Every web search, Google Maps lookup and Instagram search link (FR-033) names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040; A-053 | ASSUMPTION |
+| BR-016 | Every web search and Google Maps lookup names the city so that it can't mean another city of the same name: by its name alone when it is the best-known city of that name, such as "Amsterdam" or "Valencia" for Valencia, Spain, and otherwise with its state, region or country, such as "Portland, Maine" or "Valencia, Venezuela". | A-040; A-059 | ASSUMPTION |
 | BR-017 | Names are compared the same way in every script. Case, accents and punctuation are ignored in Latin, Greek, Cyrillic, Japanese, Korean or any other script, so a Google Maps entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-009, BR-014). | A-042 | ASSUMPTION |
 | BR-018 | When the city isn't the best-known city of its name, a page is read only when it names the region or country its search name adds, such as "Venezuela" or "Maine" (BR-016). | A-044 | ASSUMPTION |
 | BR-019 | An item's description never contains a web address, an email address or a phone number. A web address is anything starting with `http://`, `https://` or `www.`, or a bare domain such as `scam-tickets.example` or `Booking.com`. A phone number is a run of 9 or more digits: digits joined by spaces, hyphens, dots, slashes or parentheses, with an optional leading +, count as one run, so "+31 20 573 2911" fails and "1885-1890" passes. The description comes from the highest-ranked page whose description has none of these (BR-013 for stadiums). If no page's description passes, the item still shows, with no description, and the terminal doesn't list it. A practical tip is only its advice, so it is left out instead, and the next tip takes its place. The rule covers item descriptions, not the city overview. | `§ Source brief`; A-046 | ASSUMPTION |
@@ -96,18 +97,18 @@ Approved: 2026-12-07 · Source: `brief/city-explorer.txt`; amendments of 2026-12
 
 ### AC-001 — Guide structure
 
-**Covers:** FR-001, FR-003–FR-007, FR-023, FR-028, FR-031  
+**Covers:** FR-001, FR-003–FR-007, FR-023, FR-028, FR-031, FR-034  
 **Given** the traveler enters "Amsterdam" in the terminal  
 **When** the agent finishes  
-**Then** a PDF in English exists. It starts with the title "Amsterdam, Netherlands" and shows its creation date, a concise overview and 3 city photos, then the index, all on page 1, then the nine sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The PDF is saved as `amsterdam-<yyyy-mm-dd>.pdf`, and the terminal shows where.  
+**Then** a PDF in English exists. It starts with the title "Amsterdam, Netherlands" and shows its creation date, a concise overview and 3 city photos, then the index, all on page 1, then the ten sections in the order of FR-006, with the bars section headed "Bars, parties, concerts and festivals". The PDF is saved as `amsterdam-<yyyy-mm-dd>.pdf`, and the terminal shows where.  
 **Source:** `§ AI Agent answer structure`
 
 ### AC-002 — Section limits and item content
 
-**Covers:** FR-008–FR-020, FR-031, BR-019  
+**Covers:** FR-008–FR-020, FR-031, FR-034, BR-019  
 **Given** any guide  
 **When** it is reviewed  
-**Then** no section exceeds its limit (attractions 20, food 16 with at most 3 restaurants each, museums 10, gifts 8, sunset spots 8, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, 1 to 3 photos side by side (or is listed in the terminal as missing a photo), and a description unless no page's description passes BR-019. Every item, tips included, shows its rank number. Tips are a numbered list with no title, photo or links. A restaurant in the top 3 for two foods appears under both.  
+**Then** no section exceeds its limit (attractions 20, food 16 with at most 3 restaurants each, places to eat 10, museums 10, gifts 8, sunset spots 8, bars 10, neighborhoods 6, stadiums 4, tips 10). Every item except tips has a title, 1 to 3 photos side by side (or is listed in the terminal as missing a photo), and a description unless no page's description passes BR-019. Every item, tips included, shows its rank number. Tips are a numbered list with no title, photo or links. A restaurant in the top 3 for two foods appears under both.  
 **Source:** `§ Section details`
 
 ### AC-003 — Amsterdam must-include items
@@ -308,7 +309,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **Covers:** FR-019, FR-020, FR-027, FR-028  
 **Given** a guide whose museums section holds 10 items and whose soccer stadiums section is empty  
 **When** the PDF is created  
-**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos, with no heading, and lists the nine sections side by side in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
+**Then** the museums heading reads "Museums (10)" and the stadiums heading "Soccer stadiums (0)". The index comes after the city photos, with no heading, and lists the ten sections side by side in order with the same counts, and clicking "Museums (10)" opens the museums section. The museums read 1 to 10, most relevant first, and the tips are numbered the same way.  
 **Source:** A-034; A-037
 
 ### AC-024 — Photos from the other source
@@ -565,14 +566,11 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 
 ### AC-063 — Links labeled by what they do
 
-**Covers:** FR-009, FR-012, FR-033, BR-016
-**Given** a place with both links in the Amsterdam guide
-**When** the PDF is printed
-**Then** its card shows three separate chips, "Map", "@<handle>" and "Explore on Instagram", and the Explore chip searches "<name> Amsterdam". A dish's card has only the Explore chip, a gift's card has none, and a restaurant reads "Name", then the "@<handle>" and "Map" chips. No card shows "Locate on map", "on Instagram" after a handle, or " · " between links.
-**Given** a guide to Portland, Maine
-**When** the PDF is printed
-**Then** each Explore chip searches "<name> Portland, Maine".
-**Source:** § Source brief; A-053; A-056
+**Covers:** FR-009, FR-012  
+**Given** a place with both links  
+**When** the PDF is printed  
+**Then** its card shows two separate chips, "Map" and "@<handle>". A dish's card and a gift's card have no chips of their own. A restaurant under a dish reads "Name", then "@<handle>" and "Map".  
+**Source:** A-056; A-059
 
 ### AC-064 — Food searches traditional food and sweets
 
@@ -592,6 +590,33 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 **When** the food section is built  
 **Then** both show.  
 **Source:** § Source brief; A-057
+
+### AC-066 — A food's photos show the food
+
+**Covers:** FR-029, BR-016  
+**Given** the food Paris-Brest in a Paris guide  
+**When** its web photos are searched  
+**Then** the search is "Paris-Brest food Paris".  
+**Given** a museum  
+**When** its web photos are searched  
+**Then** its search has no added word.  
+**Source:** A-059
+
+### AC-067 — No Explore link
+
+**Covers:** FR-033  
+**Given** any guide  
+**When** the PDF is printed  
+**Then** it has no "Explore on Instagram" text and no link to `instagram.com/explore`.  
+**Source:** A-059
+
+### AC-068 — Amsterdam places to eat
+
+**Covers:** FR-034  
+**Given** the traveler enters "Amsterdam"  
+**When** any run finishes  
+**Then** places to eat has 1 to 10 items, and an Opus judge finds at most 1 that isn't a place to eat, such as a dish, a food tour or a shop that serves no food.  
+**Source:** A-059
 
 ## Constraints and dependencies
 
@@ -663,6 +688,7 @@ An attraction passes when it shows in attractions or in the section BR-012 moved
 | A-056 | The engineer's answers of 2026-12-21 to `docs/plans/0012-city-travel-guide/plan.md`. A card's three links shared one red, had no underline and were joined by a small "·", so on paper they read as one phrase, such as "Locate on map · @rastro_madrid on Instagram · Explore El Rastro Flea Market on Instagram". Each link is now its own chip with an icon, design C of the mockup: "Map" with a pin, "@handle" with Instagram's official camera glyph in the guide's link red, and "Explore on Instagram" with a magnifier. The card's title already names the item. Restaurants use the same chips at a smaller size, Instagram first. The Explore search and BR-016 don't change. Meta's brand rules ask for the glyph unchanged and not recolored; the engineer chose it in the link red anyway. | Engineer (brief author), 2026-12-21 | FR-009, FR-012, FR-033, AC-025, AC-061, AC-063 |
 | A-057 | Food also shows the sweets a city is known for. It runs two searches, "traditional food to try in {city}" and "best desserts and sweets to try in {city}", each in English and the local language, each reading 10 websites. All pages go into one ranking (BR-001), and the top 15 show. This departs from the brief's limit of 10. Checked on 8 cities on 2026-12-21: no shop reached the top 15. In a city known for pastry, sweets may push out savory dishes: Paris loses duck confit and steak frites, which the engineer accepted. A food with a name of its own stays apart (BR-024), because the Amsterdam guide of 2026-12-21 shows Bitterballen 1st and Croquettes 9th, "similar to bitterballen but larger", and Bitterballen is a must-include food (AC-003). A merged food's description follows BR-019, so it may come from a page about the other name, such as plain churros. A model judges which foods are the same, so a rare repeat may show in a guide; only AC-065's fixed case checks it, and it must pass in every run. In a city whose language isn't English, a guide makes 12 more web searches, 2 for sweets and 10 for the 5 more foods' restaurants. It reads up to 120 more pages and makes more photo and Maps lookups. The Amsterdam must-include lists don't change. | Engineer (brief author), 2026-12-21 | FR-011, FR-027, BR-024, AC-002, AC-064, AC-065 |
 | A-058 | Food shows up to 16 foods, not A-057's 15, because the engineer asked for one more. The searches, the pages per search and the rest of A-057 don't change, so the extra food comes from lower in the same ranking. Checked in the cache on 2026-12-21, the 16th foods are Hagelslag (Amsterdam), Patatas Bravas (Barcelona), Iberian ham (Madrid), Campero sandwich (Málaga), Roast pork (Munich), Vanilla flan (Paris), Pangiallo (Rome) and Pinza (Venice). In a city whose language isn't English, a guide makes 2 more web searches, for the extra food's restaurants, and reads up to 20 more pages. It also makes a few more photo, Maps and Instagram lookups. The Amsterdam must-include lists don't change. | Engineer (brief author), 2026-12-21 | FR-011, FR-027, BR-024, AC-002 |
+| A-059 | The engineer's answers of 2026-12-23 to `docs/plans/0017-city-travel-guide/plan.md`. **Explore chip:** six Instagram links were tested. They work on a computer, but the Android app opens the feed, so "Explore on Instagram" is removed (FR-033). Dishes, activities and events lose their only chip. **Food photos:** in the Paris guide, Paris-Brest showed a bicycle race of the same name. The search "Paris-Brest Paris" had 4 images, all of the race, and "Paris-Brest food Paris" gave 3 photos of the pastry. So a food's photo search adds the word "food". Tried on 10 more foods in 6 cities, it showed the right food, except for one photo of onion rings for Black and tan. Some foods got only 1 or 2 usable web photos, and their local name and Google Maps fill the rest. **Places to eat:** the guide named restaurants only under a dish, so it missed the places a traveler must know. The new section comes right after food. It is ranked by what the websites recommend, like every other section, with no minimum Google rating. Its two searches share one ranking, so restaurants may crowd out cafés. In a city whose language isn't English, a guide makes 4 more web searches and reads up to 40 more pages, plus links and photos for about 10 places. This replaces the parts of A-053 and A-056 about the Explore link. | Engineer (brief author), 2026-12-23 | FR-006, FR-012, FR-028, FR-029, FR-033, FR-034, BR-004, BR-009, BR-012, BR-016, AC-001, AC-002, AC-023, AC-063, AC-066, AC-067, AC-068, Scope |
 
 ## Open questions
 
@@ -746,3 +772,26 @@ The engineer's third amendment request of 2026-12-21, quoted unchanged:
 > increase the food count to 16
 
 Engineer's answers of 2026-12-21: the spec is amended before the plan is written (1A); the changes to FR-011, FR-027, BR-024 and AC-002 are approved (A-058).
+
+The engineer's request of 2026-12-23, as `docs/plans/0017-city-travel-guide/plan.md` records it:
+
+> - Add the section "Places to eat", with 10 items: restaurants the traveler must know, cafés, famous restaurants, and good places for dinner or breakfast. It isn't about one food, but about well-rated places to eat, with any kind of food.
+> - Fix the "Explore on Instagram" link, which opens the feed. Give links to test before adding one to the guide.
+> - In the Paris guide, Paris-Brest shows photos of a bicycle race instead of the food. Improve this, perhaps by adding the section to the photo search.
+> - Check whether the project uses Opus 5.6, and use it. This can be the first task.
+> - An addition of the same day: update every dependency, and the Python version too.
+
+The engineer's amendment request of 2026-12-23, quoted unchanged:
+
+> 0001-city-travel-guide Amend the spec as plan docs/plans/0017-city-travel-guide/plan.md approved it on 2026-12-23. Take the wording from its Requirements table, and the reasons from its Sources and the engineer's answers.
+>
+> - Add FR-034, "Places to eat": at most 10 places, right after food, with two searches, each in English and the local language, reading 10 websites each.
+> - Amend FR-006 and FR-028: ten sections instead of nine, with the opening and the whole index still on page 1. AC-001, AC-002 and AC-023 take the ten sections and the limit of 10. Update every other place that says nine sections or lists the sections, their limits or their searches, such as the scope line.
+> - Amend BR-004 and BR-012: a place to eat may also show under a food or in another section such as bars, and attractions leave out the places shown in places to eat.
+> - Amend FR-029: a food's web photo search adds the word "food" between its name and the city, for its English name and its local name. Other sections' photo searches don't change.
+> - Withdraw FR-033, "Explore on Instagram", because Instagram's Android app opens the feed instead of the search. Keep the ID, marked as withdrawn, and don't reuse it. FR-012, BR-009, BR-016 and AC-063 lose their mentions of it, and so does any other current requirement or criterion. Leave the history of past answers and assumptions as it is.
+> - Amend AC-063, and add AC-066, AC-067 and AC-068.
+>
+> Use the Basis column for each row's label, and record the engineer's answers of 2026-12-23 as a new assumption with the next free A- number. These requirements are already approved, so ask only about a real conflict with the spec. Change no other requirement, and leave Q-001 to Q-003 open.
+
+Engineer's answers of 2026-12-23: "Explore on Instagram" is removed, after six links were tested; a food's photo search adds the word "food" (2A); places to eat are ranked by what the websites recommend, with no minimum Google rating (3A); "Places to eat" comes right after food (4A); Opus 5.6's 30-day data retention is no problem for this account (5); the plan's requirements are approved (A-059).
