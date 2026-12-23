@@ -140,7 +140,8 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
 - **Commit:** `chore: use Claude Opus 5.6`
 
 ### S02: Remove "Explore on Instagram"
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23. 468 unit and 9 integration tests pass, and so do ruff, `uv lock --check` and `uv build`. 52 of 52 evals passed, 1 run each, cache on. The Amsterdam build: "Run time 1 min 54 s · Claude 0 asked, 622 from the cache · Tavily 0 asked, 129 from the cache · Google 0 asked, 256 from the cache". 15 pages. "Explore on Instagram" and its links went from 71 to 0, while the 66 profile links and 254 Maps links stayed. A museum's card shows "Map" and "@handle"; a dish's and a gift's card end at their text.
 - **Covers:** FR-033 (withdrawn), FR-009, FR-012, AC-063, AC-067
 - **Depends on:** S01, and the spec amendment merged
 - **Branch:** `feat/0017-city-travel-guide-s02-remove-explore-chip`

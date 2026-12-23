@@ -1,6 +1,8 @@
 import re
 from datetime import date
 
+import pytest
+
 from city_explorer.guide import Item, Photo, empty_guide
 from city_explorer.pdf import pdf_path, render_html, slugify
 from city_explorer.sections import SECTIONS
@@ -199,9 +201,8 @@ def test_an_item_without_a_photo_or_link_still_shows():
     html = render_html(guide)
 
     item = html[html.index('<div class="item">') :]
-    # no photo, Maps or profile link; only the Explore search (FR-033)
-    assert "<img" not in item and "Map</span>" not in item
-    assert item.count("<a ") == 1 and "Explore on Instagram</span>" in item
+    assert "<img" not in item and "<a " not in item
+    assert 'class="links"' not in item  # no empty line where the chips would be
 
 
 WINKEL = "https://maps.google.com/?cid=43"
@@ -408,17 +409,14 @@ def test_an_empty_section_has_a_note_and_no_cards_div():
     assert 'class="cards"' not in html
 
 
-EXPLORE = "https://www.instagram.com/explore/search/keyword/?q="
-
-
-def section_html(key, *items, search_name=""):
-    guide = empty_guide("Amsterdam", date(2026, 12, 7), search_name=search_name)
+def section_html(key, *items):
+    guide = empty_guide("Amsterdam", date(2026, 12, 7))
     next(p for p in guide.sections if p.section.key == key).items = list(items)
     return render_html(guide)
 
 
 def test_a_card_shows_each_link_as_its_own_chip():
-    # FR-009, FR-033, AC-063: Map, then the profile, then the search, no " · "
+    # FR-009, AC-063: Map, then the profile, with no " · "
     html = section_html(
         "museums",
         Item(
@@ -428,56 +426,46 @@ def test_a_card_shows_each_link_as_its_own_chip():
             maps_url="https://maps.google.com/?cid=1",
             instagram_url="https://www.instagram.com/rijksmuseum/",
         ),
-        search_name="Amsterdam",
     )
 
     links = html[html.index('<p class="links">') :].split("</p>")[0]
-    assert links.count('<a class="chip"') == 3
+    assert links.count('<a class="chip"') == 2
     assert links.index("Map</span>") < links.index("@rijksmuseum</span>")
-    assert links.index("@rijksmuseum</span>") < links.index(
-        "Explore on Instagram</span>"
-    )
-    assert f'href="{EXPLORE}Rijksmuseum%20Amsterdam"' in links
     assert " · " not in links and "Locate on map" not in links
-    assert "on Instagram</span>" in links and "@rijksmuseum on" not in links
+    assert "on Instagram" not in links
     assert "<svg" in links
 
 
-def test_a_dish_shows_only_the_search_chip():
-    # FR-033, AC-063
-    html = section_html(
-        "food", Item("Apple pie", "", english_name="Apple pie"), search_name="Amsterdam"
-    )
+@pytest.mark.parametrize(
+    "key, name",
+    [("food", "Apple pie"), ("gifts", "Delft Blue"), ("bars", "Holy Donut")],
+)
+def test_an_item_with_no_links_has_no_chips(key, name):
+    # AC-063: a dish, a gift, and a place not found on Google or Instagram
+    html = section_html(key, Item(name, "", english_name=name))
 
-    links = html[html.index('<p class="links">') :].split("</p>")[0]
-    assert links.count('class="chip"') == 1
-    assert f'href="{EXPLORE}Apple%20pie%20Amsterdam"' in links
-    assert "Explore on Instagram</span>" in links
-    assert "Map</span>" not in html
-
-
-def test_a_restaurant_has_no_search_link():
-    # FR-012, AC-063
-    html = restaurant_items(Item("Winkel 43", maps_url=WINKEL, instagram_url=WINKEL_IG))
-
-    restaurants = html[html.index('<ol class="restaurants">') :]
-    assert "Explore" not in restaurants.split("</ol>")[0]
-    assert "Explore on Instagram" in html  # the dish itself has one
+    assert 'class="chip"' not in html
+    assert 'class="links"' not in html
 
 
-def test_a_gift_has_no_search_link():
-    # FR-031, FR-033, AC-063
-    html = section_html("gifts", Item("Delft Blue", "", english_name="Delft Blue"))
+def test_no_section_links_to_instagrams_search():
+    # FR-033 withdrawn, AC-067: whatever links an item or its restaurants have
+    guide = make_guide()
+    for part in guide.sections:
+        restaurant = Item("Winkel 43", maps_url=WINKEL, instagram_url=WINKEL_IG)
+        part.items = [
+            Item("Bare", "A tip.", english_name="Bare"),
+            Item(
+                "Linked",
+                "A tip.",
+                english_name="Linked",
+                maps_url=WINKEL,
+                instagram_url=WINKEL_IG,
+                restaurants=[restaurant],
+            ),
+        ]
 
-    assert "Explore" not in html
+    html = render_html(guide)
 
-
-def test_the_search_names_the_city_as_searches_do():
-    # BR-016, AC-063: "Portland, Maine", not just "Portland"
-    html = section_html(
-        "bars",
-        Item("Holy Donut", "", english_name="Holy Donut"),
-        search_name="Portland, Maine",
-    )
-
-    assert f'href="{EXPLORE}Holy%20Donut%20Portland%2C%20Maine"' in html
+    assert "instagram.com/explore" not in html
+    assert "Explore on Instagram" not in html
