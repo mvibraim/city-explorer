@@ -190,7 +190,8 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
 - **Commit:** `feat: add the places to eat section`
 
 ### S05: Remake the README images
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23. 474 unit and 9 integration tests pass, and so do ruff, `uv lock --check` and `uv build`. 53 of 53 evals passed, 1 run each, cache on. The Amsterdam build: "Run time 1 min 21 s · Claude 0 asked, 659 from the cache · Tavily 0 asked, 134 from the cache · Google 0 asked, 297 from the cache". 17 pages. All page images are under 300 KB, the largest 234 KB; the social preview is 349 KB, and was 379 KB. Every image was opened. The food image shows a wrong link that the guide of 2026-12-22 already had: Hortus Botanicus has `@sicmoolwon`.
 - **Covers:** NFR-023, NFR-019
 - **Depends on:** S01, S02, S03 and S04
 - **Branch:** `docs/0017-city-travel-guide-s05-readme-images`

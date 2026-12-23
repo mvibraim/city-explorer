@@ -31,6 +31,7 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
   <a href="docs/images/amsterdam-opening.jpg"><img src="docs/images/amsterdam-opening.jpg" width="88" alt="The first page: an overview of Amsterdam and 3 photos"></a>
   <a href="docs/images/amsterdam-attractions.jpg"><img src="docs/images/amsterdam-attractions.jpg" width="88" alt="The first page of touristic attractions"></a>
   <a href="docs/images/amsterdam-food.jpg"><img src="docs/images/amsterdam-food.jpg" width="88" alt="The first page of food"></a>
+  <a href="docs/images/amsterdam-places-to-eat.jpg"><img src="docs/images/amsterdam-places-to-eat.jpg" width="88" alt="The first page of places to eat"></a>
   <a href="docs/images/amsterdam-museums.jpg"><img src="docs/images/amsterdam-museums.jpg" width="88" alt="The first page of museums"></a>
   <a href="docs/images/amsterdam-gifts.jpg"><img src="docs/images/amsterdam-gifts.jpg" width="88" alt="The first page of gifts to buy"></a>
   <a href="docs/images/amsterdam-sunset-spots.jpg"><img src="docs/images/amsterdam-sunset-spots.jpg" width="88" alt="The first page of sunset spots"></a>
@@ -39,7 +40,7 @@ Give it a city name in the terminal and it writes an English PDF travel guide:
   <a href="docs/images/amsterdam-stadiums.jpg"><img src="docs/images/amsterdam-stadiums.jpg" width="88" alt="The first page of soccer stadiums"></a>
 </p>
 <p align="center">
-  <sub>Example: pages of the Amsterdam guide of 22 December 2026. Click one to enlarge it.<br>
+  <sub>Example: pages of the Amsterdam guide of 23 December 2026. Click one to enlarge it.<br>
   Photos belong to the people and sites credited under them.</sub>
 </p>
 
