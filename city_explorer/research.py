@@ -131,7 +131,7 @@ def research_section(
     # item (BR-008), before attractions count what is shown (BR-012).
     items = open_places(items, city, section.limit, section.shows_photos)
     if section.shows_photos:
-        # FR-029, ADR-0008: places took Google's photos above; the web fills
+        # FR-029, ADR-0019: places took Google's photos above; the web fills
         # every item, then Google's exact name match fills the other items.
         add_web_photos(items, city, section.photo_word)
         add_google_photos(items, city)

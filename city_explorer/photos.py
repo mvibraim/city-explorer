@@ -6,8 +6,9 @@ from the image results, in order: each must download as an image and
 differ from the ones the item already shows, because sites often reuse an image
 under several links (BR-014). A place comes here after its Google photos
 (places.py). An item that isn't a place and still has fewer than 3 photos is
-also searched by its local name, when that differs (ADR-0008). Each web photo
-is credited to its website. An item with no photo shows without one.
+also searched by its local name, when that differs. Each web photo is credited
+to its website. An item with no photo shows without one. The searches leave out
+the social sites, and ADR-0019 gives the order of the sources.
 """
 
 import base64
@@ -28,6 +29,10 @@ from city_explorer.rank import normalize
 MAX_IMAGE_BYTES = 5_000_000  # a larger image would bloat the PDF
 CACHE_DAYS = 30  # image searches are kept like page searches (ADR-0006)
 
+# These sites refuse the image download, so their links would be wasted: Tavily
+# gives at most 5 image links per search (ADR-0019).
+SOCIAL_SITES = ["instagram.com", "tiktok.com", "facebook.com"]
+
 http = httpx.Client(
     timeout=15,
     follow_redirects=True,
@@ -38,14 +43,18 @@ http = httpx.Client(
 @traceable
 def image_urls(query: str) -> list[str]:
     """The image links Tavily finds for `query`, web links only. Cached on disk
-    for 30 days, keyed by the query and the number of results."""
+    for 30 days, keyed by the query, the number of results and the sites left
+    out."""
+    key = [query, 1, SOCIAL_SITES]
     return cache.cached(
-        "images", [query, 1], lambda: tavily_images(query), max_age_days=CACHE_DAYS
+        "images", key, lambda: tavily_images(query), max_age_days=CACHE_DAYS
     )
 
 
 def tavily_images(query: str) -> list[str]:
-    tool = TavilySearch(max_results=1, include_images=True)
+    tool = TavilySearch(
+        max_results=1, include_images=True, exclude_domains=SOCIAL_SITES
+    )
     try:
         response = tool.invoke({"query": query})
     except ToolException:  # Tavily found nothing
@@ -84,7 +93,7 @@ def web_photos(query: str) -> Iterator[Photo | None]:
 
 def search_names(item: Item) -> list[str]:
     """The names to search the web with: the English name, then the local name
-    when it differs and the item isn't a place (ADR-0008)."""
+    when it differs and the item isn't a place (ADR-0019)."""
     names = [item.english_name]
     local = item.local_name
     if not item.is_place and local and normalize(local) != normalize(names[0]):

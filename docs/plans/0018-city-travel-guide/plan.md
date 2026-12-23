@@ -84,7 +84,8 @@ Run the unit, integration and build / lint commands at the same time. They don't
 S01, S02 and S03 go in that order. S04 can go at any time. S05 is last.
 
 ### S01: Skip social sites in photo searches
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23, Amsterdam with the cache on: 30 new Tavily searches, no Claude call and no new Google lookup, run time 1 min 55 s. All 89 cards with photos have 3; before, Stroopwafel had 1, Dutch fries 2 and Kibbeling 2. 23 cards changed. Wrong among the new photos: food's Dutch cheese shows a stroopwafel, Stamppot shows a restaurant front, and Dutch pancakes shows poffertjes. Doubtful: Warm chocolate cookie shows a cookie cup.
 - **Covers:** FR-029
 - **Depends on:** the spec amendment merged
 - **Branch:** `fix/0018-city-travel-guide-s01-skip-social-sites`

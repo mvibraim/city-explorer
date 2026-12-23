@@ -3,7 +3,7 @@ import base64
 import httpx
 import pytest
 
-from city_explorer import photos
+from city_explorer import cache, photos
 from city_explorer.city import City
 from city_explorer.guide import Item, Photo
 
@@ -156,7 +156,7 @@ def test_a_web_image_the_item_already_shows_is_skipped(web):
 
 
 def test_the_local_name_is_searched_when_the_english_name_falls_short(web):
-    # ADR-0008: a dish with 1 English result tries its Dutch name next
+    # ADR-0019: a dish with 1 English result tries its Dutch name next
     web["images"]["Pea soup Amsterdam"] = ["https://a.com/1.jpg"]
     web["images"]["Erwtensoep Amsterdam"] = [
         "https://b.com/1.jpg",
@@ -186,7 +186,7 @@ def test_the_local_name_is_not_searched_when_it_is_the_same(web):
 
 
 def test_a_place_is_not_searched_by_its_local_name(web):
-    # ADR-0008: a place's second source is the web in English only
+    # ADR-0019: a place's second source is the web in English only
     item = a_place(0)
     item.local_name = "Rijksmuseum Amsterdam"
 
@@ -200,6 +200,25 @@ def test_the_search_asks_tavily_for_images(web):
 
     assert web["queries"] == ["Bitterballen Amsterdam"]
     assert web["options"][0]["include_images"] is True
+
+
+def test_the_search_leaves_out_the_social_sites(web):
+    # FR-029, ADR-0019: they refuse the download, so their links are wasted
+    photos.add_web_photos([dish("Bitterballen")], AMSTERDAM)
+
+    assert web["options"][0]["exclude_domains"] == [
+        "instagram.com",
+        "tiktok.com",
+        "facebook.com",
+    ]
+
+
+def test_an_answer_saved_with_the_social_sites_is_not_used(web, disk_cache):
+    # ADR-0006: the excluded sites are part of the key
+    cache.cached("images", ["q", 1], lambda: ["https://instagram.com/old.jpg"])
+    web["images"]["q"] = ["https://img.com/a.jpg"]
+
+    assert photos.image_urls("q") == ["https://img.com/a.jpg"]
 
 
 def test_an_image_that_fails_to_download_moves_on_to_the_next(web):
