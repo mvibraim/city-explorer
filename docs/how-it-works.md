@@ -153,10 +153,11 @@ Red Light District.
 
 Pages name the same item differently, such as "The Nine Streets" and "De Negen
 Straatjes". Claude Opus groups these names, once per section, so their mentions
-count together. The item is shown once, as "The Nine Streets (De Negen
-Straatjes)", or under one name when both are the same. Opus lists only the
-names that mean the same as another. A name that matches no other keeps the name
-the page reader gave it.
+count together. A business under its full name and under a shorter one, such as
+without the owner's name, is one item too. The item is shown once, as "The Nine
+Streets (De Negen Straatjes)", or under one name when both are the same. Opus
+lists only the names that mean the same as another. A name that matches no other
+keeps the name the page reader gave it.
 
 Food has one more step, so the same food never shows twice (BR-024). After the
 ranking, Claude Opus sees every ranked food and pairs each repeat with the

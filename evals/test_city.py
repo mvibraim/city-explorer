@@ -1,7 +1,7 @@
 """Finding the city with the real Opus model (AC-010, AC-011).
 
 These cases also check that `effort` and `method="json_schema"` work through
-LangChain with Claude 5.5 (ADR-0002).
+LangChain with Claude Opus 5.6 (ADR-0018).
 """
 
 import pytest

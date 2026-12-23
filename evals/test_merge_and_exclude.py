@@ -3,8 +3,9 @@ models on fixed inputs (S04)."""
 
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem, read_pages
+from city_explorer.food import restaurants_section
 from city_explorer.names import group_names
-from city_explorer.rank import Source, normalize, rank_items
+from city_explorer.rank import Source, name_key, normalize, rank_items
 from city_explorer.research import rank_sources
 from city_explorer.search import Page
 from city_explorer.sections import SECTIONS, Section
@@ -158,3 +159,42 @@ def test_the_same_food_shows_once():
     for name in ["Croissant", "Pain au chocolat", "Bitterballen", "Croquettes"]:
         assert any(normalize(name) in t for t in titles), (name, titles)
     assert len(titles) == 5, titles
+
+
+# The names the Amsterdam pages gave for stroopwafels on 2026-12-23, in order.
+# Opus 5.6 kept the last four of RUDIS as two stalls, and Rudi's lost first place.
+STROOPWAFEL_NAMES = """\
+Rudi's Original Stroopwafels; Albert Cuyp Market (Other Stalls); Lanskroon;
+Croissanterie Egstorf; Noordermarkt; Dappermarkt; Melly's Stroopwafels;
+Queens Stroopwafel; Albert Heijn (Fresh Bakery); Van Wonderen; Albert Cuyp Market;
+The Stroopwafel Workshop; Albert Cuyp Market stroopwafel stalls;
+Lanskroon Banketbakkerij; Van Wonderen Stroopwafels; Hans Egstorf;
+The guy in Albert Cuypmarkt; Rudi's; Hans Egstorf Bakery; Firma Stroop;
+Lanskroon Bakery; Daelmans Café; The Original Stroopwafels; Melly's;
+Queens Stroopwafels; Punselie's; Original Stroopwafels;
+Van Holland Stroopwafels; Bakkerij Hans Egstorf; Banketbakkerij Lanskroon;
+Albert Heijn; Bakkerij Egstorf; Patisserie Holtkamp
+"""
+RUDIS = [
+    "Rudi's Original Stroopwafels",
+    "Rudi's",
+    "The Original Stroopwafels",
+    "Original Stroopwafels",
+]
+
+
+def test_a_business_under_a_shorter_name_is_the_same_business():
+    # BR-003, AC-004
+    names = [n.strip() for n in STROOPWAFEL_NAMES.split(";")]
+    items = [item(name, n) for n, name in enumerate(names, start=1)]
+    sources = [Source("https://travel.com/a", "English", items)]
+
+    groups = group_names(sources, restaurants_section("Stroopwafel"), AMSTERDAM)
+
+    def group(name):
+        return groups.get(name_key(item(name, 1)))
+
+    assert group(RUDIS[0]), groups
+    assert {group(name) for name in RUDIS} == {group(RUDIS[0])}, groups
+    for other in ["Lanskroon", "Van Wonderen", "Hans Egstorf", "Melly's"]:
+        assert group(other) != group(RUDIS[0]), (other, groups)

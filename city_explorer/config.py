@@ -1,4 +1,4 @@
-"""Settings: API keys from .env, and the two Claude models (ADR-0002).
+"""Settings: API keys from .env, and the two Claude models (ADR-0018).
 
 Model names and effort levels live only here. Claude calls never send a
 `temperature`, and structured output always uses `method="json_schema"`.
@@ -30,7 +30,7 @@ READER_MODEL = "claude-haiku-5-5"
 READER_EFFORT = "low"
 
 # Makes the judgment and writing calls.
-WRITER_MODEL = "claude-opus-5-5"
+WRITER_MODEL = "claude-opus-5-6"
 WRITER_EFFORT = "medium"
 
 # Sections, and a dish's restaurant searches, researched at once (S15). Kept low
