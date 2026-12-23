@@ -130,7 +130,8 @@ S01, S02 and S03 go in that order. S04 can go at any time. S05 is last.
 - **Commit:** `feat: list items with fewer than 3 photos`
 
 ### S04: Match Maps names that are spelled differently
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23, Amsterdam with the cache on: 7 Opus calls, 7 Tavily and 3 Google requests, run time 1 min 19 s. New Map links, each opened and at the right address: Albert Cuyp Markt (Albert Cuypstraat 101), Poffertjes Albert Cuyp (Albert Cuypstraat 161), Pancakehouse Upstairs (Grimburgwal 2), A. van Wees Tasting Locality (Herengracht 319), Firma Ad Straathof Marktbakkerij (Ten Katestraat 21) and Le Laboratoire SIX 7 (Haarlemmerstraat 60). Opus picked none for the seventh. No place newly left out: the 3 closed ones were closed before. Some also gained an Instagram link, not checked. The whole eval run with the cache on and `EVAL_RUNS=1`: 65 cases passed in 1 min 51 s.
 - **Covers:** BR-021, BR-009, NFR-002, AC-071
 - **Depends on:** the spec amendment merged
 - **Branch:** `fix/0018-city-travel-guide-s04-match-maps-names`

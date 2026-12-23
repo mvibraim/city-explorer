@@ -1,10 +1,12 @@
 """Merging names and spotting traps and closed places, with the real Claude
 models on fixed inputs (S04)."""
 
+import pytest
+
 from city_explorer.city import City
 from city_explorer.extract import ExtractedItem, read_pages
 from city_explorer.food import restaurants_section
-from city_explorer.names import group_names
+from city_explorer.names import group_names, match_entry
 from city_explorer.rank import Source, name_key, normalize, rank_items
 from city_explorer.research import rank_sources
 from city_explorer.search import Page
@@ -198,3 +200,72 @@ def test_a_business_under_a_shorter_name_is_the_same_business():
     assert {group(name) for name in RUDIS} == {group(RUDIS[0])}, groups
     for other in ["Lanskroon", "Van Wonderen", "Hans Egstorf", "Melly's"]:
         assert group(other) != group(RUDIS[0]), (other, groups)
+
+
+# The Amsterdam places of 2026-12-23 whose Maps entry the name check rejected:
+# the place's names, Google's entries, and the right one, or None. The entries
+# beside the right one are its neighbors and namesakes.
+MAPS_CASES = {
+    "market": (
+        ["Albert Cuyp Market", "Albert Cuypmarkt"],
+        ["Albert Cuyp Markt", "Poffertjes Albert Cuyp", "Foodhallen"],
+        "Albert Cuyp Markt",
+    ),
+    "spaced-name": (
+        ["Le Laboratoire SIX7"],
+        ["Le Laboratoire SIX 7", "Café de Klos"],
+        "Le Laboratoire SIX 7",
+    ),
+    "other-words": (
+        ["Upstairs Pancakes", "Pannenkoekenhuis Upstairs"],
+        ["Pancakehouse Upstairs", "The Pancake Bakery"],
+        "Pancakehouse Upstairs",
+    ),
+    "longer-name": (
+        ["Bakery Ad Straathof"],
+        ["Firma Ad Straathof Marktbakkerij", "Bakkerij Wolf"],
+        "Firma Ad Straathof Marktbakkerij",
+    ),
+    "translated": (
+        ["Proeflokaal A. van Wees"],
+        ["A. van Wees Tasting Locality", "Proeflokaal De Admiraal"],
+        "A. van Wees Tasting Locality",
+    ),
+    "stall": (
+        ["Albert Cuyp Market poffertjes stall"],
+        ["Poffertjes Albert Cuyp", "Albert Cuyp Markt", "Rudi's Stroopwafels"],
+        "Poffertjes Albert Cuyp",
+    ),
+    # Google didn't return the right entry
+    "same-food": (
+        ["Stamppot Amsterdam"],
+        ["Moeders", "The Pantry", "Haesje Claes"],
+        None,
+    ),
+    # Controls: the right entry is removed
+    "no-market": (
+        ["Albert Cuyp Market", "Albert Cuypmarkt"],
+        ["Poffertjes Albert Cuyp", "Foodhallen", "Flower Market"],
+        None,
+    ),
+    "no-hall": (
+        ["Foodhallen"],
+        ["Food Center Amsterdam", "De Hallen Studios", "Albert Cuyp Markt"],
+        None,
+    ),
+    "no-flower-market": (
+        ["Flower Market", "Bloemenmarkt"],
+        ["Albert Cuyp Markt", "Noordermarkt", "The Flower Shop"],
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", MAPS_CASES)
+def test_opus_picks_the_maps_entry_that_is_the_place(case):
+    # AC-071, BR-021, BR-009
+    names, entries, right = MAPS_CASES[case]
+
+    picked = match_entry(names, entries, AMSTERDAM)
+
+    assert (None if picked is None else entries[picked]) == right

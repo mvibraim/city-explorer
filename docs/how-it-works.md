@@ -32,9 +32,14 @@ order until the section is full. Google is asked for 5 results:
   "Picalagartos Sky Bar" when a page called it "Picalagartos". Names are
   compared ignoring case, accents, punctuation and a possessive "'s", in any script, so a Google
   entry named "浅草寺" matches an item whose local name is "浅草寺" (BR-017).
-  Otherwise the item
-  shows without a link or photo, because a wrong link misleads more than a
-  missing one.
+- Google sometimes spells a place another way, such as "Albert Cuyp Markt"
+  for Albert Cuyp Market. When the first search returns results and no name
+  matches, Claude Opus picks the one that is the same place, or none when it
+  isn't sure (BR-021, ADR-0020). Another branch, a business inside or next to
+  the place, and a place that only serves the same food don't count. The picked
+  result is then treated as a match, so a permanently closed one leaves the
+  place out. Otherwise the item shows without a link or photo, because a wrong
+  link misleads more than a missing one.
 - A place Google lists as permanently closed is left out, and the next item
   takes its place.
 - A card's links show as separate chips with an icon, "Map" and "@handle", in
@@ -276,7 +281,7 @@ JSON file per answer, and reuses them on the next run (ADR-0006):
   any of them reads the page again.
 - Opus's other answers are kept the same way, with no expiry: finding the city,
   grouping names, finding repeated foods, finding the attractions shown
-  elsewhere, reviewing the tips
+  elsewhere, matching Maps names, reviewing the tips
   and writing the overview. They are also keyed by the fields Claude fills in
   and their descriptions. When every earlier step comes from the cache, their
   prompts are the same, so their answers come from the cache too.

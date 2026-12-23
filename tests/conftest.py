@@ -38,6 +38,13 @@ def no_google(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_place_match(monkeypatch):
+    """Opus picks no Maps entry, so no test calls Claude (BR-021); test_places.py
+    stubs its own picks."""
+    monkeypatch.setattr(places, "match_entry", lambda names, entries, city: None)
+
+
+@pytest.fixture(autouse=True)
 def no_instagram_search(monkeypatch):
     """The Instagram search finds nothing, so no test calls Tavily; test_places.py
     stubs its own results."""

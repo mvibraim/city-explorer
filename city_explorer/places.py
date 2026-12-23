@@ -1,11 +1,13 @@
 """Google Places API (New): each place's Maps link, Instagram link and photos,
-and permanently closed places (ADR-0003, ADR-0015, ADR-0016, FR-005, FR-009,
-FR-032, BR-008, BR-009, BR-023).
+and permanently closed places (ADR-0003, ADR-0015, ADR-0016, ADR-0020, FR-005,
+FR-009, FR-032, BR-008, BR-009, BR-023).
 
 A place is searched as "<name>, <city>", biased to the city's area, and the 5
 results are read. Of the open entries whose name matches one of the names the
 item's pages use (BR-021), the one with the most information is chosen, so an
-uncertain link or photo is left out (BR-023). Google sometimes returns the rich
+uncertain link or photo is left out (BR-023). When Google returns entries and no
+name matches, Opus picks the one that is the same place, or none (BR-021,
+ADR-0020). Google sometimes returns the rich
 entry only when the query names the country, so an entry with no business status
 makes a second search "<name>, <city>, <country>" (A-054). The Instagram link comes
 from the place's own website: its only profile, or the one named like the place
@@ -35,6 +37,7 @@ from city_explorer.city import City
 from city_explorer.config import google_maps_key
 from city_explorer.guide import MAX_PHOTOS, Item, Photo, add_photos
 from city_explorer.log import say
+from city_explorer.names import match_entry
 from city_explorer.rank import normalize
 from city_explorer.search import instagram_results
 
@@ -216,15 +219,35 @@ def matching_entries(query: str, item: Item, area: dict | None) -> list[dict]:
     ]
 
 
+def picked_entries(entries: list[dict], item: Item, city: City) -> list[dict]:
+    """For entries whose names code can't match, such as "Albert Cuyp Markt",
+    the one Opus says is the place, as a list of one; empty when it picks none,
+    the call fails or there are no entries (BR-021, ADR-0020)."""
+    if not entries:
+        return []
+    names = list(dict.fromkeys(all_names(item)))  # each name once, in order
+    found = [entry.get("displayName", {}).get("text", "") for entry in entries]
+    try:
+        picked = match_entry(names, found, city)
+    except Exception as error:  # noqa: BLE001  the place only loses its link
+        say(f"Claude · Maps match failed for {item.title}: {error}", error)
+        return []
+    return [] if picked is None else [entries[picked]]
+
+
 def find_place(item: Item, city: City) -> dict | None:
     """The item's own Google Maps entry (BR-023): the richest open entry that
     matches it, from one search, or from two when the first gives a thin entry
-    or only closed ones. None when no entry matches. When every matching entry
-    is permanently closed, one of them, so the place is left out (BR-008)."""
+    or only closed ones. An entry matches by name, or else by Opus's pick among
+    the first search's entries. None when no entry matches. When every matching
+    entry is permanently closed, one of them, so the place is left out
+    (BR-008)."""
     area = city_place(city.label()).get("viewport")
     # BR-016: the search name can't mean another city of the same name
     first_query = f"{item.english_name}, {city.search_name}"
     found = matching_entries(first_query, item, area)
+    if not found:
+        found = picked_entries(place_results(first_query, area), item, city)
     if not found:
         return None
     chosen = richest(found)

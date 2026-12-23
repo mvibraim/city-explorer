@@ -1285,3 +1285,107 @@ def test_info_score(entry, score):
 def test_a_possessive_does_not_stop_names_matching(found, names, matches):
     # BR-021, A-055
     assert places.any_name_matches(found, names) is matches
+
+
+# Opus matches the names that code can't (BR-021, AC-071, ADR-0020)
+
+
+def opus_picks(monkeypatch, pick):
+    """Stub Opus's match: it picks the entry named `pick`, or none. Returns the
+    calls made, each as (the place's names, the entries' names)."""
+    calls = []
+
+    def fake(names, entries, city):
+        calls.append((names, entries))
+        if isinstance(pick, Exception):
+            raise pick
+        return entries.index(pick) if pick else None
+
+    monkeypatch.setattr(places, "match_entry", fake)
+    return calls
+
+
+CUYP = "Albert Cuyp Market, Amsterdam"
+
+
+def cuyp_market():
+    return a_place("Albert Cuyp Market", "Albert Cuypmarkt")
+
+
+def test_an_entry_spelled_differently_gets_the_link(google, monkeypatch):
+    # AC-071
+    google["found"][CUYP] = [place("Albert Cuyp Markt")]
+    calls = opus_picks(monkeypatch, "Albert Cuyp Markt")
+
+    [item] = places.open_places([cuyp_market()], AMSTERDAM, 10)
+
+    assert item.maps_url == "https://maps.google.com/?cid=17"
+    assert len(item.photos) == 1
+    [(names, entries)] = calls
+    assert names == ["Albert Cuyp Market", "Albert Cuypmarkt"]  # each name once
+    assert entries == ["Albert Cuyp Markt"]
+
+
+def test_no_entry_picked_gives_no_link(google, monkeypatch):
+    # AC-071, BR-009
+    google["found"]["Stamppot Amsterdam, Amsterdam"] = [
+        place("Moeders"),
+        place("The Pantry"),
+    ]
+    calls = opus_picks(monkeypatch, None)
+
+    [item] = places.open_places([a_place("Stamppot Amsterdam")], AMSTERDAM, 10)
+
+    assert len(calls) == 1
+    assert item.maps_url == ""
+    assert item.photos == []
+
+
+def test_opus_is_not_asked_when_a_name_matches(google, monkeypatch):
+    google["found"][CUYP] = [place("Albert Cuyp Markt"), place("Albert Cuyp Market")]
+    calls = opus_picks(monkeypatch, "Albert Cuyp Markt")
+
+    [item] = places.open_places([cuyp_market()], AMSTERDAM, 10)
+
+    assert calls == []
+    assert item.maps_url == "https://maps.google.com/?cid=18"
+
+
+def test_opus_is_not_asked_when_google_returns_nothing(google, monkeypatch):
+    calls = opus_picks(monkeypatch, None)
+
+    places.open_places([cuyp_market()], AMSTERDAM, 10)
+
+    assert calls == []
+
+
+def test_a_picked_entry_that_is_closed_leaves_the_place_out(google, monkeypatch):
+    # BR-008: the picked entry counts as the matching one
+    google["found"][CUYP] = [place("Albert Cuyp Markt", "CLOSED_PERMANENTLY")]
+    opus_picks(monkeypatch, "Albert Cuyp Markt")
+
+    assert places.open_places([cuyp_market()], AMSTERDAM, 10) == []
+
+
+def test_a_thin_picked_entry_searches_again_with_the_country(google, monkeypatch):
+    # BR-023 applies to the picked entry; Opus is asked about the first search only
+    thin = place("Albert Cuyp Markt", status=None, photos=())
+    google["found"][CUYP] = [thin]
+    second = f"{CUYP}, Netherlands"
+    google["found"][second] = [place("Albert Cuyp Market")]
+    calls = opus_picks(monkeypatch, "Albert Cuyp Markt")
+
+    [item] = places.open_places([cuyp_market()], AMSTERDAM, 10)
+
+    assert len(calls) == 1
+    assert item.maps_url == "https://maps.google.com/?cid=18"
+
+
+def test_a_failed_match_keeps_the_item_without_a_link(google, monkeypatch, capsys):
+    google["found"][CUYP] = [place("Albert Cuyp Markt")]
+    opus_picks(monkeypatch, RuntimeError("overloaded"))
+
+    [item] = places.open_places([cuyp_market()], AMSTERDAM, 10)
+
+    assert item.maps_url == ""
+    assert "Albert Cuyp Market: overloaded" in capsys.readouterr().out
