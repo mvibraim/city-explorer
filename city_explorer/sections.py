@@ -1,4 +1,4 @@
-"""The nine sections of the guide, in the order they appear (FR-006).
+"""The ten sections of the guide, in the order they appear (FR-006).
 
 Every section is researched with its `queries`, and each search also runs in the
 city's language (ADR-0005).
@@ -66,6 +66,22 @@ SECTIONS = [
         photo_word="food",
         guidance="the traditional dishes, snacks, sweets and drinks the city is "
         "known for, not restaurants",
+    ),
+    Section(
+        "places_to_eat",
+        "Places to eat",
+        # FR-034: food names restaurants only under a dish, so these are the
+        # places to know whatever the food. No minimum Google rating: they are
+        # ranked by the websites, like every other section.
+        queries=(
+            "best restaurants in {city}",
+            "best cafés and breakfast places in {city}",
+        ),
+        limit=10,  # FR-034
+        guidance="the restaurants, cafés, bakeries and breakfast places a traveler "
+        "must know, famous ones included, with any kind of food; not dishes, food "
+        "tours or shops that serve no food. In each description, say what the place "
+        "is known for",
     ),
     Section(
         "museums",

@@ -172,7 +172,8 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
 - **Commit:** `fix: search a food's photos as food`
 
 ### S04: Add the "Places to eat" section
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23. 483 unit and 9 integration tests pass, and so do ruff, `uv lock --check` and `uv build`. 53 of 53 evals passed, 1 run each, cache on. The Amsterdam build: "Run time 2 min 46 s · Claude 38 asked, 621 from the cache · Tavily 6 asked, 128 from the cache · Google 38 asked, 259 from the cache". 17 pages, and page 1 holds the opening and the whole index. The other sections have the same item counts as on 2026-12-22. The 10 places: Bakers & Roasters, Moeders, De Kas, Staring at Jacob, Omelegg, The Cottage, De Belhamel, The Pantry, Café de Jaren and Dignita. 6 are cafés or breakfast and brunch places, and all 10 have 3 photos and both chips.
 - **Covers:** FR-034, FR-006, FR-028, BR-004, BR-012, AC-001, AC-002, AC-023, AC-068
 - **Depends on:** S01, and the spec amendment merged
 - **Branch:** `feat/0017-city-travel-guide-s04-places-to-eat`
