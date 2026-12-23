@@ -224,6 +224,10 @@ Today an eval run costs about:
   so one per Amsterdam guide. Measured on 2026-12-21 on the cached rankings of 8
   cities, 126 to 214 foods, it took 12 to 32 seconds. The fixed case in
   `evals/test_merge_and_exclude.py` makes 2 Opus calls per run, a few cents.
+- matching Maps names (S04 of plan 0018): one short Opus call per place that
+  Google finds under another name, about 7 in an Amsterdam guide. The fixed
+  cases in `evals/test_merge_and_exclude.py` make 10 short Opus calls per run.
+  Each is a few hundred tokens, so a run costs a few cents.
 - judging the gifts and the places to eat: one Opus call each per run, a few
   cents.
 - judging descriptions: one Opus call per run on the Amsterdam guide, plus 2

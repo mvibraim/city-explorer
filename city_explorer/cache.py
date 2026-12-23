@@ -29,6 +29,7 @@ SERVICES = {
         "name_groups",
         "same_as_shown",
         "food_repeats",
+        "place_match",
         "tips_review",
         "overview",
         "translation",
