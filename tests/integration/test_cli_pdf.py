@@ -183,6 +183,22 @@ def test_cli_writes_the_guide_pdf(tmp_path, monkeypatch, capsys):
     assert text.count("Nothing found for this section.") == len(HEADINGS) - 3
 
 
+def test_every_section_says_what_it_shows(tmp_path, monkeypatch):
+    # FR-035, AC-072: under each heading, and never on page 1
+    stub_services(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+
+    assert cli.main(["amsterdam"]) == 0
+
+    pdf = PdfReader(next((tmp_path / "guides").glob("*.pdf")))
+    # lines may wrap, so the spaces are joined
+    pages = [" ".join(page.extract_text().split()) for page in pdf.pages]
+    for section in SECTIONS:
+        assert section.intro not in pages[0], section.key
+        page = next((p for p in pages[1:] if section.intro in p), "")
+        assert f"{section.heading} (" in page, section.key
+
+
 def test_a_long_label_and_overview_fit_on_page_1(tmp_path, monkeypatch):
     # FR-028, AC-052: the title, overview, photos and index share page 1
     stub_services(monkeypatch)

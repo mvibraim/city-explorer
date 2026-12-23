@@ -25,13 +25,18 @@
       border-bottom: 1px solid #d9d5d0;
     }
     .overview { font-size: 12.5pt; margin: 0 0 16pt; }
-    h2 {
-      font-size: 15pt;
+    /* The red bar spans the heading and what the section shows (FR-035).
+       Without the two break rules, the heading can be left at the bottom of a
+       page, with or without that line. */
+    .section-head {
       margin: 18pt 0 8pt;
       padding-left: 8pt;
       border-left: 4px solid #c0392b;
       break-after: avoid;
+      break-inside: avoid;
     }
+    h2 { font-size: 15pt; margin: 0; }
+    .intro { color: #555; margin: 0; }
     /* Up to 3 photos side by side, each a third of the row, so a single
        photo stays small (FR-005, FR-008). An item's box is 29 x 24 mm and an
        opening photo's 59.9 x 62 mm: photo_row's calls below crop each photo to
@@ -152,7 +157,10 @@
 
   {% for part in guide.sections %}
   <section id="{{ part.section.key }}">
-    <h2>{{ heading(part) }}</h2>
+    <div class="section-head">
+      <h2>{{ heading(part) }}</h2>
+      <p class="intro">{{ part.section.intro }}</p>
+    </div>
     {% if part.section.key == "tips" and part.items %}
     {# Tips are a numbered list of the advice, with no title (FR-019). #}
     <ol class="tips">

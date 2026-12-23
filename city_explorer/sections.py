@@ -11,6 +11,9 @@ from dataclasses import dataclass
 class Section:
     key: str
     heading: str
+    # What the section shows, printed under its heading (FR-035). It is for the
+    # traveler, while `guidance` is for the page reader.
+    intro: str = ""
     queries: tuple[str, ...] = ()  # English searches, with {city} for the city's name
     limit: int = 0  # the most items the section shows
     guidance: str = ""  # what the page reader should list
@@ -30,6 +33,10 @@ SECTIONS = [
     Section(
         "attractions",
         "Touristic attractions",
+        intro=(
+            "Famous landmarks, local activities and things few other cities offer. "
+            "Places shown in other sections aren't repeated here."
+        ),
         # The third search finds what makes the city distinct, which landmark
         # lists rarely name (FR-010, A-038, ADR-0010).
         queries=(
@@ -55,6 +62,10 @@ SECTIONS = [
     Section(
         "food",
         "Food",
+        intro=(
+            "The traditional dishes, snacks, sweets and drinks the city is known for, "
+            "with up to three places to try each one."
+        ),
         # The second search finds the sweets the city is known for, which the
         # first one mostly misses (A-057).
         queries=(
@@ -70,6 +81,10 @@ SECTIONS = [
     Section(
         "places_to_eat",
         "Places to eat",
+        intro=(
+            "Restaurants, cafés, bakeries and breakfast places worth knowing, "
+            "whatever the food."
+        ),
         # FR-034: food names restaurants only under a dish, so these are the
         # places to know whatever the food. No minimum Google rating: they are
         # ranked by the websites, like every other section.
@@ -86,6 +101,7 @@ SECTIONS = [
     Section(
         "museums",
         "Museums",
+        intro="The city's most famous museums.",
         queries=("best museums to visit in {city}",),
         limit=10,  # FR-013
         guidance="the city's most famous museums",
@@ -93,6 +109,10 @@ SECTIONS = [
     Section(
         "gifts",
         "Gifts to buy",
+        intro=(
+            "Local products to carry home: food and drinks that travel well, crafts, "
+            "and souvenirs unique to the city or country."
+        ),
         # FR-031, A-048: things to carry home. A gift may also be a dish in
         # food, and attractions leave gifts out (BR-012).
         queries=(
@@ -111,6 +131,10 @@ SECTIONS = [
     Section(
         "sunset_spots",
         "Sunset spots",
+        intro=(
+            "Viewpoints, high-up bars and waterfront spots to watch the sunset and "
+            "have a drink with friends."
+        ),
         # A second search for rooftop and sky bars, which the first one barely
         # finds (FR-014, ADR-0010).
         queries=(
@@ -125,6 +149,10 @@ SECTIONS = [
     Section(
         "bars",
         "Bars, parties, concerts and festivals",  # FR-007
+        intro=(
+            "Bars, concert venues, parties and festivals for a fun night out. The "
+            "festivals happen every year, so check this year's dates."
+        ),
         queries=("best bars, parties, concerts and festivals in {city}",),
         limit=10,  # FR-015
         guidance="the best and most famous bars, parties, concert venues and "
@@ -135,6 +163,7 @@ SECTIONS = [
     Section(
         "neighborhoods",
         "Neighborhoods",
+        intro="The city's most important areas to explore.",
         queries=(
             "best neighborhoods to explore in {city}",
             "where to stay in {city}",
@@ -146,6 +175,7 @@ SECTIONS = [
     Section(
         "stadiums",
         "Soccer stadiums",
+        intro="Soccer stadiums in the city where you can watch a game or take a tour.",
         queries=("soccer stadium tours and football matches in {city}",),
         limit=4,  # FR-017
         # FR-017 and A-033: only stadiums in the city itself, the one exception
@@ -162,6 +192,10 @@ SECTIONS = [
     Section(
         "tips",
         "Practical tips",
+        intro=(
+            "Advice specific to this city, such as what to book ahead, how to get "
+            "around and which local rules to know."
+        ),
         queries=("practical tips for visiting {city}",),
         limit=10,  # FR-018
         guidance="practical tips for travelers that are specific to the city, such "
