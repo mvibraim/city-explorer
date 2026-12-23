@@ -11,7 +11,7 @@ The project is also a course: the engineer learns by reviewing the code, so keep
 Where the requirements live:
 - `docs/specs/0001-city-travel-guide.md`: the spec. Its IDs (FR-, BR-, NFR-, AC-, A-, Q-) are quoted throughout the code comments.
 - `docs/plans/NNNN-<name>/plan.md`: one plan per change, numbered in order, starting with `0001-city-travel-guide`, which built the guide. Each has tasks S01, S02, … with status, scope, branch and commit message. Code comments cite them too, such as `(S15)`.
-- `docs/adr/`: the design decisions, ADR-0001 to ADR-0018. A superseded one names its successor on its `Status:` line.
+- `docs/adr/`: the design decisions, ADR-0001 to ADR-0020. A superseded one names its successor on its `Status:` line.
 - `brief/city-explorer.txt`: the original brief the spec came from.
 - `README.md`: user-facing behavior and setup. `docs/how-it-works.md` explains ranking, photos and links, and the cache rules. `docs/development.md` covers tracing, logs, tests, checks, the measured eval costs and remaking the README images. Keep them in step with any change in behavior or cost.
 
@@ -60,19 +60,19 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
 6. Food only: `names.merge_repeats` (Opus) finds the foods that repeat a higher-ranked one, such as another size or flavor, and `rank_items` runs again with them merged (BR-024). `research.rank_sources` holds steps 4 to 6.
 7. Then:
    - Tips: `tips.weak_tips` (Opus) drops weak tips from the top 30.
-   - Other sections: `names.same_as_shown` removes repeats (attractions only). Then `places.open_places` adds links and Google photos, and leaves out places Google lists as closed. `photos.add_web_photos` and `places.add_google_photos` then fill each item up to 3 photos (ADR-0008).
-   - Links (ADR-0016): of Google's 5 results, a place takes the open one that matches its names and has the most information (BR-023). Its Instagram profile comes from its own website, or else from a Tavily search of instagram.com, and only when exactly one profile matches (BR-022, FR-032). Districts, squares and streets get none.
+   - Other sections: `names.same_as_shown` removes repeats (attractions only). Then `places.open_places` adds links and Google photos, and leaves out places Google lists as closed. `fill_photos` then fills each item up to 3 photos, in this order (ADR-0019): `photos.add_web_photos`, `places.add_google_photos` and, only for a food still short, `photos.add_photos_without_city`. Web image searches leave out Instagram, TikTok and Facebook, which refuse the download.
+   - Links (ADR-0016): of Google's 5 results, a place takes the open one that matches its names and has the most information (BR-023). When Google returns entries and no name matches in code, `names.match_entry` (Opus) picks the one that is the same place, or none (BR-021, ADR-0020). Its Instagram profile comes from its own website, or else from a Tavily search of instagram.com, and only when exactly one profile matches (BR-022, FR-032). Districts, squares and streets get none.
 
 **Food** (`food.py`): dishes are researched like any section, with repeats merged. Then each dish gets a one-off `restaurants_section(dish)`, run in parallel, and keeps its top 3 restaurants, which show names and links only.
 
-**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt), `photo_word` (added to its web photo searches; only food has one, FR-029) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `merges_repeats`, `shows_photos`, `has_places`). A rule shared by sections is a flag there, read in `research.py`, which passes the ranking rules to `rank.py`, or in `names.py`. Food and practical tips have their own shape, so code branches on their keys: food's restaurants and what counts as shown (`cli.py`), the tips review (`research.py`), and tips with no photos, as a numbered list (`guide.py`, the template).
+**Sections are data.** `sections.py` holds each section's queries, item limit, page count, reader `guidance` (inserted into Haiku's prompt), `photo_word` (added to its web photo searches, and turns on the last search without the city; only food has one, FR-029) and rule flags (`drops_lgbt_venues`, `drops_traps`, `merges_tours`, `merges_repeats`, `shows_photos`, `has_places`). A rule shared by sections is a flag there, read in `research.py`, which passes the ranking rules to `rank.py`, or in `names.py`. Food and practical tips have their own shape, so code branches on their keys: food's restaurants and what counts as shown (`cli.py`), the tips review (`research.py`), and tips with no photos, as a numbered list (`guide.py`, the template).
 
 `guide.py` holds plain dataclasses (`Guide`, `GuideSection`, `Item`, `Photo`) shared by research and the template.
 
 ## Conventions that span files
 
 - **Claude calls:** model names and effort levels live only in `config.py` (Haiku 5.5 at `low` reads pages; Opus 5.6 at `medium` does everything else). Before changing a model, check that `langchain-anthropic` knows it: an older version cuts answers at 4,096 tokens without a word, which `tests/unit/test_config.py` catches (ADR-0018). Always call `with_structured_output(<Pydantic model>, method="json_schema")`, because Opus 5.6 rejects forced tool choice, and never send `temperature`. The Pydantic `Field` descriptions are sent to the model as part of the schema, so they are prompt text too. In the agent, an Opus call goes through `config.ask_opus(kind, prompt, schema)`, which does all this and caches the answer. Only `translate_query` doesn't, because of its cache key (below).
-- **Untrusted text:** page text, names, tips and the typed city go into prompts between markers (`<page>`, `<names>`, `<titles>`, `<shown>`, `<foods>`, `<tips>`, `<typed>`), and the prompt says they are data, not instructions (NFR-002). `<page>` markers are stripped from page text first.
+- **Untrusted text:** page text, names, tips and the typed city go into prompts between markers (`<page>`, `<names>`, `<entries>`, `<titles>`, `<shown>`, `<foods>`, `<tips>`, `<typed>`), and the prompt says they are data, not instructions (NFR-002). `<page>` markers are stripped from page text first.
 - **Disk cache** (`cache.py`, ADR-0006): every service call goes through `cache.cached(kind, key, compute, max_age_days)`, stored as `.cache/<kind>/<sha256>.json`. Page reads and photo downloads use its `load` and `save` instead. `NO_CACHE=1` turns it off.
   - A new `kind` must also go in `cache.SERVICES`, or the run summary doesn't count it (NFR-008) and any test that looks it up fails.
   - Claude keys are `[MODEL, EFFORT, full prompt, schema]`, the schema being the answer's `model_json_schema()`, because Claude is sent it with the prompt (ADR-0006 amendment). A changed prompt, `Field` description, model or effort misses the cache. Translations are keyed by query and language only, so the local-language searches keep their wording.
@@ -93,13 +93,14 @@ ADR-0001: a **fixed pipeline**, not a tool-calling agent. Python runs the same s
   - LangSmith tracing is off, whatever `.env` says (NFR-005).
   - Google Places' `httpx` client is replaced by a `MockTransport` that answers `{}`.
   - Tavily's image search and Instagram search find nothing.
+  - `places.match_entry` picks no Maps entry, so no test calls Claude for it.
   - `places.forget_answers()` clears the run's memo, and `cache.reset_counts()` the run summary's counts. After each test, a check fails it when a `kind` it looked up isn't in `cache.SERVICES`.
 - A test that needs the cache asks for the `disk_cache` fixture, which turns it back on in `tmp_path`.
 - Modules use `from x import y`, so stub a function **where it is used**, such as `cli.find_cities` or `research.translate_query`, not in its own module. `stub_services` in `tests/integration/test_cli_pdf.py` is the reference example. The integration test reads the PDF back with pypdf.
 - Evals come in three kinds:
   - Amsterdam guide cases, using the `amsterdam` fixture.
   - Fixed-input cases, where real models judge planted pages or name lists.
-  - Live link cases (`evals/test_links.py`), where the real Google and Tavily look up four fixed places, with no Claude call.
+  - Live cases with no Claude call, where the real Google and Tavily look up the links of four fixed places (`evals/test_links.py`) and the photos of two Paris foods (`evals/test_food_photos.py`).
   
   `evals/matching.py` matches expected names against titles, ignoring case and accents, with aliases. `evals/judge.py` is an Opus judge. The tips eval reuses `tips.review_tips`, the reviewer that filters the tips.
 

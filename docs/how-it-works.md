@@ -271,8 +271,9 @@ Huis" and "Anne Frank House". The next attractions take their places, up to 20.
 To save cost and time, the agent saves the services' answers in `.cache/`, one
 JSON file per answer, and reuses them on the next run (ADR-0006):
 
-- Tavily page and image searches, keyed by the query and the number of
-  results, are kept 30 days.
+- Tavily page, image and Instagram searches, keyed by the query and the number
+  of results, are kept 30 days. An image search's key also holds the sites it
+  leaves out.
 - Translations of the search queries are kept with no expiry, so each run
   searches with the same local-language wording and reuses those searches too.
 - Haiku's page reads are kept with no expiry, keyed by the whole prompt (the
