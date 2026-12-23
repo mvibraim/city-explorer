@@ -50,8 +50,10 @@ in English and in {language}. Each line gives a name in English, then in {langua
 
 Group the names that mean the same item, such as one place under its English and
 its {language} name, or with and without a word like "Museum", or one activity
-under its different names, such as bike rental, bike tour and cycling. Items that are
-only similar, such as two branches of a chain or two different streets, stay apart.{tours}
+under its different names, such as bike rental, bike tour and cycling. A business under
+its full name and under a shorter one that leaves out words, such as the owner's name,
+is one item too. Items that are only similar, such as two branches of a chain or two
+different streets, stay apart.{tours}
 
 For each group, give the name English-speaking travelers use and the {language}
 name. List only groups of two or more names, and put a number in at most one

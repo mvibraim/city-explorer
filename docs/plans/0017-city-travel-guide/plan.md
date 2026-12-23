@@ -1,6 +1,6 @@
 # Plan: 0017-city-travel-guide
 
-Approved: 2026-12-23 at commit `6c9c098bd6eda3b1e9b614b86821d860a382255c`; amended 2026-12-23 at the same commit (S06)
+Approved: 2026-12-23 at commit `6c9c098bd6eda3b1e9b614b86821d860a382255c`; amended 2026-12-23 at the same commit (S06, S01)
 Sources: `docs/specs/0001-city-travel-guide.md`, and the request of 2026-12-23:
 - Add the section "Places to eat", with 10 items: restaurants the traveler must know, cafés, famous restaurants, and good places for dinner or breakfast. It isn't about one food, but about well-rated places to eat, with any kind of food.
 - Fix the "Explore on Instagram" link, which opens the feed. Give links to test before adding one to the guide.
@@ -114,7 +114,11 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
 - **Commit:** `chore: update every dependency`
 
 ### S01: Use Opus 5.6
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23. 468 unit and 9 integration tests pass, and so do ruff, `uv lock --check` and `uv build`. 52 of 52 evals passed, 1 run each, cache on; the city evals made the first live Opus 5.6 calls, with no data-retention error.
+  - **Before the grouping fix:** 50 of 51 evals. Opus 5.6 kept "Original Stroopwafels" apart from "Rudi's Original Stroopwafels", also in 3 of 3 uncached runs of that one call, so Lanskroon Bakery was first (AC-004). The new eval failed, then passed 3 of 3 uncached runs with the fix. A rebuild then stopped on an empty Anthropic credit balance.
+  - **Amsterdam builds:** first with Opus 5.6, "Run time 3 min 18 s · Claude 125 asked, 498 from the cache · Tavily 29 asked, 100 from the cache · Google 41 asked, 215 from the cache" (91 of the Claude calls were page reads). Last, after the fix and the failed build had filled part of the cache, "Run time 2 min 25 s · Claude 40 asked, 582 from the cache · Tavily 5 asked, 124 from the cache · Google 9 asked, 249 from the cache".
+  - **Against the guide of 2026-12-22:** 15 pages and the same number of items in every section. Attractions and museums are the same items, two attractions swapped, several titles reworded. Food has the same dishes, with croquettes above fries and oliebollen above cheese; some restaurants changed. "Chocolate sprinkles on bread" (Hagelslag) now has no restaurants; it had 3. First restaurant: Winkel 43 for Apple pie, Rudi's for Stroopwafel. Overview and tips are reworded or changed.
 - **Covers:** ADR-0018; NFR-003 must still hold
 - **Depends on:** S06
 - **Branch:** `chore/0017-city-travel-guide-s01-opus-5-6`
@@ -123,6 +127,9 @@ The order is S06, S01, then S02 to S04 in any order, then S05.
   - **`tests/unit/test_config.py` (new):** with a fake `ANTHROPIC_API_KEY`, both `writer_model()` and `reader_model()` have `max_tokens` 128000. A comment says why: a LangChain that doesn't know the model falls back to 4,096. 1.9.1 gave 4,096 for Opus 5.6 when measured before planning.
   - **`city_explorer/config.py`:** `WRITER_MODEL = "claude-opus-5-6"`. The effort stays `medium`. The docstring cites ADR-0018.
   - **Other ADR-0002 references in code:** `city_explorer/extract.py` and `evals/test_city.py`, whose docstring also says "Claude 5.5".
+  - **`city_explorer/names.py` (added 2026-12-23):** the grouping prompt says that a business under its full name and under a shorter one is one item. Opus 5.6 kept "Original Stroopwafels" apart from "Rudi's Original Stroopwafels", so Rudi's lost first place (AC-004). Every section's grouping is asked again.
+  - **`evals/test_merge_and_exclude.py` (added 2026-12-23):** a case with the real stroopwafel names, about one Opus call a run.
+  - **`docs/how-it-works.md`:** the grouping bullet gives the shorter business name.
   - **ADRs:** ADR-0018 is written, and ADR-0002 marked as superseded, with this plan. Change ADR-0018 only if the build finds the decision can't hold.
 - **Extra checks:**
   1. The first live call: `$env:EVAL_RUNS=1; uv run pytest evals/test_city.py`, a few cents. A 400 about data retention sets the task to `BLOCKED`.

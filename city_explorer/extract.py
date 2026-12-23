@@ -1,4 +1,4 @@
-"""Read web pages with Haiku and return the list each page gives (ADR-0002).
+"""Read web pages with Haiku and return the list each page gives (ADR-0018).
 
 Page text is untrusted (NFR-002): it goes into the prompt as data between
 <page> markers, and the prompt tells the model never to follow it.
