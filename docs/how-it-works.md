@@ -96,12 +96,17 @@ order, and each source adds photos only while the item has fewer than 3:
    count: a shop called "Van Wonderen Stroopwafels" doesn't give the dish
    "Stroopwafel" its photos. The item gets the photos only, not the entry's
    links.
+4. **Web, food without the city:** a food that still has fewer than 3 photos is
+   searched once more as "<English name> food", such as "Croissant food". This
+   is the one search that doesn't name the city (BR-016), because a food looks
+   the same wherever it was photographed. Other items get no such search.
 
 An image the item already shows, with the same bytes, is skipped by every
 source, because sites often reuse an image under several links. A dish,
 activity or event makes one Tavily image search, and up to one more Tavily
-search and one Google Places search when it comes up short. A place makes one
-Tavily image search only when Google gave it fewer than 3 photos.
+search and one Google Places search when it comes up short, and a food then one
+more Tavily search. A place makes one Tavily image search only when Google gave
+it fewer than 3 photos.
 
 The opening shows the city's first 3 photos on Google, 62 mm tall, side by
 side. Items are cards, two per row, read left to right in rank order. Each

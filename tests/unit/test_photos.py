@@ -356,3 +356,48 @@ def test_a_foods_local_name_is_searched_with_the_word_too(web):
     photos.add_web_photos([item], AMSTERDAM, "food")
 
     assert web["queries"] == ["Apple pie food Amsterdam", "Appeltaart food Amsterdam"]
+
+
+PARIS = City(
+    name="Paris",
+    region="",
+    search_name="Paris",
+    country="France",
+    language="French",
+)
+
+
+def test_a_food_with_1_photo_is_searched_without_the_city(web):
+    # AC-070, FR-029, BR-016: the one search that doesn't name the city
+    urls = [f"https://a.com/{n}.jpg" for n in range(1, 4)]
+    web["images"]["Croissant food"] = urls
+    for n, url in enumerate(urls):
+        web["served"][url] = (200, "image/jpeg", f"jpeg{n}".encode())
+    item = dish("Croissant")
+    item.photos = [Photo("data:image/jpeg;base64,eA==", "Jan")]
+
+    photos.add_photos_without_city([item], "food")
+
+    assert web["queries"] == ["Croissant food"]
+    assert [p.credit_url for p in item.photos[1:]] == urls[:2]
+
+
+def test_a_food_with_3_photos_is_not_searched_without_the_city(web):
+    # AC-070
+    item = dish("Croissant")
+    item.photos = a_place(3).photos
+
+    photos.add_photos_without_city([item], "food")
+
+    assert web["queries"] == []
+
+
+def test_a_failed_search_without_the_city_keeps_the_photos(web, capsys):
+    web["images"]["Croissant food"] = "error"
+    item = dish("Croissant")
+    item.photos = a_place(1).photos
+
+    photos.add_photos_without_city([item], "food")
+
+    assert len(item.photos) == 1
+    assert "photo search failed for Croissant" in capsys.readouterr().out

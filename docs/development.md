@@ -66,8 +66,9 @@ The steps inside a section, in order:
 | `open_places` | adds Maps links, Instagram links (`instagram_results` is a Tavily search) and Google photos |
 | `add_web_photos` | adds photos from the web |
 | `add_google_photos` | adds Google photos to items that aren't places |
+| `add_photos_without_city` | searches a food still short of photos without the city |
 
-Under the last three, `text_search` is a Google Places search, `download_photo`
+Under these, `text_search` is a Google Places search, `download_photo`
 a Google photo and `image_urls` a Tavily image search.
 
 An answer taken from the cache makes no Claude, Tavily or Google call. Instead,
@@ -212,6 +213,9 @@ Today an eval run costs about:
   with fewer than 3 photos, and no Google Places search, because the web filled
   every item. An item still short after the web would cost one more Google
   search, plus up to 3 photo downloads at about $7 per 1,000. No Claude calls.
+- Paris food photos (S02 of plan 0018): `evals/test_food_photos.py` makes up to
+  6 Tavily searches and 2 Google lookups a run, plus one lookup of Paris's area
+  and the photo downloads. No Claude calls.
 - raising the limits to 20 attractions and 8 sunset spots (A-039): measured on
   2026-12-09 on top of a full cache, the Amsterdam guide grew from 11 pages and
   12.7 MB to 12 pages and 14.9 MB, with one more Opus call to find the

@@ -100,7 +100,8 @@ S01, S02 and S03 go in that order. S04 can go at any time. S05 is last.
 - **Commit:** `fix: skip social sites in photo searches`
 
 ### S02: Search a food without the city when photos are missing
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23, `evals/test_food_photos.py` with `EVAL_RUNS=1`: it passed in 14 s. Croissant and Hot chocolate each got 3 different photos of the right food. Doubtful: one Croissant photo shows a croissant topped with cookie dough. Only Croissant needed the last search, "Croissant food"; the searches with the city already gave Hot chocolate 3. The whole eval run with the cache on and `EVAL_RUNS=1`: 54 cases passed in 1 min 45 s.
 - **Covers:** FR-029, BR-016, AC-070
 - **Depends on:** S01
 - **Branch:** `fix/0018-city-travel-guide-s02-food-without-city`
