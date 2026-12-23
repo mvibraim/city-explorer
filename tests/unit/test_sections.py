@@ -162,3 +162,10 @@ def test_only_food_merges_repeats():
     # BR-024
     assert [s.key for s in SECTIONS if s.merges_repeats] == ["food"]
     assert not restaurants_section("Apple pie").merges_repeats
+
+
+def test_only_food_searches_photos_with_a_word():
+    # FR-029, AC-066: other sections' photo searches don't change
+    words = {s.key: s.photo_word for s in SECTIONS if s.photo_word}
+    assert words == {"food": "food"}
+    assert not restaurants_section("Apple pie").photo_word

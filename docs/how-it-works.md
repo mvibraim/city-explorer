@@ -84,7 +84,10 @@ order, and each source adds photos only while the item has fewer than 3:
    order, each one that downloads as an image of at most 5 MB, credited to its
    website. A dish, activity or event that still has fewer than 3 photos also
    tries "<local name> <city>", when the local name differs. A place doesn't,
-   because its Google photos already came first.
+   because its Google photos already came first. A food's searches add the word
+   "food" before the city, such as "Paris-Brest food Paris", because a food can
+   share its name with something else: "Paris-Brest Paris" finds only a bicycle
+   race.
 3. **Google, other items:** a dish, activity or event that still has fewer
    than 3 photos is searched on Google Places as "<English name>, <city>". Its
    photos are taken only when Google's name is exactly the item's English or

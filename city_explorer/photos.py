@@ -1,7 +1,8 @@
 """Web photos for every item that shows photos (FR-008, FR-012, FR-022, FR-029).
 
-Each item is searched on Tavily as "<English name> <city>" and fills up to 3
-photos from the image results, in order: each must download as an image and
+Each item is searched on Tavily as "<English name> <city>", with the section's
+photo word, when it has one, before the city (FR-029). It fills up to 3 photos
+from the image results, in order: each must download as an image and
 differ from the ones the item already shows, because sites often reuse an image
 under several links (BR-014). A place comes here after its Google photos
 (places.py). An item that isn't a place and still has fewer than 3 photos is
@@ -92,15 +93,17 @@ def search_names(item: Item) -> list[str]:
 
 
 @traceable
-def add_web_photos(items: list[Item], city: City) -> None:
+def add_web_photos(items: list[Item], city: City, photo_word: str = "") -> None:
     """Fill each item up to 3 photos from the web, after the photos it already
     has. A failed search leaves the item with the photos it had."""
     for item in items:
         for name in search_names(item):
             if len(item.photos) >= MAX_PHOTOS:
                 break
+            # BR-016: the search name can't mean another city
+            words = [name, photo_word, city.search_name]
+            query = " ".join(word for word in words if word)
             try:
-                # BR-016: the search name can't mean another city
-                add_photos(item, web_photos(f"{name} {city.search_name}"))
+                add_photos(item, web_photos(query))
             except Exception as error:  # noqa: BLE001  the item keeps what it had
                 say(f"Photos · photo search failed for {item.title}: {error}", error)

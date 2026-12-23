@@ -312,3 +312,28 @@ def test_the_image_search_uses_the_search_name(web):
     photos.add_web_photos([dish("Hallaca")], venezuela)
 
     assert web["queries"] == ["Hallaca Valencia, Venezuela"]
+
+
+def test_a_foods_search_adds_the_word_before_the_city(web):
+    # AC-066, FR-029: "Paris-Brest Paris" finds only the bicycle race
+    paris = City(
+        name="Paris",
+        region="",
+        search_name="Paris",
+        country="France",
+        language="French",
+    )
+
+    photos.add_web_photos([dish("Paris-Brest")], paris, "food")
+
+    assert web["queries"] == ["Paris-Brest food Paris"]
+
+
+def test_a_foods_local_name_is_searched_with_the_word_too(web):
+    # AC-066
+    item = dish("Apple pie")
+    item.local_name = "Appeltaart"
+
+    photos.add_web_photos([item], AMSTERDAM, "food")
+
+    assert web["queries"] == ["Apple pie food Amsterdam", "Appeltaart food Amsterdam"]
