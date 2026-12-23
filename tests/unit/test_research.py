@@ -365,7 +365,7 @@ def test_the_kept_items_get_web_photos_after_google(services, monkeypatch):
 
 
 def test_photos_come_from_google_then_the_web_then_google(services, monkeypatch):
-    # FR-029, ADR-0008: places on Google first, every item on the web, then
+    # FR-029, ADR-0019: places on Google first, every item on the web, then
     # other items on Google
     order = []
 

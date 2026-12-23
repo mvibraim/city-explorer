@@ -652,7 +652,7 @@ def test_a_failed_photo_download_is_not_saved(google, disk_cache):
     assert item.photos != []
 
 
-# Google photos for items that aren't places (FR-029, BR-014, ADR-0008)
+# Google photos for items that aren't places (FR-029, BR-014, ADR-0019)
 
 
 def a_dish(english, local=None, shown=0):
