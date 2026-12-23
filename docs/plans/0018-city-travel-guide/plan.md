@@ -147,7 +147,8 @@ S01, S02 and S03 go in that order. S04 can go at any time. S05 is last.
 - **Commit:** `fix: match Maps names that are spelled differently`
 
 ### S05: Remake the README images in one row
-- **Status:** `NOT STARTED`
+- **Status:** `DONE`
+- **Measured:** 2026-12-23, Amsterdam from the cache: no call to Claude, Tavily or Google, no short item, run time 1 min 13 s. All 10 page images and the social preview were opened; the page images are 182 to 240 KB. The whole eval run with the cache on and `EVAL_RUNS=1`: 65 cases passed in 1 min 22 s. The row on GitHub is not checked yet.
 - **Covers:** NFR-023, NFR-019, and the thumbnails request of 2026-12-23
 - **Depends on:** S01, S02, S03 and S04
 - **Branch:** `docs/0018-city-travel-guide-s05-readme-images`

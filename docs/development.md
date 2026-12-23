@@ -339,7 +339,8 @@ The images are written to `docs/images/`, named after what they show, such as
 `amsterdam-museums.jpg`. The script finds each section's page by its heading, so
 pages that move need no edit (NFR-023). Open each image before you commit it.
 Each one should stay under 300 KB (NFR-019). Update the date under the images in
-the README.
+the README. The thumbnails share one row there, each with `width="8.5%"`, so an
+eleventh one needs a smaller width.
 
 The same command then remakes the social preview, `social-preview.png`, from
 `docs/images/social-preview.html`, which shows the opening, food and museums. If
