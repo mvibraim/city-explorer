@@ -404,6 +404,33 @@ def test_the_web_photo_search_gets_the_sections_word(monkeypatch):
     assert words == ["food", ""]
 
 
+def test_only_a_food_is_searched_without_the_city_and_last(monkeypatch):
+    # AC-070, ADR-0019: after Google's exact match, and never for a museum
+    one_page_listing(monkeypatch, ranked("Croissant"))
+    order = []
+    monkeypatch.setattr(research, "merge_repeats", lambda sources, groups, *a: groups)
+    monkeypatch.setattr(research, "open_places", lambda items, *a: items)
+    monkeypatch.setattr(research, "add_web_photos", lambda *a: order.append("web"))
+    monkeypatch.setattr(
+        research, "add_google_photos", lambda *a: order.append("google")
+    )
+    monkeypatch.setattr(
+        research,
+        "add_photos_without_city",
+        lambda items, word: order.append(f"without city: {word}"),
+    )
+    food = next(s for s in SECTIONS if s.key == "food")
+
+    research.research_section(food, LONDON)
+
+    assert order == ["web", "google", "without city: food"]
+
+    order.clear()
+    research.research_section(MUSEUMS, LONDON)
+
+    assert order == ["web", "google"]
+
+
 def test_gifts_are_never_places(monkeypatch):
     # FR-031, AC-053: even a gift the page reader marks as a place gets no
     # Google lookup for a place, and so no link; its photos come as an item's do

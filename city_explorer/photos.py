@@ -6,7 +6,8 @@ from the image results, in order: each must download as an image and
 differ from the ones the item already shows, because sites often reuse an image
 under several links (BR-014). A place comes here after its Google photos
 (places.py). An item that isn't a place and still has fewer than 3 photos is
-also searched by its local name, when that differs. Each web photo is credited
+also searched by its local name, when that differs. A food that is still short
+after Google is searched once more without the city. Each web photo is credited
 to its website. An item with no photo shows without one. The searches leave out
 the social sites, and ADR-0019 gives the order of the sources.
 """
@@ -112,7 +113,22 @@ def add_web_photos(items: list[Item], city: City, photo_word: str = "") -> None:
             # BR-016: the search name can't mean another city
             words = [name, photo_word, city.search_name]
             query = " ".join(word for word in words if word)
-            try:
-                add_photos(item, web_photos(query))
-            except Exception as error:  # noqa: BLE001  the item keeps what it had
-                say(f"Photos · photo search failed for {item.title}: {error}", error)
+            search_photos(item, query)
+
+
+@traceable
+def add_photos_without_city(items: list[Item], photo_word: str) -> None:
+    """The last search for a food still short of 3 photos: "<English name>
+    food" (FR-029, ADR-0019). It is the one search that doesn't name the city
+    (BR-016), because a food looks the same wherever it was photographed."""
+    for item in items:
+        if len(item.photos) < MAX_PHOTOS:
+            search_photos(item, f"{item.english_name} {photo_word}")
+
+
+def search_photos(item: Item, query: str) -> None:
+    """Add the web photos found for `query` to the item, up to 3."""
+    try:
+        add_photos(item, web_photos(query))
+    except Exception as error:  # noqa: BLE001  the item keeps what it had
+        say(f"Photos · photo search failed for {item.title}: {error}", error)

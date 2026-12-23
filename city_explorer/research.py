@@ -14,7 +14,7 @@ from city_explorer.extract import read_pages
 from city_explorer.guide import Item
 from city_explorer.log import say
 from city_explorer.names import group_names, merge_repeats, same_as_shown
-from city_explorer.photos import add_web_photos
+from city_explorer.photos import add_photos_without_city, add_web_photos
 from city_explorer.places import add_google_photos, open_places
 from city_explorer.rank import Source, rank_items
 from city_explorer.search import search_pages
@@ -93,8 +93,8 @@ def research_section(
     For practical tips, the weak tips among the top 30 are left out before the
     limit (FR-018). Places get their Google Maps link, Instagram link and
     photos, and those closed on Google are left out (BR-008). Every item is then
-    filled up to 3 photos from the web, and the other items from Google's exact
-    name match (FR-029).
+    filled up to 3 photos from the web, the other items from Google's exact name
+    match, and a food still short from a search without the city (FR-029).
     """
     sources = []
     seen_urls = set()  # a page found by two searches is read and counted once
@@ -131,8 +131,16 @@ def research_section(
     # item (BR-008), before attractions count what is shown (BR-012).
     items = open_places(items, city, section.limit, section.shows_photos)
     if section.shows_photos:
-        # FR-029, ADR-0019: places took Google's photos above; the web fills
-        # every item, then Google's exact name match fills the other items.
-        add_web_photos(items, city, section.photo_word)
-        add_google_photos(items, city)
+        fill_photos(items, city, section.photo_word)
     return items
+
+
+def fill_photos(items: list[Item], city: City, photo_word: str) -> None:
+    """Fill each item up to 3 photos, in the order of FR-029 (ADR-0019). Places
+    took Google's photos before this; the web fills every item, then Google's
+    exact name match fills the other items. Last, only a food, which is what has
+    a photo word, is searched without the city."""
+    add_web_photos(items, city, photo_word)
+    add_google_photos(items, city)
+    if photo_word:
+        add_photos_without_city(items, photo_word)
