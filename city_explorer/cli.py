@@ -179,11 +179,11 @@ def write_guide_for(name: str) -> int:
         say("Empty sections:")
         for heading in empty:
             say(f"  - {heading}")
-    missing = guide.items_without_photo()
-    if missing:
-        say("Items without a photo:")
-        for title in missing:
-            say(f"  - {title}")
+    short = guide.items_short_of_photos()
+    if short:
+        say("Items with fewer than 3 photos:")
+        for line in short:
+            say(f"  - {line}")
     report_run(seconds)
     return 0
 

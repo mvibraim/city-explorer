@@ -79,16 +79,16 @@ class Guide:
             if not s.items
         ]
 
-    def items_without_photo(self) -> list[str]:
-        """Every item that should have a photo but has none, as "Section · Item"
-        (FR-022, FR-023). An item with 1 or 2 photos isn't listed (AC-013).
-        Tips and the restaurants under dishes show no photo."""
+    def items_short_of_photos(self) -> list[str]:
+        """Every item with fewer than 3 photos, with its count, such as
+        "Food · Kibbeling (2 of 3)" (FR-022, FR-023, AC-013). Tips and the
+        restaurants under dishes show no photo."""
         return [
-            f"{s.section.heading} · {item.title}"
+            f"{s.section.heading} · {item.title} ({len(item.photos)} of {MAX_PHOTOS})"
             for s in self.sections
             if s.section.key != "tips"
             for item in s.items
-            if not item.photos
+            if len(item.photos) < MAX_PHOTOS
         ]
 
 
