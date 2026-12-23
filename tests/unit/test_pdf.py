@@ -10,6 +10,7 @@ from city_explorer.sections import SECTIONS
 HEADINGS = [
     "Touristic attractions",
     "Food",
+    "Places to eat",
     "Museums",
     "Gifts to buy",
     "Sunset spots",

@@ -21,6 +21,7 @@ PHOTO = Photo(f"data:image/png;base64,{PNG}", "Jan de Vries")
 HEADINGS = [
     "Touristic attractions",
     "Food",
+    "Places to eat",
     "Museums",
     "Gifts to buy",
     "Sunset spots",

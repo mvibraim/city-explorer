@@ -106,6 +106,7 @@ def test_cli_prints_pdf_location_and_empty_sections(monkeypatch, capsys, saved):
 
 OTHER_SECTIONS = {
     "food",
+    "places_to_eat",
     "museums",
     "gifts",
     "sunset_spots",
@@ -121,7 +122,7 @@ def test_researched_sections_fill_the_guide(monkeypatch, saved, researched):
 
     assert cli.main(["Amsterdam"]) == 0
 
-    # all nine run together, in any order (NFR-020)
+    # all ten run together, in any order (NFR-020)
     keys = [key for key, _ in researched]
     assert sorted(keys) == sorted(OTHER_SECTIONS | {"attractions"})
     museums = next(s for s in saved[0].sections if s.section.key == "museums")
@@ -352,6 +353,7 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
     # BR-004, BR-012, AC-020
     stub_find_cities(monkeypatch, [AMSTERDAM])
     found = {
+        "places_to_eat": [Item("De Kas", "")],
         "museums": [Item("Rijksmuseum", "")],
         "sunset_spots": [Item("LuminAir", "")],
         "bars": [Item("LuminAir", ""), Item("Waterhole", "")],
@@ -367,6 +369,7 @@ def test_attractions_get_the_items_shown_in_other_sections(monkeypatch, saved):
     assert cli.main(["Amsterdam"]) == 0
 
     assert given["attractions"] == [
+        "De Kas",  # places to eat
         "Rijksmuseum",
         "Dam Square",  # gifts
         "LuminAir",

@@ -10,6 +10,7 @@ def test_section_limits():
     assert limits == {
         "attractions": 20,
         "food": 16,  # A-058
+        "places_to_eat": 10,  # FR-034
         "museums": 10,
         "gifts": 8,  # FR-031
         "sunset_spots": 8,
@@ -26,6 +27,7 @@ def test_section_pages():
     assert pages == {
         "attractions": 15,
         "food": 10,
+        "places_to_eat": 10,
         "museums": 10,
         "gifts": 10,
         "sunset_spots": 10,
@@ -37,8 +39,8 @@ def test_section_pages():
 
 
 def test_every_place_section_has_searches_and_guidance():
-    places = ["attractions", "museums", "sunset_spots", "bars", "neighborhoods"]
-    for key in [*places, "stadiums"]:
+    places = ["attractions", "places_to_eat", "museums", "sunset_spots", "bars"]
+    for key in [*places, "neighborhoods", "stadiums"]:
         assert BY_KEY[key].queries, key
         assert all("{city}" in query for query in BY_KEY[key].queries), key
         assert BY_KEY[key].guidance, key
@@ -81,6 +83,32 @@ def test_attractions_guidance_asks_what_makes_an_item_special():
     # BR-015, AC-032: the reader's summary dropped the Red Light District's sex work.
     guidance = BY_KEY["attractions"].guidance
     for phrase in ["what makes the item special to the city", "when the page says so"]:
+        assert phrase in guidance, phrase
+
+
+def test_places_to_eat_come_right_after_food():
+    # FR-006, FR-034
+    keys = [s.key for s in SECTIONS]
+    assert keys[keys.index("food") + 1] == "places_to_eat"
+    section = BY_KEY["places_to_eat"]
+    assert section.heading == "Places to eat"
+    assert section.queries == (
+        "best restaurants in {city}",
+        "best cafés and breakfast places in {city}",
+    )
+    assert section.has_places and section.shows_photos and section.drops_traps
+
+
+def test_places_to_eat_guidance_asks_for_places_not_dishes():
+    # FR-034, AC-068
+    guidance = BY_KEY["places_to_eat"].guidance.lower()
+    for phrase in [
+        "restaurants, cafés, bakeries and breakfast places",
+        "famous ones included",
+        "any kind of food",
+        "not dishes, food tours or shops that serve no food",
+        "known for",
+    ]:
         assert phrase in guidance, phrase
 
 
